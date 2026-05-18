@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-18 — V1 complete (17/17), V2: SSRF + idempotency complete
+**Last Updated:** 2026-05-18 — V1 complete (17/17), V2: SSRF + idempotency + session management complete
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -689,31 +689,75 @@ AnalyticsReaper.Start() → ticker → ArchiveOlderThan(retentionDays)
 
 ### 4.1 Idempotency Keys
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
 **Complexity:** Medium | **Effort:** 2 days | **Dependencies:** Redis (existing)
 
 **Description:**
 Prevents duplicate operations from retry mechanisms, network failures, and double-clicks. Every payment API (Stripe, PayPal) requires this. RFC 9110 standard.
 
-**Planned Components:**
+**What Exists:**
 | Component | Location |
 |-----------|----------|
-| Domain entity | `internal/domain/idempotency_record.go` |
-| Middleware | `internal/http/middleware/idempotency.go` |
-| Store (Redis) | `internal/service/idempotency_store_redis.go` |
-| Config | `internal/config/idempotency.go` |
-| Reaper | `internal/service/idempotency_reaper.go` |
+| Domain entity | `internal/domain/idempotency.go` (IdempotencyKey entity, DTOs, status constants) |
+| Cache extension | `internal/cache/cache.go` (SetNX method on Driver interface, all 3 backends) |
+| Repository | `internal/repository/idempotency.go` (IdempotencyKeyRepository interface + GORM impl) |
+| Service | `internal/service/idempotency.go` (IdempotencyService: List, GetByID, Delete, TriggerCleanup + embedded reaper) |
+| Middleware | `internal/http/middleware/idempotency.go` (Request/response capture, Redis-first guard, header replay) |
+| Handler | `internal/http/handler/idempotency.go` (5 endpoints + audit logging) |
+| Config | `internal/config/idempotency.go` (IdempotencyConfig with env var defaults) |
+| Migration | `migrations/000027_create_idempotency_keys.up.sql`, `.down.sql` |
+| Integration tests | `tests/integration/idempotency_handler_test.go`, `tests/integration/idempotency_edge_test.go` |
 
 **Key Design:**
-- Redis-backed key store with configurable TTL (default 24h, max 72h)
-- `Idempotency-Key` header (RFC 9110)
-- SHA-256 request body hash guards against key reuse with different payloads
-- Return `409 Conflict` if key exists with different request hash
-- Automatic cleanup via background reaper
-- No RBAC needed — pure middleware
+- `cache.Driver` extended with `SetNX` method (Redis, Memory, Noop backends)
+- Middleware wraps `echo.Response` to capture status, body, and replay headers
+- `replayHeaders` allowlist: Content-Type, Content-Encoding, Content-Length, Location, X-Request-Id, Retry-After
+- Two Redis keys per request: `:lock` (5min TTL) and `:record` (24h TTL)
+- 4KB Redis cache threshold; larger responses store reference only (re-fetch from DB)
+- Goroutine for DB write after Redis cache (fire-and-forget, fail-open); panic recovery in storeResult
+- Audit logging on Delete and TriggerCleanup (handler-level)
+- `CleanupExpired` uses soft-delete via `deleted_at` (not hard delete)
+- Idempotency-Key header validation: max 128 chars, `^[a-zA-Z0-9_-]+$`
+- Fail-open on Redis errors: middleware proceeds without idempotency guarantee
+- 409 Conflict + Retry-After header for in-flight duplicate requests
 
-**Endpoints:** None (pure middleware, applies to all POST/PUT/PATCH endpoints automatically)
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| GET | `/api/v1/idempotency/keys` | idempotency:view | List keys (paginated) |
+| GET | `/api/v1/idempotency/keys/:id` | idempotency:view | Get key by ID |
+| DELETE | `/api/v1/idempotency/keys/:id` | idempotency:manage | Delete key (soft-delete) |
+| POST | `/api/v1/idempotency/cleanup` | idempotency:manage | Trigger cleanup (202 Accepted) |
+
+**Permissions:**
+| Permission | Resource | Action | Description |
+|-----------|----------|--------|-------------|
+| `idempotency:view` | idempotency | view | List and view keys |
+| `idempotency:manage` | idempotency | manage | Delete keys; trigger cleanup |
+
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `IDEMPOTENCY_ENABLED` | true | Enable/disable idempotency middleware |
+| `IDEMPOTENCY_LOCK_TTL` | 300s | Lock TTL for in-flight requests |
+| `IDEMPOTENCY_RECORD_TTL` | 86400s | Record TTL for cached responses |
+| `IDEMPOTENCY_REAPER_INTERVAL` | 60s | Cleanup interval for expired keys |
+| `IDEMPOTENCY_REAPER_RETENTION_DAYS` | 7 | Days before soft-deleting records |
+| `IDEMPOTENCY_MAX_KEY_LENGTH` | 128 | Max characters for idempotency key |
+
+**Startup Wiring:**
+```go
+idempotencyRepo := repository.NewIdempotencyKeyRepository(db)
+idempotencyService := service.NewIdempotencyService(
+    idempotencyRepo, cacheDriver, auditService, enforcer, slog.Default(), cfg.Idempotency,
+)
+idempotencyHandler := handler.NewIdempotencyHandler(idempotencyService, auditService, enforcer)
+idempotencyHandler.RegisterRoutes(v1, jwtSecret)
+idempotencyService.StartReaper(ctx)
+```
+
+**Shutdown order:** server → eventBus → activityReaper → analyticsReaper → idempotencyService → workers → enforcer → db → redis
 
 ---
 
@@ -829,29 +873,54 @@ Webhook worker makes outbound HTTP requests. Without URL validation, attackers c
 
 ### 5.1 Session Management
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
 **Complexity:** Low-Medium | **Effort:** 2 days | **Dependencies:** Existing refresh token system
 
 **Description:**
-Users need "log out of all devices," view active sessions, and revoke compromised tokens. Security best practice that complements existing JWT auth.
+Users can view active sessions, revoke specific sessions, and "log out everywhere." Security best practice that complements existing JWT auth.
 
-**Planned Components:**
+**What Exists:**
 | Component | Location |
 |-----------|----------|
-| Domain entity | `internal/domain/session.go` |
-| Repository | `internal/repository/session.go` |
-| Service | `internal/service/session.go` |
-| Handler | `internal/http/handler/session.go` |
-| Request DTOs | `internal/http/request/session.go` |
-| Config | `internal/config/session.go` |
-| Migration | `migrations/000027_sessions.up.sql` |
-| Reaper | `internal/service/session_reaper.go` |
+| Domain entity | `internal/domain/refresh_token.go` (extended with session fields: AccessTokenJTI, LastActiveAt, Browser, OS, DeletedAt) |
+| Domain events | `internal/domain/session_events.go` (EventSessionCreated, EventSessionRevoked) |
+| Repository | `internal/repository/refresh_token.go` (extended with 12 session methods) |
+| Service | `internal/service/session.go` (SessionService: List, ListSessionsPaginated, RevokeSession, RevokeAllOtherSessions, AdminRevokeAllSessions, EnforceMaxSessions, UpdateSessionActivity, EmitSessionCreated, SetEventBus) |
+| Reaper | `internal/service/session_reaper.go` (two-phase cleanup: soft-delete + hard-delete) |
+| Handler | `internal/http/handler/session.go` (4 endpoints + audit logging + org-scoped admin check) |
+| Auth integration | `internal/http/handler/auth.go` (SessionInfo on login, EnforceMaxSessions, EmitSessionCreated) |
+| Request DTOs | `internal/http/request/auth.go` (SessionInfo struct) |
+| JWT helpers | `internal/auth/jwt.go` (GetTokenID for JTI extraction) |
+| Config | `internal/config/session.go` (SessionConfig with env var defaults) |
+| Config wiring | `internal/config/config.go` (parseSessionConfig) |
+| Server wiring | `internal/http/server.go` (session handler registration) |
+| Startup wiring | `cmd/api/main.go` (shared RefreshTokenRepo, SessionService, SessionReaper, EventBus subscription) |
+| Migration | `migrations/000028_session_management.up.sql`, `.down.sql` |
+| Unit tests | `tests/unit/session_service_test.go`, `tests/unit/session_reaper_test.go` |
+| Auth tests updated | `tests/unit/auth_service_test.go`, `tests/unit/two_factor_service_test.go` |
 
 **Endpoints:**
-- `GET /api/v1/sessions` — List current user's sessions
-- `DELETE /api/v1/sessions/:id` — Revoke specific session
-- `DELETE /api/v1/sessions` — Revoke all sessions ("log out everywhere")
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| GET | `/api/v1/sessions` | session:view | List sessions (paginated or all) |
+| GET | `/api/v1/sessions/count-unread` | session:view | Count active sessions |
+| DELETE | `/api/v1/sessions/:id` | session:view | Revoke specific session |
+| DELETE | `/api/v1/sessions` | session:view | Revoke all other sessions (or admin revoke all with user_id param) |
+
+**Key Design Decisions:**
+- Sessions are modeled as refresh tokens with device metadata (no separate sessions table)
+- `AccessTokenJTI` links refresh tokens to current JWT for IsCurrent comparison
+- Two-phase reaper: soft-delete expired tokens, then hard-delete past retention period
+- Org-scoped admin check: `checkRevokeAllPermission` uses `middleware.GetOrganizationID()` for domain
+- Ownership verification in `RevokeSession`: user can only revoke their own sessions
+- Empty JTI in `RevokeAllOtherSessions` revokes ALL sessions (used when JTI unavailable)
+- `EnforceMaxSessions` is fail-open: logs error but doesn't block new session creation
+- Shared `RefreshTokenRepository` between 2FA and SessionService (single instance in main.go)
+- EventBus integration: `session.created` and `session.revoked` events published
+- Audit logging on all mutation endpoints (RevokeSession, RevokeAllOtherSessions, AdminRevokeAllSessions)
+- Response envelope pattern: all responses use `response.SuccessWithContext()` / `response.ErrorWithContext()`
+- JWT middleware consistency: uses `middleware.JWT(JWTConfig{...})` like other handlers
 
 **Permissions:**
 | Permission | Resource | Action | Description |
@@ -860,9 +929,30 @@ Users need "log out of all devices," view active sessions, and revoke compromise
 | `session:manage` | session | manage | Revoke sessions (self or others, admin) |
 | `session:revoke_all` | session | revoke_all | Revoke all sessions for any user (admin) |
 
-**EventBus Events:**
-- `auth.session.created` — new session created
-- `auth.session.revoked` — session revoked
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SESSION_MAX_SESSIONS` | 10 | Maximum concurrent sessions per user |
+| `SESSION_RETENTION_DAYS` | 90 | Days before soft-deleting expired tokens |
+| `SESSION_DEFAULT_PAGE_SIZE` | 20 | Default pagination page size |
+| `SESSION_MAX_PAGE_SIZE` | 100 | Maximum pagination page size |
+| `SESSION_REAPER_INTERVAL` | 60m | Interval for reaper goroutine |
+
+**Startup Wiring:**
+```go
+// Shared refresh token repository (used by 2FA and session service)
+refreshTokenRepo := repository.NewRefreshTokenRepository(db)
+sessionService := service.NewSessionService(
+    refreshTokenRepo, server.AuditService(), enforcer, slog.Default(), cfg.Session, eventBus,
+)
+server.SetSessionService(sessionService)
+sessionReaper := service.NewSessionReaper(refreshTokenRepo, cfg.Session, slog.Default())
+server.SetSessionReaper(sessionReaper)
+sessionService.SetEventBus(eventBus)
+sessionReaper.Start(ctx)
+```
+
+**Shutdown order:** server → eventBus → activityReaper → analyticsReaper → idempotencyService → sessionReaper → workers → enforcer → db → redis
 
 ---
 

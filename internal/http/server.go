@@ -51,6 +51,8 @@ type Server struct {
 	analyticsReaper     *service.AnalyticsReaper
 	aggregationWorker   *service.AggregationWorker
 	idempotencyService  *service.IdempotencyService
+	sessionService     *service.SessionService
+	sessionReaper      *service.SessionReaper
 	userService    *service.UserService
 	invoiceService *invoice.Service
 	newsService    *service.NewsService
@@ -380,6 +382,26 @@ func (s *Server) IdempotencyService() *service.IdempotencyService {
 	return s.idempotencyService
 }
 
+// SetSessionService sets the session service
+func (s *Server) SetSessionService(svc *service.SessionService) {
+	s.sessionService = svc
+}
+
+// SessionService returns the session service
+func (s *Server) SessionService() *service.SessionService {
+	return s.sessionService
+}
+
+// SetSessionReaper sets the session reaper
+func (s *Server) SetSessionReaper(reaper *service.SessionReaper) {
+	s.sessionReaper = reaper
+}
+
+// SessionReaper returns the session reaper
+func (s *Server) SessionReaper() *service.SessionReaper {
+	return s.sessionReaper
+}
+
 // EventBus returns the event bus
 func (s *Server) EventBus() *domain.EventBus {
 	return s.eventBus
@@ -604,7 +626,7 @@ func (s *Server) RegisterRoutes() {
 	}
 
 	// Initialize handlers
-	authHandler := handler.NewAuthHandler(authService)
+	authHandler := handler.NewAuthHandler(authService, s.sessionService)
 	userHandler := handler.NewUserHandler(userService)
 	permissionHandler := handler.NewPermissionHandler(permissionService)
 	roleHandler := handler.NewRoleHandler(roleService)
@@ -698,14 +720,12 @@ func (s *Server) RegisterRoutes() {
 	}))
 	authProtected.POST("/logout", authHandler.Logout)
 
-	// MED-005: Session management routes (protected)
-	sessions := v1.Group("/sessions")
-	sessions.Use(middleware.JWT(middleware.JWTConfig{
-		Secret: s.config.JWT.Secret,
-	}))
-	sessions.GET("", authHandler.ListSessions)
-	sessions.DELETE("/:id", authHandler.RevokeSession)
-	sessions.DELETE("/others", authHandler.RevokeAllOtherSessions)
+	// 022: Session management routes (protected)
+	// SessionHandler is created and registered in main.go if sessionService is available
+	if s.sessionService != nil {
+		sessionHandler := handler.NewSessionHandler(s.sessionService, s.auditSvc, s.enforcer)
+		sessionHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
 
 	// 2FA routes (protected)
 	if s.twoFactorSvc != nil {

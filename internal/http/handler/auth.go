@@ -14,13 +14,15 @@ import (
 
 // AuthHandler handles authentication endpoints
 type AuthHandler struct {
-	authService *service.AuthService
+	authService    *service.AuthService
+	sessionService *service.SessionService
 }
 
-// NewAuthHandler creates a new AuthHandler instance
-func NewAuthHandler(authService *service.AuthService) *AuthHandler {
+// NewAuthHandler creates a new AuthHandler instance.
+func NewAuthHandler(authService *service.AuthService, sessionService *service.SessionService) *AuthHandler {
 	return &AuthHandler{
-		authService: authService,
+		authService:    authService,
+		sessionService: sessionService,
 	}
 }
 
@@ -137,7 +139,10 @@ func (h *AuthHandler) Login(c echo.Context) error {
 
 	log.Info(ctx, "user login attempt", log.String("email", req.Email))
 
-	user, accessToken, refreshToken, err := h.authService.Login(ctx, &req)
+	user, accessToken, refreshToken, err := h.authService.Login(ctx, &req, &request.SessionInfo{
+		UserAgent: c.Request().UserAgent(),
+		IPAddress: c.RealIP(),
+	})
 	if err != nil {
 		if appErr := apperrors.GetAppError(err); appErr != nil {
 			log.Warn(ctx, "authentication failed",
@@ -158,6 +163,19 @@ func (h *AuthHandler) Login(c echo.Context) error {
 		log.String("user_id", user.ID.String()),
 		log.String("email", user.Email),
 	)
+
+	// 022: Enforce max sessions limit (fail-open, non-blocking)
+	if h.sessionService != nil {
+		if err := h.sessionService.EnforceMaxSessions(ctx, user.ID, ""); err != nil {
+			log.Warn(ctx, "failed to enforce max sessions",
+				log.String("user_id", user.ID.String()),
+				logger.Err(err),
+			)
+		}
+
+		// Emit session created event
+		h.sessionService.EmitSessionCreated(ctx, user.ID)
+	}
 
 	resp := LoginResponse{
 		User: UserResponse{

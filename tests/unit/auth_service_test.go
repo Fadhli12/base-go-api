@@ -121,6 +121,63 @@ func (m *MockRefreshTokenRepositoryAuth) FindFamilyTokens(ctx context.Context, f
 	return args.Get(0).([]*domain.RefreshToken), args.Error(1)
 }
 
+func (m *MockRefreshTokenRepositoryAuth) FindByIDUnscoped(ctx context.Context, id uuid.UUID) (*domain.RefreshToken, error) {
+	args := m.Called(ctx, id)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) FindActiveByUserID(ctx context.Context, userID uuid.UUID) ([]*domain.RefreshToken, error) {
+	args := m.Called(ctx, userID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) FindActiveByUserIDPaginated(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*domain.RefreshToken, error) {
+	args := m.Called(ctx, userID, limit, offset)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) CountActiveByUserID(ctx context.Context, userID uuid.UUID) (int64, error) {
+	args := m.Called(ctx, userID)
+	return args.Get(0).(int64), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) UpdateLastActive(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) FindByAccessTokenJTI(ctx context.Context, jti string) (*domain.RefreshToken, error) {
+	args := m.Called(ctx, jti)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) SoftDeleteByID(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) CleanupExpired(ctx context.Context) (int64, error) {
+	args := m.Called(ctx)
+	return args.Get(0).(int64), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryAuth) RevokeOldestByUser(ctx context.Context, userID uuid.UUID, excludeTokenHash string) error {
+	args := m.Called(ctx, userID, excludeTokenHash)
+	return args.Error(0)
+}
+
 // MockPasswordResetTokenRepository for testing AuthService
 type MockPasswordResetTokenRepositoryAuth struct {
 	mock.Mock
@@ -365,7 +422,7 @@ func TestAuthService_Login_Success(t *testing.T) {
 		Password: "password123",
 	}
 
-	user, accessToken, refreshToken, err := authSvc.Login(ctx, req)
+	user, accessToken, refreshToken, err := authSvc.Login(ctx, req, nil)
 	require.NoError(t, err)
 	assert.NotNil(t, user)
 	assert.NotEmpty(t, accessToken)
@@ -394,7 +451,7 @@ func TestAuthService_Login_UserNotFound(t *testing.T) {
 		Password: "password123",
 	}
 
-	user, accessToken, refreshToken, err := authSvc.Login(ctx, req)
+	user, accessToken, refreshToken, err := authSvc.Login(ctx, req, nil)
 	require.Error(t, err)
 	assert.Nil(t, user)
 	assert.Empty(t, accessToken)
@@ -431,7 +488,7 @@ func TestAuthService_Login_WrongPassword(t *testing.T) {
 		Password: "wrongpassword",
 	}
 
-	user, accessToken, refreshToken, err := authSvc.Login(ctx, req)
+	user, accessToken, refreshToken, err := authSvc.Login(ctx, req, nil)
 	require.Error(t, err)
 	assert.Nil(t, user)
 	assert.Empty(t, accessToken)
