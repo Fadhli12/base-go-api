@@ -30,6 +30,16 @@ type LoginRequest struct {
 	Password string `json:"password" validate:"required"`
 }
 
+// SessionInfo holds server-side session metadata extracted from the request context.
+// This is NOT part of the JSON request body — it's populated by the handler from
+// request headers (User-Agent, X-Forwarded-For, etc.).
+type SessionInfo struct {
+	UserAgent string
+	Browser   string
+	OS        string
+	IPAddress string
+}
+
 // RefreshRequest represents a token refresh request
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required"`

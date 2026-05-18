@@ -202,6 +202,63 @@ func (m *MockRefreshTokenRepositoryForTwoFactorService) InvalidatePendingTokens(
 	return args.Error(0)
 }
 
+func (m *MockRefreshTokenRepositoryForTwoFactorService) FindByIDUnscoped(ctx context.Context, id uuid.UUID) (*domain.RefreshToken, error) {
+	args := m.Called(ctx, id)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) FindActiveByUserID(ctx context.Context, userID uuid.UUID) ([]*domain.RefreshToken, error) {
+	args := m.Called(ctx, userID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) FindActiveByUserIDPaginated(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*domain.RefreshToken, error) {
+	args := m.Called(ctx, userID, limit, offset)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) CountActiveByUserID(ctx context.Context, userID uuid.UUID) (int64, error) {
+	args := m.Called(ctx, userID)
+	return args.Get(0).(int64), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) UpdateLastActive(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) FindByAccessTokenJTI(ctx context.Context, jti string) (*domain.RefreshToken, error) {
+	args := m.Called(ctx, jti)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*domain.RefreshToken), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) SoftDeleteByID(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) CleanupExpired(ctx context.Context) (int64, error) {
+	args := m.Called(ctx)
+	return args.Get(0).(int64), args.Error(1)
+}
+
+func (m *MockRefreshTokenRepositoryForTwoFactorService) RevokeOldestByUser(ctx context.Context, userID uuid.UUID, excludeTokenHash string) error {
+	args := m.Called(ctx, userID, excludeTokenHash)
+	return args.Error(0)
+}
+
 // encryptionKey is a 32-byte key for testing (exactly 32 bytes)
 var encryptionKey = []byte("abcdefghijklmnopqrstuvwxyz123456")
 

@@ -313,6 +313,9 @@ func runServer() error {
 	server.SetPermissionCache(permCache)
 	server.SetInvalidator(invalidator)
 
+	// Initialize refresh token repository (shared between 2FA and session services)
+	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
+
 	// Initialize 2FA service if encryption key is configured
 	if cfg.TwoFactor.EncryptionKey != "" {
 		encryptionKey := []byte(cfg.TwoFactor.EncryptionKey)
@@ -326,7 +329,6 @@ func runServer() error {
 			encryptionKey = decoded
 		}
 		twoFactorRecoveryCodeRepo := repository.NewTwoFactorRecoveryCodeRepository(db)
-		refreshTokenRepo := repository.NewRefreshTokenRepository(db)
 		userRepo := repository.NewUserRepository(db)
 		tokenService := service.NewTokenService(
 			cfg.JWT.Secret,
@@ -463,7 +465,24 @@ func runServer() error {
 		slog.Duration("reaper_interval", cfg.Activity.ReaperInterval),
 	)
 
+	// Initialize session service and reaper (uses shared refreshTokenRepo from 2FA init)
+	sessionService := service.NewSessionService(
+		refreshTokenRepo, server.AuditService(), enforcer, slog.Default(), cfg.Session, eventBus,
+	)
+	server.SetSessionService(sessionService)
+	sessionReaper := service.NewSessionReaper(refreshTokenRepo, cfg.Session, slog.Default())
+	server.SetSessionReaper(sessionReaper)
+	slog.Info("Session service initialized",
+		slog.Int("max_sessions", cfg.Session.MaxSessions),
+		slog.Int("retention_days", cfg.Session.RetentionDays),
+		slog.Duration("reaper_interval", cfg.Session.ReaperInterval),
+	)
+
 	// Wire EventBus into domain services for event emission
+	if sessionService != nil {
+		sessionService.SetEventBus(eventBus)
+		slog.Info("Session service wired to event bus")
+	}
 	if userService := server.UserService(); userService != nil {
 		userService.SetEventBus(eventBus)
 		slog.Info("User service wired to event bus")
@@ -583,6 +602,12 @@ func runServer() error {
 		activityReaper.Start(ctx)
 	}
 
+	// Start session reaper in background
+	if sessionReaper := server.SessionReaper(); sessionReaper != nil {
+		slog.Info("Starting session reaper...")
+		sessionReaper.Start(ctx)
+	}
+
 	// Start WebSocket hub in background
 	if wsHub := server.WsHub(); wsHub != nil {
 		slog.Info("Starting WebSocket hub...")
@@ -674,6 +699,12 @@ func runServer() error {
 	if idempotencyService := server.IdempotencyService(); idempotencyService != nil {
 		slog.Info("Stopping idempotency reaper...")
 		idempotencyService.StopReaper()
+	}
+
+	// 2e. Stop session reaper
+	if sessionReaper := server.SessionReaper(); sessionReaper != nil {
+		slog.Info("Stopping session reaper...")
+		sessionReaper.Stop()
 	}
 
 	// 3. Stop workers to finish in-flight processing
@@ -887,12 +918,15 @@ func DefaultPermissions() *PermissionManifest {
 		{Name: "analytics:manage", Description: "Manage analytics preferences and trigger aggregation", Resource: "analytics", Action: "manage"},
 		{Name: "idempotency:view", Description: "View idempotency key records", Resource: "idempotency", Action: "view"},
 		{Name: "idempotency:manage", Description: "Manage idempotency configuration and trigger cleanup", Resource: "idempotency", Action: "manage"},
+		{Name: "session:view", Description: "View active sessions and session count", Resource: "session", Action: "view"},
+		{Name: "session:manage", Description: "Revoke sessions and manage session settings", Resource: "session", Action: "manage"},
+		{Name: "session:revoke_all", Description: "Revoke all sessions for any user (admin)", Resource: "session", Action: "revoke_all"},
 	},
 		Roles: []RoleEntry{
 			{
 				Name:        "admin",
 				Description: "Administrator role with full access",
-				Permissions: []string{"users:manage", "roles:manage", "permissions:manage", "email_templates:manage", "email_queue:manage", "email_bounces:read", "settings:view_user", "settings:manage_user", "settings:view_system", "settings:manage_system", "media_version:upload", "media_version:view", "media_version:download", "media_version:restore", "media_version:delete", "data_portability:export_create", "data_portability:export_download", "data_portability:import_create", "data_portability:import_view", "data_portability:import_cancel", "feature_flag:view", "feature_flag:manage", "comment:view", "comment:create", "comment:delete", "comment:delete_any", "comment:manage", "activity:view", "activity:manage", "tag:view", "tag:create", "tag:update", "tag:delete", "tag:manage", "websocket:connect", "websocket:view_presence", "websocket:view_rooms", "analytics:view", "analytics:manage", "idempotency:view", "idempotency:manage"},
+				Permissions: []string{"users:manage", "roles:manage", "permissions:manage", "email_templates:manage", "email_queue:manage", "email_bounces:read", "settings:view_user", "settings:manage_user", "settings:view_system", "settings:manage_system", "media_version:upload", "media_version:view", "media_version:download", "media_version:restore", "media_version:delete", "data_portability:export_create", "data_portability:export_download", "data_portability:import_create", "data_portability:import_view", "data_portability:import_cancel", "feature_flag:view", "feature_flag:manage", "comment:view", "comment:create", "comment:delete", "comment:delete_any", "comment:manage", "activity:view", "activity:manage", "tag:view", "tag:create", "tag:update", "tag:delete", "tag:manage", "websocket:connect", "websocket:view_presence", "websocket:view_rooms", "analytics:view", "analytics:manage", "idempotency:view", "idempotency:manage", "session:view", "session:manage", "session:revoke_all"},
 			},
 		},
 	}

@@ -118,6 +118,7 @@ type Config struct {
 	TwoFactor        TwoFactorConfig        `mapstructure:"two_factor"`
 	SSRF             SSRFConfig             `mapstructure:"ssrf"`
 	OAuth            OAuthConfig            `mapstructure:"oauth"`
+	Session          SessionConfig          `mapstructure:"session"`
 }
 
 var (
@@ -232,6 +233,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseOAuthConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse oauth config: %w", err)
+	}
+
+	if err := parseSessionConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse session config: %w", err)
 	}
 
 	// Validate required fields
@@ -395,6 +400,13 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("ssrf.allowed_schemes", "https")
 	v.SetDefault("ssrf.blocked_hosts", "metadata.internal,metadata.google.internal,instance-data.ec2.internal")
 	v.SetDefault("ssrf.timeout", "30s")
+
+	// Session management defaults
+	v.SetDefault("session.max_sessions", 10)
+	v.SetDefault("session.reaper_interval", "60m")
+	v.SetDefault("session.retention_days", 90)
+	v.SetDefault("session.default_page_size", 20)
+	v.SetDefault("session.max_page_size", 100)
 
 	// Data portability defaults
 	v.SetDefault("data_portability.export_worker_concurrency", 5)
@@ -934,6 +946,23 @@ func parseIdempotencyConfig(v *viper.Viper, cfg *Config) error {
 		return fmt.Errorf("invalid IDEMPOTENCY_REAPER_INTERVAL: %w", err)
 	}
 	cfg.Idempotency.ReaperInterval = reaperDuration
+
+	return nil
+}
+
+// parseSessionConfig parses session management configuration from environment.
+func parseSessionConfig(v *viper.Viper, cfg *Config) error {
+	cfg.Session.MaxSessions = getEnvIntOrDefault("SESSION_MAX_SESSIONS", v.GetInt("session.max_sessions"))
+	cfg.Session.RetentionDays = getEnvIntOrDefault("SESSION_RETENTION_DAYS", v.GetInt("session.retention_days"))
+	cfg.Session.DefaultPageSize = getEnvIntOrDefault("SESSION_DEFAULT_PAGE_SIZE", v.GetInt("session.default_page_size"))
+	cfg.Session.MaxPageSize = getEnvIntOrDefault("SESSION_MAX_PAGE_SIZE", v.GetInt("session.max_page_size"))
+
+	reaperInterval := getEnvOrDefault("SESSION_REAPER_INTERVAL", v.GetString("session.reaper_interval"))
+	reaperDuration, err := time.ParseDuration(reaperInterval)
+	if err != nil {
+		return fmt.Errorf("invalid SESSION_REAPER_INTERVAL: %w", err)
+	}
+	cfg.Session.ReaperInterval = reaperDuration
 
 	return nil
 }

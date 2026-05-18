@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -90,7 +91,22 @@ func GetClaims(tokenString, secret string) (*Claims, error) {
 	return nil, fmt.Errorf("invalid token claims")
 }
 
-// generateTokenID generates a unique token ID
+// ParseClaimsUnverified extracts claims from a JWT token without verifying the signature.
+// Use ONLY for tokens we just generated ourselves (where validity is guaranteed).
+func ParseClaimsUnverified(tokenString string) (*Claims, error) {
+	token, _, err := jwt.NewParser().ParseUnverified(tokenString, &Claims{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse token: %w", err)
+	}
+	if claims, ok := token.Claims.(*Claims); ok {
+		return claims, nil
+	}
+	return nil, fmt.Errorf("invalid token claims")
+}
+
+// generateTokenID generates a unique token ID as a UUID string.
+// Previously used UnixNano which was not a valid UUID format,
+// causing uuid.Parse() to fail in middleware.GetTokenID().
 func generateTokenID() string {
-	return fmt.Sprintf("%d", time.Now().UnixNano())
+	return uuid.New().String()
 }

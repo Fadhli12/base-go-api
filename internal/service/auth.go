@@ -194,7 +194,7 @@ func (s *AuthService) Register(ctx context.Context, req *request.RegisterRequest
 }
 
 // Login authenticates a user and returns tokens
-func (s *AuthService) Login(ctx context.Context, req *request.LoginRequest) (*domain.User, string, string, error) {
+func (s *AuthService) Login(ctx context.Context, req *request.LoginRequest, sessionInfo *request.SessionInfo) (*domain.User, string, string, error) {
 	// MED-001: Fix timing attack - always run bcrypt to prevent user enumeration
 	// Find user by email
 	user, err := s.userRepo.FindByEmail(ctx, req.Email)
@@ -236,6 +236,13 @@ func (s *AuthService) Login(ctx context.Context, req *request.LoginRequest) (*do
 	// Each login gets a new family ID to track token rotation
 	familyID := uuid.New()
 
+	// Extract JTI from access token for session tracking
+	// We use unverified parsing since we just generated this token ourselves
+	accessTokenJTI := ""
+	if claims, err := auth.ParseClaimsUnverified(accessToken); err == nil {
+		accessTokenJTI = claims.ID
+	}
+
 	// Store refresh token in database
 	expiresAt := time.Now().Add(s.tokenService.GetRefreshExpiry())
 	token := &domain.RefreshToken{
@@ -244,6 +251,15 @@ func (s *AuthService) Login(ctx context.Context, req *request.LoginRequest) (*do
 		FamilyID:  familyID,
 		ExpiresAt: expiresAt,
 	}
+
+	// 022: Populate session metadata from request context
+	if sessionInfo != nil {
+		token.UserAgent = sessionInfo.UserAgent
+		token.Browser = sessionInfo.Browser
+		token.OS = sessionInfo.OS
+		token.IPAddress = sessionInfo.IPAddress
+	}
+	token.AccessTokenJTI = accessTokenJTI
 
 	if err := s.tokenRepo.Create(ctx, token); err != nil {
 		return nil, "", "", err
