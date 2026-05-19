@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/example/go-api-base/internal/cache"
 	"github.com/example/go-api-base/internal/domain"
 	"github.com/example/go-api-base/internal/permission"
 	"github.com/example/go-api-base/internal/repository"
@@ -19,7 +20,8 @@ type OrganizationService struct {
 	userRepo     repository.UserRepository // Added to resolve member emails
 	enforcer     *permission.Enforcer
 	audit        *AuditService
-	emailService *EmailService // Email service for invitation emails
+	emailService *EmailService           // Email service for invitation emails
+	cache        cache.Driver            // Cache for rate limit plan invalidation
 	log          *slog.Logger
 }
 
@@ -30,6 +32,7 @@ func NewOrganizationService(
 	enforcer *permission.Enforcer,
 	audit *AuditService,
 	emailService *EmailService,
+	cache cache.Driver,
 	log *slog.Logger,
 ) *OrganizationService {
 	return &OrganizationService{
@@ -38,6 +41,7 @@ func NewOrganizationService(
 		enforcer:     enforcer,
 		audit:        audit,
 		emailService: emailService,
+		cache:        cache,
 		log:          log,
 	}
 }
@@ -49,6 +53,7 @@ func (s *OrganizationService) CreateOrganization(
 	name, slug string,
 	settings map[string]interface{},
 	ipAddress, userAgent string,
+	rateLimitPlanID *uuid.UUID,
 ) (*domain.Organization, error) {
 	// 1. Validate input
 	if name == "" || slug == "" {
@@ -83,6 +88,11 @@ func (s *OrganizationService) CreateOrganization(
 		Slug:      slug,
 		OwnerID:   userID,
 		Settings:  settingsJSON,
+	}
+
+	// Set rate limit plan if provided
+	if rateLimitPlanID != nil {
+		org.RateLimitPlanID = *rateLimitPlanID
 	}
 
 	if err := s.repo.Create(ctx, org); err != nil {
@@ -195,6 +205,7 @@ func (s *OrganizationService) UpdateOrganization(
 	name, slug string,
 	settings map[string]interface{},
 	ipAddress, userAgent string,
+	rateLimitPlanID *uuid.UUID,
 ) (*domain.Organization, error) {
 	// 1. Check permission
 	allowed, err := s.enforcer.Enforce(userID.String(), orgID.String(), "organization", "manage")
@@ -216,8 +227,9 @@ func (s *OrganizationService) UpdateOrganization(
 		return nil, err
 	}
 
-	// 3. Store original for audit
+	// 3. Store original for audit and rate limit plan change detection
 	original := *org
+	oldRateLimitPlanID := org.RateLimitPlanID
 
 	// 4. Update fields
 	if name != "" {
@@ -242,12 +254,32 @@ func (s *OrganizationService) UpdateOrganization(
 		org.Settings = settingsJSON
 	}
 
-	// 5. Persist changes
+	// 5. Update rate limit plan if provided
+	planChanged := false
+	if rateLimitPlanID != nil && *rateLimitPlanID != oldRateLimitPlanID {
+		org.RateLimitPlanID = *rateLimitPlanID
+		planChanged = true
+	}
+
+	// 6. Persist changes
 	if err := s.repo.Update(ctx, org); err != nil {
 		return nil, err
 	}
 
-	// 6. Audit log
+	// 7. Invalidate rate limit plan cache if plan changed
+	if planChanged && s.cache != nil {
+		cacheKey := fmt.Sprintf("ratelimit:orgplan:%s", orgID.String())
+		if err := s.cache.Delete(ctx, cacheKey); err != nil {
+			s.log.Warn("failed to invalidate rate limit plan cache",
+				slog.String("error", err.Error()),
+				slog.String("org_id", orgID.String()),
+				slog.String("cache_key", cacheKey),
+			)
+			// Don't fail the operation, cache will expire naturally
+		}
+	}
+
+	// 8. Audit log
 	s.audit.LogAction(ctx, userID, domain.AuditActionUpdate, "organization", org.ID.String(), &original, org, ipAddress, userAgent)
 
 	s.log.Info("organization updated",

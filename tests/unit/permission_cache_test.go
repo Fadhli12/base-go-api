@@ -80,6 +80,10 @@ func (m *mockCacheDriver) Close() error {
 	return nil
 }
 
+func (m *mockCacheDriver) IncrBy(ctx context.Context, key string, value int64, ttlSeconds int) (int64, error) {
+	return 1, nil // fail-open: allow request
+}
+
 // --- Permission Cache Tests ---
 
 func TestPermissionCache_NewCache_DefaultTTL(t *testing.T) {

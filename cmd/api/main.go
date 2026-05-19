@@ -42,6 +42,7 @@ import (
 	"github.com/example/go-api-base/internal/database"
 	"github.com/example/go-api-base/internal/domain"
 	apphttp "github.com/example/go-api-base/internal/http"
+	"github.com/example/go-api-base/internal/http/middleware"
 	"github.com/example/go-api-base/internal/logger"
 	"github.com/example/go-api-base/internal/permission"
 	"github.com/example/go-api-base/internal/repository"
@@ -453,6 +454,26 @@ func runServer() error {
 	idempotencyService := service.NewIdempotencyService(idempotencyRepo, cfg.Idempotency, slog.Default())
 	server.SetIdempotencyService(idempotencyService)
 	slog.Info("Idempotency service initialized")
+
+	// Initialize rate limit plan service and plan-aware rate limiter
+	rateLimitPlanRepo := repository.NewRateLimitPlanRepository(db)
+	organizationRepo := repository.NewOrganizationRepository(db)
+	rateLimitPlanService := service.NewRateLimitPlanService(
+		rateLimitPlanRepo,
+		organizationRepo,
+		cacheDriver,
+		server.AuditService(),
+		&cfg.RateLimitPlan,
+		log,
+	)
+	server.SetRateLimitPlanService(rateLimitPlanService)
+	planAwareRateLimiter := middleware.NewPlanAwareRateLimiter(
+		rateLimitPlanService,
+		cacheDriver,
+		slog.Default(),
+	)
+	server.SetPlanAwareRateLimiter(planAwareRateLimiter)
+	slog.Info("Rate limit plan service and plan-aware rate limiter initialized")
 
 	// Initialize activity reaper for 90-day archival
 	activityRepo := repository.NewActivityRepository(db)

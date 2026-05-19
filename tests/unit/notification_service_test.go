@@ -192,6 +192,11 @@ func (m *MockCacheDriver) Close() error {
 	return args.Error(0)
 }
 
+func (m *MockCacheDriver) IncrBy(ctx context.Context, key string, value int64, ttlSeconds int) (int64, error) {
+	args := m.Called(ctx, key, value, ttlSeconds)
+	return args.Get(0).(int64), args.Error(1)
+}
+
 // Helper to create a NotificationService with mocks
 func newTestNotificationService(
 	notifRepo *MockNotificationRepository,

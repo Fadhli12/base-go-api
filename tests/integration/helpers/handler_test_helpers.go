@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -15,14 +16,16 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-  	"github.com/example/go-api-base/internal/auth"
-  	appcache "github.com/example/go-api-base/internal/cache"
-  	"github.com/example/go-api-base/internal/config"
-  	apphttp "github.com/example/go-api-base/internal/http"
-  	"github.com/example/go-api-base/internal/http/response"
-  	"github.com/example/go-api-base/internal/logger"
-  	"github.com/example/go-api-base/internal/permission"
-  	"github.com/example/go-api-base/internal/service"
+   	"github.com/example/go-api-base/internal/auth"
+   	appcache "github.com/example/go-api-base/internal/cache"
+   	"github.com/example/go-api-base/internal/config"
+   	apphttp "github.com/example/go-api-base/internal/http"
+   	"github.com/example/go-api-base/internal/http/middleware"
+   	"github.com/example/go-api-base/internal/http/response"
+   	"github.com/example/go-api-base/internal/logger"
+   	"github.com/example/go-api-base/internal/permission"
+   	"github.com/example/go-api-base/internal/repository"
+   	"github.com/example/go-api-base/internal/service"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
@@ -104,6 +107,16 @@ func NewTestServer(t *testing.T, suite SuiteProvider, opts ...TestServerOption) 
 
 	server.SetInvalidator(permission.NewInvalidator(suite.GetRedisClient()))
 
+	// Rate limit plan service + plan-aware rate limiter
+	rateLimitPlanRepo := repository.NewRateLimitPlanRepository(suite.GetDB())
+	orgRepo := repository.NewOrganizationRepository(suite.GetDB())
+	rateLimitPlanService := service.NewRateLimitPlanService(
+		rateLimitPlanRepo, orgRepo, cacheDriver, nil, &cfg.RateLimitPlan, log,
+	)
+	server.SetRateLimitPlanService(rateLimitPlanService)
+	planAwareLimiter := middleware.NewPlanAwareRateLimiter(rateLimitPlanService, cacheDriver, slog.Default())
+	server.SetPlanAwareRateLimiter(planAwareLimiter)
+
 	// Apply options before registering routes so conditional routes (e.g. 2FA) are included.
 	var cfgOpts testServerConfig
 	for _, opt := range opts {
@@ -154,6 +167,16 @@ func NewTestServerWithConfig(t *testing.T, suite SuiteProvider, cfg *config.Conf
 	}
 
 	server.SetInvalidator(permission.NewInvalidator(suite.GetRedisClient()))
+
+	// Rate limit plan service + plan-aware rate limiter
+	rateLimitPlanRepo := repository.NewRateLimitPlanRepository(suite.GetDB())
+	orgRepo := repository.NewOrganizationRepository(suite.GetDB())
+	rateLimitPlanService := service.NewRateLimitPlanService(
+		rateLimitPlanRepo, orgRepo, cacheDriver, nil, &cfg.RateLimitPlan, log,
+	)
+	server.SetRateLimitPlanService(rateLimitPlanService)
+	planAwareLimiter := middleware.NewPlanAwareRateLimiter(rateLimitPlanService, cacheDriver, slog.Default())
+	server.SetPlanAwareRateLimiter(planAwareLimiter)
 
 	// Apply options before registering routes so conditional routes are included.
 	var cfgOpts testServerConfig
@@ -256,6 +279,7 @@ func DefaultTestConfig() *config.Config {
 			QueueKey:                   "jobs:queue",
 			JobDataKeyPrefix:           "jobs:data:",
 		},
+		RateLimitPlan: config.DefaultRateLimitPlanConfig(),
 	}
 }
 

@@ -67,10 +67,21 @@ func (h *OrganizationHandler) Create(c echo.Context) error {
 		log.String("user_id", userID.String()),
 	)
 
+	// Parse optional rate limit plan ID
+	var rateLimitPlanID *uuid.UUID
+	if req.RateLimitPlanID != nil && *req.RateLimitPlanID != "" {
+		parsedID, err := uuid.Parse(*req.RateLimitPlanID)
+		if err != nil {
+			log.Warn(ctx, "invalid rate_limit_plan_id", logger.Err(err))
+			return c.JSON(http.StatusBadRequest, response.ErrorWithContext(c, "BAD_REQUEST", "Invalid rate_limit_plan_id format"))
+		}
+		rateLimitPlanID = &parsedID
+	}
+
 	ipAddress := c.RealIP()
 	userAgent := c.Request().UserAgent()
 
-	org, err := h.orgService.CreateOrganization(ctx, userID, req.Name, req.Slug, req.Settings, ipAddress, userAgent)
+	org, err := h.orgService.CreateOrganization(ctx, userID, req.Name, req.Slug, req.Settings, ipAddress, userAgent, rateLimitPlanID)
 	if err != nil {
 		if appErr := apperrors.GetAppError(err); appErr != nil {
 			log.Error(ctx, "organization creation failed",
@@ -263,10 +274,21 @@ func (h *OrganizationHandler) Update(c echo.Context) error {
 		log.String("user_id", userID.String()),
 	)
 
+	// Parse optional rate limit plan ID
+	var rateLimitPlanID *uuid.UUID
+	if req.RateLimitPlanID != nil && *req.RateLimitPlanID != "" {
+		parsedID, err := uuid.Parse(*req.RateLimitPlanID)
+		if err != nil {
+			log.Warn(ctx, "invalid rate_limit_plan_id", logger.Err(err))
+			return c.JSON(http.StatusBadRequest, response.ErrorWithContext(c, "BAD_REQUEST", "Invalid rate_limit_plan_id format"))
+		}
+		rateLimitPlanID = &parsedID
+	}
+
 	ipAddress := c.RealIP()
 	userAgent := c.Request().UserAgent()
 
-	org, err := h.orgService.UpdateOrganization(ctx, userID, id, req.Name, req.Slug, req.Settings, ipAddress, userAgent)
+	org, err := h.orgService.UpdateOrganization(ctx, userID, id, req.Name, req.Slug, req.Settings, ipAddress, userAgent, rateLimitPlanID)
 	if err != nil {
 		if appErr := apperrors.GetAppError(err); appErr != nil {
 			log.Error(ctx, "organization update failed",

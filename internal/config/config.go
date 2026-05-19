@@ -117,7 +117,8 @@ type Config struct {
 	Idempotency      IdempotencyConfig      `mapstructure:"idempotency"`
 	TwoFactor        TwoFactorConfig        `mapstructure:"two_factor"`
 	SSRF             SSRFConfig             `mapstructure:"ssrf"`
-	OAuth            OAuthConfig            `mapstructure:"oauth"`
+	OAuth            OAuthConfig             `mapstructure:"oauth"`
+	RateLimitPlan    RateLimitPlanConfig     `mapstructure:"rate_limit_plan"`
 }
 
 var (
@@ -232,6 +233,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseOAuthConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse oauth config: %w", err)
+	}
+
+	if err := parseRateLimitPlanConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse rate limit plan config: %w", err)
 	}
 
 	// Validate required fields
@@ -407,6 +412,14 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("oauth.allow_http", false)
 	v.SetDefault("oauth.frontend_callback_url", "http://localhost:3000/auth/callback")
 	v.SetDefault("oauth.state_ttl_seconds", 600)
+
+	// Rate limit plan defaults
+	v.SetDefault("rate_limit_plan.cache_ttl", 300)
+	v.SetDefault("rate_limit_plan.default_plan_id", "a0000000-0000-0000-0000-000000000001")
+	v.SetDefault("rate_limit_plan.global_authenticated_limit", 10000)
+	v.SetDefault("rate_limit_plan.global_unauthenticated_limit", 100)
+	v.SetDefault("rate_limit_plan.default_page_size", 20)
+	v.SetDefault("rate_limit_plan.max_page_size", 100)
 }
 
 // loadYAMLConfig attempts to load configuration from YAML files.
@@ -969,6 +982,17 @@ func parseOAuthConfig(v *viper.Viper, cfg *Config) error {
 	cfg.OAuth.StateTTLSeconds = getEnvIntOrDefault("OAUTH_STATE_TTL", v.GetInt("oauth.state_ttl_seconds"))
 	cfg.OAuth.StateTTL = time.Duration(cfg.OAuth.StateTTLSeconds) * time.Second
 
+	return nil
+}
+
+// parseRateLimitPlanConfig parses rate limit plan configuration from environment.
+func parseRateLimitPlanConfig(v *viper.Viper, cfg *Config) error {
+	cfg.RateLimitPlan.CacheTTL = getEnvIntOrDefault("RATE_LIMIT_PLAN_CACHE_TTL", v.GetInt("rate_limit_plan.cache_ttl"))
+	cfg.RateLimitPlan.DefaultPlanID = getEnvOrDefault("RATE_LIMIT_DEFAULT_PLAN_ID", v.GetString("rate_limit_plan.default_plan_id"))
+	cfg.RateLimitPlan.GlobalAuthenticatedLimit = getEnvIntOrDefault("RATE_LIMIT_GLOBAL_AUTHENTICATED_LIMIT", v.GetInt("rate_limit_plan.global_authenticated_limit"))
+	cfg.RateLimitPlan.GlobalUnauthenticatedLimit = getEnvIntOrDefault("RATE_LIMIT_GLOBAL_UNAUTHENTICATED_LIMIT", v.GetInt("rate_limit_plan.global_unauthenticated_limit"))
+	cfg.RateLimitPlan.DefaultPageSize = getEnvIntOrDefault("RATE_LIMIT_PLAN_DEFAULT_PAGE_SIZE", v.GetInt("rate_limit_plan.default_page_size"))
+	cfg.RateLimitPlan.MaxPageSize = getEnvIntOrDefault("RATE_LIMIT_PLAN_MAX_PAGE_SIZE", v.GetInt("rate_limit_plan.max_page_size"))
 	return nil
 }
 
