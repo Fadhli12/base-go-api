@@ -93,6 +93,30 @@ func (c *redisCache) Close() error {
 	return nil
 }
 
+// IncrBy atomically increments a key by value and sets TTL if key is new.
+// Uses a Lua script to ensure INCRBY and conditional EXPIRE are atomic.
+// Fail-open: returns 1 on Redis errors to allow requests through.
+func (c *redisCache) IncrBy(ctx context.Context, key string, value int64, ttlSeconds int) (int64, error) {
+	if c.client == nil {
+		return 1, nil // fail-open: allow request
+	}
+
+	// Lua script: INCRBY then EXPIRE only if key was just created (TTL not set)
+	// This avoids resetting TTL on every increment while ensuring new keys get TTL
+	luaScript := `
+		local current = redis.call('INCRBY', KEYS[1], ARGV[1])
+		if current == tonumber(ARGV[1]) then
+			redis.call('EXPIRE', KEYS[1], ARGV[2])
+		end
+		return current
+	`
+	result, err := c.client.Eval(ctx, luaScript, []string{key}, value, ttlSeconds).Int64()
+	if err != nil {
+		return 1, nil // fail-open on Redis error
+	}
+	return result, nil
+}
+
 // Clear removes all keys matching the given pattern using SCAN
 func (c *redisCache) Clear(ctx context.Context, pattern string) error {
 	if c.client == nil {

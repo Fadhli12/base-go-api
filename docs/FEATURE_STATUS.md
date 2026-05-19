@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-19 — V2: API versioning complete
+**Last Updated:** 2026-05-19 — V2: API versioning complete; Rate Limiting Tiers (023) implemented
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -685,79 +685,27 @@ AnalyticsReaper.Start() → ticker → ArchiveOlderThan(retentionDays)
 
 ---
 
-## Priority 4: Security & Compliance (V2 — Not Implemented)
+## Priority 4: Security & Compliance (V2)
 
 ### 4.1 Idempotency Keys
 
 **Status:** ✅ FULLY IMPLEMENTED
 
-**Complexity:** Medium | **Effort:** 2 days | **Dependencies:** Redis (existing)
-
-**Description:**
-Prevents duplicate operations from retry mechanisms, network failures, and double-clicks. Every payment API (Stripe, PayPal) requires this. RFC 9110 standard.
+> See detailed documentation in the [P2: Idempotency Keys](#p2-idempotency-keys) section below.
 
 **What Exists:**
 | Component | Location |
 |-----------|----------|
 | Domain entity | `internal/domain/idempotency.go` (IdempotencyKey entity, DTOs, status constants) |
-| Cache extension | `internal/cache/cache.go` (SetNX method on Driver interface, all 3 backends) |
+| Cache extension | `internal/cache/cache.go` (SetNX method on Driver interface), `internal/cache/redis.go`, `internal/cache/memory.go`, `internal/cache/noop.go` |
 | Repository | `internal/repository/idempotency.go` (IdempotencyKeyRepository interface + GORM impl) |
-| Service | `internal/service/idempotency.go` (IdempotencyService: List, GetByID, Delete, TriggerCleanup + embedded reaper) |
-| Middleware | `internal/http/middleware/idempotency.go` (Request/response capture, Redis-first guard, header replay) |
+| Service | `internal/service/idempotency.go` (IdempotencyService: CRUD + embedded reaper) |
+| Middleware | `internal/http/middleware/idempotency.go` (request/response capture, Redis-first guard, header replay) |
 | Handler | `internal/http/handler/idempotency.go` (5 endpoints + audit logging) |
-| Config | `internal/config/idempotency.go` (IdempotencyConfig with env var defaults) |
-| Migration | `migrations/000027_create_idempotency_keys.up.sql`, `.down.sql` |
-| Integration tests | `tests/integration/idempotency_handler_test.go`, `tests/integration/idempotency_edge_test.go` |
-
-**Key Design:**
-- `cache.Driver` extended with `SetNX` method (Redis, Memory, Noop backends)
-- Middleware wraps `echo.Response` to capture status, body, and replay headers
-- `replayHeaders` allowlist: Content-Type, Content-Encoding, Content-Length, Location, X-Request-Id, Retry-After
-- Two Redis keys per request: `:lock` (5min TTL) and `:record` (24h TTL)
-- 4KB Redis cache threshold; larger responses store reference only (re-fetch from DB)
-- Goroutine for DB write after Redis cache (fire-and-forget, fail-open); panic recovery in storeResult
-- Audit logging on Delete and TriggerCleanup (handler-level)
-- `CleanupExpired` uses soft-delete via `deleted_at` (not hard delete)
-- Idempotency-Key header validation: max 128 chars, `^[a-zA-Z0-9_-]+$`
-- Fail-open on Redis errors: middleware proceeds without idempotency guarantee
-- 409 Conflict + Retry-After header for in-flight duplicate requests
-
-**Endpoints:**
-| Method | Path | Permission | Description |
-|--------|------|------------|-------------|
-| GET | `/api/v1/idempotency/keys` | idempotency:view | List keys (paginated) |
-| GET | `/api/v1/idempotency/keys/:id` | idempotency:view | Get key by ID |
-| DELETE | `/api/v1/idempotency/keys/:id` | idempotency:manage | Delete key (soft-delete) |
-| POST | `/api/v1/idempotency/cleanup` | idempotency:manage | Trigger cleanup (202 Accepted) |
-
-**Permissions:**
-| Permission | Resource | Action | Description |
-|-----------|----------|--------|-------------|
-| `idempotency:view` | idempotency | view | List and view keys |
-| `idempotency:manage` | idempotency | manage | Delete keys; trigger cleanup |
-
-**Configuration (Environment Variables):**
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `IDEMPOTENCY_ENABLED` | true | Enable/disable idempotency middleware |
-| `IDEMPOTENCY_LOCK_TTL` | 300s | Lock TTL for in-flight requests |
-| `IDEMPOTENCY_RECORD_TTL` | 86400s | Record TTL for cached responses |
-| `IDEMPOTENCY_REAPER_INTERVAL` | 60s | Cleanup interval for expired keys |
-| `IDEMPOTENCY_REAPER_RETENTION_DAYS` | 7 | Days before soft-deleting records |
-| `IDEMPOTENCY_MAX_KEY_LENGTH` | 128 | Max characters for idempotency key |
-
-**Startup Wiring:**
-```go
-idempotencyRepo := repository.NewIdempotencyKeyRepository(db)
-idempotencyService := service.NewIdempotencyService(
-    idempotencyRepo, cacheDriver, auditService, enforcer, slog.Default(), cfg.Idempotency,
-)
-idempotencyHandler := handler.NewIdempotencyHandler(idempotencyService, auditService, enforcer)
-idempotencyHandler.RegisterRoutes(v1, jwtSecret)
-idempotencyService.StartReaper(ctx)
-```
-
-**Shutdown order:** server → eventBus → activityReaper → analyticsReaper → idempotencyService → workers → enforcer → db → redis
+| Config | `internal/config/idempotency.go` (IdempotencyConfig with defaults) |
+| Migration | `migrations/000027_create_idempotency_keys.up.sql` + `.down.sql` |
+| Unit tests | `tests/unit/idempotency_service_test.go` (20 tests), `internal/domain/idempotency_test.go` (11 tests), `internal/http/middleware/idempotency_test.go` (25 tests) |
+| Integration tests | `tests/integration/idempotency_handler_test.go` (16 tests) |
 
 ---
 
@@ -892,58 +840,47 @@ Webhook worker makes outbound HTTP requests. Without URL validation, attackers c
 
 ---
 
-## Priority 5: SaaS Essentials (V2 — Not Implemented)
+## Priority 5: SaaS Essentials (V2)
 
 ### 5.1 Session Management
 
-**Status:** ✅ FULLY IMPLEMENTED
+**Status:** 🔄 WIP (branch `022-session-management` — handler + migration exist on master, service layer pending)
 
 **Complexity:** Low-Medium | **Effort:** 2 days | **Dependencies:** Existing refresh token system
 
 **Description:**
-Users can view active sessions, revoke specific sessions, and "log out everywhere." Security best practice that complements existing JWT auth.
+Users need "log out of all devices," view active sessions, and revoke compromised tokens. Security best practice that complements existing JWT auth.
 
-**What Exists:**
-| Component | Location |
-|-----------|----------|
-| Domain entity | `internal/domain/refresh_token.go` (extended with session fields: AccessTokenJTI, LastActiveAt, Browser, OS, DeletedAt) |
-| Domain events | `internal/domain/session_events.go` (EventSessionCreated, EventSessionRevoked) |
-| Repository | `internal/repository/refresh_token.go` (extended with 12 session methods) |
-| Service | `internal/service/session.go` (SessionService: List, ListSessionsPaginated, RevokeSession, RevokeAllOtherSessions, AdminRevokeAllSessions, EnforceMaxSessions, UpdateSessionActivity, EmitSessionCreated, SetEventBus) |
-| Reaper | `internal/service/session_reaper.go` (two-phase cleanup: soft-delete + hard-delete) |
-| Handler | `internal/http/handler/session.go` (4 endpoints + audit logging + org-scoped admin check) |
-| Auth integration | `internal/http/handler/auth.go` (SessionInfo on login, EnforceMaxSessions, EmitSessionCreated) |
-| Request DTOs | `internal/http/request/auth.go` (SessionInfo struct) |
-| JWT helpers | `internal/auth/jwt.go` (GetTokenID for JTI extraction) |
-| Config | `internal/config/session.go` (SessionConfig with env var defaults) |
-| Config wiring | `internal/config/config.go` (parseSessionConfig) |
-| Server wiring | `internal/http/server.go` (session handler registration) |
-| Startup wiring | `cmd/api/main.go` (shared RefreshTokenRepo, SessionService, SessionReaper, EventBus subscription) |
-| Migration | `migrations/000028_session_management.up.sql`, `.down.sql` |
-| Unit tests | `tests/unit/session_service_test.go`, `tests/unit/session_reaper_test.go` |
-| Auth tests updated | `tests/unit/auth_service_test.go`, `tests/unit/two_factor_service_test.go` |
+**What Exists (partial, on master):**
+| Component | Location | Status |
+|-----------|----------|--------|
+| Handler | `internal/http/handler/session.go` | ✅ ListSessions, RevokeSession, RevokeAllOtherSessions on AuthHandler |
+| Migration | `migrations/000011_session_metadata.up.sql` + `.down.sql` | ✅ Adds user_agent, ip_address, device_name to refresh_tokens |
+| Integration test | `tests/integration/session_handler_test.go` | ✅ Basic endpoint tests |
+| Handler DTOs | `internal/http/handler/session.go` (SessionResponse struct) | ✅ Inline response struct |
 
-**Endpoints:**
-| Method | Path | Permission | Description |
-|--------|------|------------|-------------|
-| GET | `/api/v1/sessions` | session:view | List sessions (paginated or all) |
-| GET | `/api/v1/sessions/count-unread` | session:view | Count active sessions |
-| DELETE | `/api/v1/sessions/:id` | session:view | Revoke specific session |
-| DELETE | `/api/v1/sessions` | session:view | Revoke all other sessions (or admin revoke all with user_id param) |
+**What's Missing:**
+| Component | Location | Status |
+|-----------|----------|--------|
+| Domain entity | `internal/domain/session.go` | ❌ Not created |
+| Repository | `internal/repository/session.go` | ❌ Not created (extend existing RefreshToken repo?) |
+| Service | `internal/service/session.go` | ❌ Referenced methods don't exist: GetActiveSessions, RevokeSession, RevokeAllOtherSessions |
+| Session reaper | `internal/service/session_reaper.go` | ❌ Not created |
+| Request DTOs | `internal/http/request/session.go` | ❌ Not created |
+| Config | `internal/config/session.go` | ❌ Not created |
+| Middleware | `internal/http/middleware/session.go` | ❌ Not created |
+| Route registration | `internal/http/server.go` | ❌ Session routes not registered |
+| Permissions seed | `cmd/api/main.go` | ❌ Session permissions not seeded |
+| EventBus events | `internal/domain/session_events.go` | ❌ Not created |
 
-**Key Design Decisions:**
-- Sessions are modeled as refresh tokens with device metadata (no separate sessions table)
-- `AccessTokenJTI` links refresh tokens to current JWT for IsCurrent comparison
-- Two-phase reaper: soft-delete expired tokens, then hard-delete past retention period
-- Org-scoped admin check: `checkRevokeAllPermission` uses `middleware.GetOrganizationID()` for domain
-- Ownership verification in `RevokeSession`: user can only revoke their own sessions
-- Empty JTI in `RevokeAllOtherSessions` revokes ALL sessions (used when JTI unavailable)
-- `EnforceMaxSessions` is fail-open: logs error but doesn't block new session creation
-- Shared `RefreshTokenRepository` between 2FA and SessionService (single instance in main.go)
-- EventBus integration: `session.created` and `session.revoked` events published
-- Audit logging on all mutation endpoints (RevokeSession, RevokeAllOtherSessions, AdminRevokeAllSessions)
-- Response envelope pattern: all responses use `response.SuccessWithContext()` / `response.ErrorWithContext()`
-- JWT middleware consistency: uses `middleware.JWT(JWTConfig{...})` like other handlers
+**Note:** The existing handler is attached to `AuthHandler` and calls `authService` methods that haven't been implemented yet. A complete implementation may either:
+1. Add session methods to `AuthService` (simpler, fewer files)
+2. Create a standalone `SessionService` + `SessionHandler` (follows established pattern)
+
+**Planned Endpoints:**
+- `GET /api/v1/sessions` — List current user's sessions
+- `DELETE /api/v1/sessions/:id` — Revoke specific session
+- `DELETE /api/v1/sessions` — Revoke all sessions ("log out everywhere")
 
 **Permissions:**
 | Permission | Resource | Action | Description |
@@ -952,68 +889,69 @@ Users can view active sessions, revoke specific sessions, and "log out everywher
 | `session:manage` | session | manage | Revoke sessions (self or others, admin) |
 | `session:revoke_all` | session | revoke_all | Revoke all sessions for any user (admin) |
 
-**Configuration (Environment Variables):**
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SESSION_MAX_SESSIONS` | 10 | Maximum concurrent sessions per user |
-| `SESSION_RETENTION_DAYS` | 90 | Days before soft-deleting expired tokens |
-| `SESSION_DEFAULT_PAGE_SIZE` | 20 | Default pagination page size |
-| `SESSION_MAX_PAGE_SIZE` | 100 | Maximum pagination page size |
-| `SESSION_REAPER_INTERVAL` | 60m | Interval for reaper goroutine |
-
-**Startup Wiring:**
-```go
-// Shared refresh token repository (used by 2FA and session service)
-refreshTokenRepo := repository.NewRefreshTokenRepository(db)
-sessionService := service.NewSessionService(
-    refreshTokenRepo, server.AuditService(), enforcer, slog.Default(), cfg.Session, eventBus,
-)
-server.SetSessionService(sessionService)
-sessionReaper := service.NewSessionReaper(refreshTokenRepo, cfg.Session, slog.Default())
-server.SetSessionReaper(sessionReaper)
-sessionService.SetEventBus(eventBus)
-sessionReaper.Start(ctx)
-```
-
-**Shutdown order:** server → eventBus → activityReaper → analyticsReaper → idempotencyService → sessionReaper → workers → enforcer → db → redis
+**EventBus Events:**
+- `auth.session.created` — new session created
+- `auth.session.revoked` — session revoked
 
 ---
 
 ### 5.2 Rate Limiting Tiers (Per-Plan)
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
-**Complexity:** Low | **Effort:** 1-2 days | **Dependencies:** Existing rate limiter + organization system
-
-**Description:**
-Current rate limiting is flat. SaaS needs different limits per plan (free: 100/hr, pro: 1000/hr, enterprise: unlimited). Enables monetization.
-
-**Planned Components:**
+**What Exists:**
 | Component | Location |
 |-----------|----------|
-| Domain entity | `internal/domain/rate_limit_plan.go` |
-| Repository | `internal/repository/rate_limit_plan.go` |
-| Service | `internal/service/rate_limit_plan.go` |
-| Handler | `internal/http/handler/rate_limit_plan.go` |
-| Request DTOs | `internal/http/request/rate_limit_plan.go` |
-| Response DTOs | `internal/http/response/rate_limit_plan.go` |
-| Config | `internal/config/rate_limit_plan.go` |
-| Migration | `migrations/000028_rate_limit_plans.up.sql` |
-| Middleware update | `internal/http/middleware/rate_limit.go` (extend for per-plan) |
+| Domain entity | `internal/domain/rate_limit_plan.go` (RateLimitPlan entity, DTOs, event constants, IsUnlimited helper) |
+| Config | `internal/config/rate_limit_plan.go` (RateLimitPlanConfig with defaults) |
+| Config wiring | `internal/config/config.go` (RateLimitPlanConfig field) |
+| Cache extension | `internal/cache/cache.go` (IncrBy method on Driver interface); `redis.go` (Lua script); `memory.go` (mutex+map); `noop.go` (returns 1) |
+| Repository | `internal/repository/rate_limit_plan.go` (8-method interface + GORM impl: Create, FindByID, FindByName, FindAll, Update, SoftDelete, FindByOrgID, Count) |
+| Service | `internal/service/rate_limit_plan.go` (CRUD + cache-backed GetPlanByID/GetPlanByOrgID + GetUsageByOrgID + cache invalidation + EventBus + audit logging) |
+| Middleware (plan-aware) | `internal/http/middleware/plan_aware_rate_limit.go` (Per-org rate limiter: plan lookup → IncrBy → header set → 429/allow) |
+| Middleware (global update) | `internal/http/middleware/rate_limit.go` (AuthenticatedSkipper: global IP limiter skips authenticated routes) |
+| Request DTOs | `internal/http/request/rate_limit_plan.go` (Create/Update/List with validation) |
+| Handler | `internal/http/handler/rate_limit_plan.go` (6 endpoints + audit logging) |
+| Organization update | `internal/service/organization.go` (RateLimitPlanID support + cache invalidation on change) |
+| Organization request | `internal/http/request/organization.go` (RateLimitPlanID in Create/Update DTOs) |
+| DI wiring | `cmd/api/main.go` (repo, service, middleware, handler); `internal/http/server.go` (route registration, dual limiter setup) |
+| Permissions | `config/permissions.yaml` (rate_limit_plan:view, rate_limit_plan:manage) |
+| Migrations | `migrations/000029_create_rate_limit_plans.up.sql` (table + 3 seeded plans + trigger), `migrations/000029_create_rate_limit_plans.down.sql`; `migrations/000030_add_rate_limit_plan_to_organizations.up.sql` (FK column + index), `migrations/000030_add_rate_limit_plan_to_organizations.down.sql` |
 
 **Endpoints:**
-- `POST /api/v1/rate-limit-plans` — Create plan (admin)
-- `GET /api/v1/rate-limit-plans` — List plans
-- `GET /api/v1/rate-limit-plans/:id` — Get plan
-- `PUT /api/v1/rate-limit-plans/:id` — Update plan (admin)
-- `DELETE /api/v1/rate-limit-plans/:id` — Delete plan (admin, non-system only)
-- `GET /api/v1/rate-limit/usage` — Current user's rate limit usage
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| POST | `/api/v1/rate-limit-plans` | rate_limit_plan:manage | Create plan |
+| GET | `/api/v1/rate-limit-plans` | rate_limit_plan:view | List plans |
+| GET | `/api/v1/rate-limit-plans/:id` | rate_limit_plan:view | Get plan |
+| PUT | `/api/v1/rate-limit-plans/:id` | rate_limit_plan:manage | Update plan |
+| DELETE | `/api/v1/rate-limit-plans/:id` | rate_limit_plan:manage | Soft-delete plan (non-system only) |
+| GET | `/api/v1/rate-limit/usage` | (authenticated) | Current org's rate limit usage |
 
 **Permissions:**
 | Permission | Resource | Action | Description |
 |-----------|----------|--------|-------------|
 | `rate_limit_plan:view` | rate_limit_plan | view | View rate limit plans |
 | `rate_limit_plan:manage` | rate_limit_plan | manage | Create, update, delete plans |
+
+**Seeded Plans (migration 000029):**
+| Plan | UUID | Requests/Window | Window (s) | Unlimited |
+|------|------|----------------|-------------|-----------|
+| free | `a0000000-0000-0000-0000-000000000001` | 100 | 60 | false |
+| pro | `a0000000-0000-0000-0000-000000000002` | 1000 | 3600 | false |
+| enterprise | `a0000000-0000-0000-0000-000000000003` | 0 | 0 | true |
+
+**Key Design Decisions:**
+- **Per-org shared pool**: Rate limit key format `ratelimit:plan:{orgID}` — all users in an org share the same counter
+- **Atomic counter via IncrBy**: Added to `cache.Driver`; Redis uses Lua script (`INCRBY` + conditional `EXPIRE`); Memory uses mutex+map; Noop returns 1 (fail-open)
+- **NOT NULL with default FK**: `RateLimitPlanID` on Organization references "free" plan UUID; new orgs default to free tier
+- **Dual limiter architecture**: Global IP limiter (with `AuthenticatedSkipper`) applies to public routes only; PlanAwareRateLimiter applies to authenticated routes after JWT + org context extraction
+- **Plan-aware caching**: Redis 300s TTL; keys `ratelimit:plan_config:{planID}` and `ratelimit:orgplan:{orgID}`; invalidation on mutation
+- **Organization plan assignment**: `UpdateOrganization` accepts optional `rate_limit_plan_id`; cache key `ratelimit:orgplan:{orgID}` invalidated on change
+- **Fail-open on all cache/lookup errors**: Middleware allows request when Redis is unavailable or plan lookup fails
+- **Audit vs operational logging**: Mutations via AuditService; 429 events via slog
+- **Window semantics**: TTL-based from first request; plan changes take effect on next window
+- **System plan protection**: Plans with `is_system=true` cannot be deleted
 
 ---
 
@@ -1110,7 +1048,7 @@ GDPR Article 20 requires users to request "all my data." Different from the admi
 
 ---
 
-## Priority 6: Production Hardening (V2 — Not Implemented)
+## Priority 6: Production Hardening (V2)
 
 ### 6.1 Circuit Breaker
 
@@ -1203,7 +1141,7 @@ Current `/healthz` and `/readyz` are basic. Kubernetes needs component-level hea
 
 ---
 
-## Priority 7: Advanced Features (V2 — Not Implemented)
+## Priority 7: Advanced Features (V2)
 
 ### 7.1 Inbound Webhook Processing
 
@@ -1361,11 +1299,11 @@ Based on `FEATURE_RECOMMENDATIONS_V2.md`, the following implementation order is 
 
 ### Sprint 1 (Week 1): Security Foundation
 1. ~~**SSRF Protection**~~ — ✅ COMPLETE (commit `5cccb27`)
-2. **Idempotency Keys** — prevents double-operations across all POST/PUT/PATCH endpoints
+2. ~~**Idempotency Keys**~~ — ✅ COMPLETE — prevents double-operations across all POST/PUT/PATCH endpoints
 
 ### Sprint 2 (Week 2): Auth Completion
-3. **OAuth Social Login** — expected by every modern SaaS user
-4. **Session Management** — "log out everywhere" security feature
+3. ~~**OAuth Social Login**~~ — ✅ COMPLETE — expected by every modern SaaS user
+4. **Session Management** — 🔄 WIP (branch `022-session-management`) — "log out everywhere" security feature
 
 ### Sprint 3 (Week 3): SaaS Readiness
 5. **Rate Limiting Tiers** — enables pricing differentiation
@@ -1475,7 +1413,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 
 ## Summary: Implemented vs Not Implemented
 
-### ✅ Implemented (18 features — V1 Complete + Idempotency Keys)
+### ✅ Implemented (17 features — V1 Complete)
 
 | Feature | Priority | Status | Source |
 |---------|----------|--------|--------|
@@ -1497,19 +1435,24 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | WebSocket Real-time | P3 | ✅ Complete | V1 |
 | Analytics Dashboard | P3 | ✅ Complete | V1 |
 
-### ✅ Implemented (V2 — 1 feature complete)
+### ✅ Implemented (V2 — 3 features complete)
 
 | Feature | Priority | Status | Source |
 |---------|----------|--------|--------|
 | SSRF Protection | P1-Security | ✅ Complete | V2 §1.2 |
+| Idempotency Keys | P1-Security | ✅ Complete | V2 §1.1 |
+| OAuth 2.0 Social Login | P1-Security | ✅ Complete | V2 §1.3 |
 
-### ❌ Not Implemented (13 features — V2 remaining)
+### 🔄 In Progress (V2 — 1 feature WIP)
+
+| Feature | Priority | Status | Branch | Source |
+|---------|----------|--------|--------|--------|
+| Session Management | P2-SaaS | 🔄 WIP | `022-session-management` | V2 §2.1 |
+
+### ❌ Not Implemented (12 features — V2 remaining)
 
 | Feature | Priority | Complexity | Est. Effort | Dependencies | Source |
 |---------|----------|------------|-------------|--------------|--------|
-| Idempotency Keys | P1-Security | Medium | 2d | Redis + middleware | V2 §1.1 |
-| OAuth Social Login | P1-Security | Medium-High | 3-4d | JWT auth system | V2 §1.3 |
-| Session Management | P2-SaaS | Low-Medium | 2d | Refresh tokens | V2 §2.1 |
 | Rate Limit Tiers | P2-SaaS | Low | 1-2d | Rate limiter + orgs | V2 §2.2 |
 | API Versioning | P2-SaaS | Low | 1d | Echo router groups | V2 §2.3 |
 | GDPR Data Export | P2-SaaS | Low | 1d | Export service + job queue | V2 §2.4 |
@@ -1525,10 +1468,10 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 
 | Feature | Priority | Complexity | Effort | Business Value | Builds On | Recommend |
 |---------|----------|------------|--------|----------------|-----------|-----------|
-| Idempotency Keys | P1-Security | Medium | 2d | Critical | Redis + middleware | ✅ Start Here |
+| Idempotency Keys | P1-Security | Medium | 2d | Critical | Redis + middleware | ✅ COMPLETE |
 | SSRF Protection | P1-Security | Low | 1-2d | Critical | Webhook worker | ✅ COMPLETE |
-| OAuth Social Login | P1-Security | Medium-High | 3-4d | High | JWT auth system | ✅ User Expectation |
-| Session Management | P2-SaaS | Low-Medium | 2d | High | Refresh tokens | ⚡ Quick Win |
+| OAuth Social Login | P1-Security | Medium-High | 3-4d | High | JWT auth system | ✅ COMPLETE |
+| Session Management | P2-SaaS | Low-Medium | 2d | High | Refresh tokens | 🔄 WIP |
 | Rate Limit Tiers | P2-SaaS | Low | 1-2d | High | Rate limiter + orgs | ⚡ Monetization |
 | API Versioning | P2-SaaS | Low | 1d | Medium | Echo router groups | ⚡ Future-proof |
 | GDPR Data Export | P2-SaaS | Low | 1d | Medium | Export service + job queue | ⚡ Compliance |

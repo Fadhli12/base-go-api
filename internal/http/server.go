@@ -55,6 +55,8 @@ type Server struct {
 	oauthLoginService     *service.OAuthLoginService
 	sessionService        *service.SessionService
 	sessionReaper         *service.SessionReaper
+	rateLimitPlanService  *service.RateLimitPlanService
+	planAwareRateLimiter  *middleware.PlanAwareRateLimiter
 	userService    *service.UserService
 	invoiceService *invoice.Service
 	newsService    *service.NewsService
@@ -111,9 +113,17 @@ func NewServer(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cache
 
 	e.Use(middleware.CORS(cfg))
 
-	// Apply rate limiting with cache driver
+	// Apply rate limiting with cache driver.
+	// Uses a skipper so that the global rate limiter only applies to
+	// public/unauthenticated routes. Authenticated routes are rate-limited
+	// by the plan-aware rate limiter (applied per-route-group after JWT).
 	if cacheDriver != nil {
-		rateLimiter := middleware.NewRateLimiter(cacheDriver, middleware.DefaultRequestsPerMinute, cfg.Cache.RateLimitTTL)
+		rateLimiter := middleware.NewRateLimiterWithSkipper(
+			cacheDriver,
+			middleware.DefaultRequestsPerMinute,
+			cfg.Cache.RateLimitTTL,
+			middleware.AuthenticatedSkipper(),
+		)
 		e.Use(rateLimiter.Middleware())
 	}
 
@@ -424,6 +434,26 @@ func (s *Server) SessionReaper() *service.SessionReaper {
 	return s.sessionReaper
 }
 
+// SetRateLimitPlanService sets the rate limit plan service
+func (s *Server) SetRateLimitPlanService(svc *service.RateLimitPlanService) {
+	s.rateLimitPlanService = svc
+}
+
+// RateLimitPlanService returns the rate limit plan service
+func (s *Server) RateLimitPlanService() *service.RateLimitPlanService {
+	return s.rateLimitPlanService
+}
+
+// SetPlanAwareRateLimiter sets the plan-aware rate limiter
+func (s *Server) SetPlanAwareRateLimiter(limiter *middleware.PlanAwareRateLimiter) {
+	s.planAwareRateLimiter = limiter
+}
+
+// PlanAwareRateLimiter returns the plan-aware rate limiter
+func (s *Server) PlanAwareRateLimiter() *middleware.PlanAwareRateLimiter {
+	return s.planAwareRateLimiter
+}
+
 // EventBus returns the event bus
 func (s *Server) EventBus() *domain.EventBus {
 	return s.eventBus
@@ -588,7 +618,7 @@ func (s *Server) RegisterRoutes() {
 	roleService := service.NewRoleService(roleRepo, rolePermissionRepo, permissionRepo)
 
 	// Initialize organization service
-	orgService := service.NewOrganizationService(organizationRepo, userRepo, s.enforcer, auditService, emailService, slog.Default())
+	orgService := service.NewOrganizationService(organizationRepo, userRepo, s.enforcer, auditService, emailService, s.cache, slog.Default())
 
 	// Initialize webhook service and handler
 	webhookService := service.NewWebhookService(webhookRepo, webhookDeliveryRepo, &s.config.Webhook, s.logger, s.config.SSRF.ToInternal())
@@ -844,6 +874,13 @@ func (s *Server) RegisterRoutes() {
 		ContextKey: "user",
 	}))
 
+	// Apply organization context extraction and plan-aware rate limiting
+	// to all authenticated routes after JWT middleware.
+	protected.Use(middleware.ExtractOrganizationID())
+	if s.planAwareRateLimiter != nil {
+		protected.Use(s.planAwareRateLimiter.Middleware())
+	}
+
 	// User routes
 	protected.GET("/me", userHandler.GetCurrentUser)
 
@@ -911,6 +948,12 @@ func (s *Server) RegisterRoutes() {
 		// The middleware self-skips for GET/DELETE/OPTIONS/HEAD methods
 		idempotencyMiddleware := middleware.NewIdempotencyMiddleware(s.cache, s.idempotencyService, s.config.Idempotency, slog.Default())
 		protected.Use(idempotencyMiddleware.Middleware())
+	}
+
+	// Rate limit plan management routes
+	if s.rateLimitPlanService != nil {
+		rateLimitPlanHandler := handler.NewRateLimitPlanHandler(s.rateLimitPlanService, s.AuditService(), s.enforcer)
+		rateLimitPlanHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}
 
 	// OAuth provider and login routes

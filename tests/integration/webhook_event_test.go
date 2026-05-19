@@ -16,6 +16,7 @@ import (
 	"github.com/example/go-api-base/internal/logger"
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
+	"github.com/example/go-api-base/internal/ssrf"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
@@ -80,7 +81,7 @@ func newWebhookServiceWithDeps(db *gorm.DB, redisClient *redis.Client) *service.
 	webhookRepo := repository.NewWebhookRepository(db)
 	deliveryRepo := repository.NewWebhookDeliveryRepository(db)
 	cfg := config.DefaultWebhookConfig()
-	webhookSvc := service.NewWebhookService(webhookRepo, deliveryRepo, &cfg, logger.NewNopLogger())
+	webhookSvc := service.NewWebhookService(webhookRepo, deliveryRepo, &cfg, logger.NewNopLogger(), ssrf.DefaultSSRFConfig())
 	webhookQueue := service.NewWebhookRedisQueue(redisClient)
 	webhookRateLimiter := service.NewWebhookRateLimiter(redisClient, cfg.RateLimit)
 	webhookSvc.SetQueue(webhookQueue)

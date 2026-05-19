@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	// DefaultRequestsPerMinute is the default rate limit
+	// DefaultRequestsPerMinute is the default rate limit for public/unauthenticated routes
 	DefaultRequestsPerMinute = 100
 	// RateLimitWindow is the time window for rate limiting in seconds
 	RateLimitWindow = 60
@@ -19,13 +19,20 @@ const (
 	RateLimitKeyPrefix = "ratelimit:"
 	// RateLimitRemainingHeader is the header for remaining requests
 	RateLimitRemainingHeader = "X-RateLimit-Remaining"
+	// AuthenticatedRequestsPerMinute is the high limit for authenticated routes
+	// when plan-aware rate limiting is active. This acts as a safety net only.
+	AuthenticatedRequestsPerMinute = 10000
 )
+
+// SkipperFunc determines whether a request should skip rate limiting.
+type SkipperFunc func(c echo.Context) bool
 
 // RateLimiter holds the cache driver and rate limit settings
 type RateLimiter struct {
 	driver            cache.Driver
 	requestsPerMinute int
 	ttlSeconds        int
+	skipper           SkipperFunc
 }
 
 // NewRateLimiter creates a new rate limiter with the given cache driver
@@ -44,12 +51,35 @@ func NewRateLimiter(driver cache.Driver, requestsPerMinute int, ttlSeconds int) 
 	}
 }
 
+// NewRateLimiterWithSkipper creates a new rate limiter with a skipper function.
+// Requests where skipper returns true will bypass rate limiting entirely.
+func NewRateLimiterWithSkipper(driver cache.Driver, requestsPerMinute int, ttlSeconds int, skipper SkipperFunc) *RateLimiter {
+	if requestsPerMinute <= 0 {
+		requestsPerMinute = DefaultRequestsPerMinute
+	}
+	if ttlSeconds <= 0 {
+		ttlSeconds = RateLimitWindow
+	}
+
+	return &RateLimiter{
+		driver:            driver,
+		requestsPerMinute: requestsPerMinute,
+		ttlSeconds:        ttlSeconds,
+		skipper:           skipper,
+	}
+}
+
 // Middleware returns the rate limiting middleware
 func (rl *RateLimiter) Middleware() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			// For no-op cache, allow all requests through (fail open)
 			if rl.driver == nil {
+				return next(c)
+			}
+
+			// Skip rate limiting if skipper returns true
+			if rl.skipper != nil && rl.skipper(c) {
 				return next(c)
 			}
 
@@ -114,4 +144,16 @@ func RateLimit(driver cache.Driver) echo.MiddlewareFunc {
 // RateLimitWithConfig returns a rate limiting middleware with custom configuration
 func RateLimitWithConfig(driver cache.Driver, requestsPerMinute int, ttlSeconds int) echo.MiddlewareFunc {
 	return NewRateLimiter(driver, requestsPerMinute, ttlSeconds).Middleware()
+}
+
+// AuthenticatedSkipper returns a SkipperFunc that skips rate limiting for authenticated requests.
+// This is used when plan-aware rate limiting handles authenticated routes, so the
+// global rate limiter only applies to public/unauthenticated routes.
+// It checks if the "user" context key (set by JWT middleware) exists.
+func AuthenticatedSkipper() SkipperFunc {
+	return func(c echo.Context) bool {
+		// If JWT middleware has set the "user" key, the request is authenticated
+		// and will be handled by the plan-aware rate limiter instead.
+		return c.Get("user") != nil
+	}
 }

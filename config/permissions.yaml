@@ -16,3 +16,13 @@ permissions:
     description: "Manage OAuth provider configurations"
     resource: "oauth"
     action: "manage"
+
+  - name: "rate_limit_plan:view"
+    description: "View rate limit plans"
+    resource: "rate_limit_plan"
+    action: "view"
+
+  - name: "rate_limit_plan:manage"
+    description: "Create, update, delete rate limit plans"
+    resource: "rate_limit_plan"
+    action: "manage"

@@ -17,6 +17,7 @@ import (
 	"github.com/example/go-api-base/internal/logger"
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
+	"github.com/example/go-api-base/internal/ssrf"
 	apperrors "github.com/example/go-api-base/pkg/errors"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -49,7 +50,7 @@ func newWebhookService(db *gorm.DB) (*service.WebhookService, logger.Logger) {
 	deliveryRepo := repository.NewWebhookDeliveryRepository(db)
 	cfg := config.DefaultWebhookConfig()
 	testLogger := createWebhookTestLogger()
-	return service.NewWebhookService(webhookRepo, deliveryRepo, &cfg, testLogger), testLogger
+	return service.NewWebhookService(webhookRepo, deliveryRepo, &cfg, testLogger, ssrf.DefaultSSRFConfig()), testLogger
 }
 
 // createWebhookTestLogger creates a logger for webhook testing.

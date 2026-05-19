@@ -12,16 +12,18 @@ var alphanumdashRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 // CreateOrganizationRequest represents a request to create an organization
 type CreateOrganizationRequest struct {
-	Name     string                 `json:"name" validate:"required,min=1,max=255"`
-	Slug     string                 `json:"slug" validate:"required,min=1,max=100,alphanumdash"`
-	Settings map[string]interface{} `json:"settings,omitempty"`
+	Name            string                 `json:"name" validate:"required,min=1,max=255"`
+	Slug            string                 `json:"slug" validate:"required,min=1,max=100,alphanumdash"`
+	Settings        map[string]interface{} `json:"settings,omitempty"`
+	RateLimitPlanID *string                `json:"rate_limit_plan_id,omitempty" validate:"omitempty,uuid_rfc4122"`
 }
 
 // UpdateOrganizationRequest represents a request to update an organization
 type UpdateOrganizationRequest struct {
-	Name     string                 `json:"name,omitempty" validate:"omitempty,min=1,max=255"`
-	Slug     string                 `json:"slug,omitempty" validate:"omitempty,min=1,max=100,alphanumdash"`
-	Settings map[string]interface{} `json:"settings,omitempty"`
+	Name            string                 `json:"name,omitempty" validate:"omitempty,min=1,max=255"`
+	Slug            string                 `json:"slug,omitempty" validate:"omitempty,min=1,max=100,alphanumdash"`
+	Settings        map[string]interface{} `json:"settings,omitempty"`
+	RateLimitPlanID *string                `json:"rate_limit_plan_id,omitempty" validate:"omitempty,uuid_rfc4122"`
 }
 
 // AddMemberRequest represents a request to add a member to an organization

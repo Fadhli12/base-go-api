@@ -61,6 +61,14 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | **Deprecation headers** | **`internal/http/middleware/api_version_deprecation.go`** | **RFC 8594 Deprecation, Sunset, Link headers** |
 | **Sunset enforcement** | **`internal/http/middleware/api_version_sunset.go`** | **410 Gone after sunset date** |
 | **Versioning envelope** | **`internal/http/response/envelope.go`** | **Meta.APIVersion field + GetAPIVersionFromContext()** |
+| **Rate limit plan domain** | **`internal/domain/rate_limit_plan.go`** | **Entity, DTOs, IsUnlimited, event constants** |
+| **Rate limit plan service** | **`internal/service/rate_limit_plan.go`** | **CRUD + cache-backed GetPlanByID/GetPlanByOrgID + GetUsageByOrgID + EventBus + audit** |
+| **Rate limit plan handler** | **`internal/http/handler/rate_limit_plan.go`** | **6 endpoints: CRUD + usage** |
+| **Rate limit plan middleware** | **`internal/http/middleware/plan_aware_rate_limit.go`** | **Per-org plan-based rate limiting** |
+| **Rate limit global update** | **`internal/http/middleware/rate_limit.go`** | **AuthenticatedSkipper: skip rate limit for authed routes** |
+| **Rate limit plan config** | **`internal/config/rate_limit_plan.go`** | **RateLimitPlanConfig with defaults** |
+| **Rate limit plan migrations** | **`migrations/000029_create_rate_limit_plans*.sql`, `migrations/000030_add_rate_limit_plan_to_organizations*.sql`** | **Plans table + seeded plans + org FK** |
+| **Cache IncrBy extension** | **`internal/cache/cache.go`, `redis.go`, `memory.go`, `noop.go`** | **IncrBy method on Driver interface** |
 
 ## CODE MAP
 
@@ -88,6 +96,9 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | `APIVersionConfig` | struct | `internal/http/middleware/api_version.go` | APIVersion middleware config + GetAPIVersion() helper |
 | `DeprecationConfig` | struct | `internal/http/middleware/api_version_deprecation.go` | RFC 8594 Deprecation/Sunset/Link headers config |
 | `SunsetConfig` | struct | `internal/http/middleware/api_version_sunset.go` | 410 Gone enforcement config after sunset date |
+| `RateLimitPlanService` | struct | `internal/service/rate_limit_plan.go` | CRUD + cache-backed lookups + usage + cache invalidation + EventBus |
+| `RateLimitPlanHandler` | struct | `internal/http/handler/rate_limit_plan.go` | 6 HTTP endpoints + audit logging |
+| `PlanAwareRateLimiter` | struct | `internal/http/middleware/plan_aware_rate_limit.go` | Per-org rate limiting middleware |
 
 ## COMMANDS
 
@@ -988,3 +999,94 @@ idempotencyService.StartReaper(ctx)
 - Idempotency-Key header validation: max 128 chars, `^[a-zA-Z0-9_-]+$`
 - Fail-open on Redis errors: middleware proceeds without idempotency guarantee
 - 409 Conflict + Retry-After header for in-flight duplicate requests
+
+---
+
+## RATE LIMITING TIERS FEATURE
+
+### 023-rate-limit-tiers: Per-Plan Rate Limiting
+
+The rate limiting tiers system enables different API rate limits per organization plan (free, pro, enterprise), supporting SaaS monetization.
+
+**Architecture:**
+```
+Request → Recover → RequestID → StructuredLogging → CORS → RateLimit(global, IP, public-only) → JWT → ExtractOrganizationID → PlanAwareRateLimiter → Permission → Audit → Handler
+                                                              │                                               │
+                                                              ▼                                               ▼
+                                                    Global IP limiter (public routes)          Per-org plan-based limiter (authenticated routes)
+                                                          - 100 req/min/IP                         - Free: 100 req/60s
+                                                          - Skips authenticated routes              - Pro: 1000 req/3600s
+                                                                                                     - Enterprise: unlimited
+```
+
+**Key Components:**
+- **Domain**: `internal/domain/rate_limit_plan.go` - RateLimitPlan entity + DTOs + IsUnlimited helper + event constants
+- **Config**: `internal/config/rate_limit_plan.go` - RateLimitPlanConfig struct with environment variable defaults
+- **Cache extension**: `internal/cache/cache.go` - `IncrBy(ctx, key, value, ttlSeconds) (int64, error)` added to Driver interface
+- **Cache implementations**: `redis.go` (Lua script: INCRBY + conditional EXPIRE), `memory.go` (mutex+map), `noop.go` (returns 1, fail-open)
+- **Repository**: `internal/repository/rate_limit_plan.go` - 8-method interface + GORM implementation
+- **Service**: `internal/service/rate_limit_plan.go` - CRUD + cache-backed GetPlanByID/GetPlanByOrgID + GetUsageByOrgID + cache invalidation + EventBus + audit logging
+- **Middleware (plan-aware)**: `internal/http/middleware/plan_aware_rate_limit.go` - Per-org limiter: org lookup → IncrBy → header set → 429/allow; fail-open on all errors
+- **Middleware (global update)**: `internal/http/middleware/rate_limit.go` - AuthenticatedSkipper added so global IP limiter only applies to public routes
+- **Handler**: `internal/http/handler/rate_limit_plan.go` - 6 HTTP endpoints + audit logging
+- **Request DTOs**: `internal/http/request/rate_limit_plan.go` - Create/Update/List with validation
+- **Organization update**: `internal/service/organization.go` - RateLimitPlanID support + cache invalidation on plan change
+- **Organization request**: `internal/http/request/organization.go` - RateLimitPlanID in Create/Update DTOs
+- **DI wiring**: `cmd/api/main.go` (repo, service, middleware, handler); `internal/http/server.go` (route registration, dual limiter setup)
+- **Permissions**: `config/permissions.yaml` - rate_limit_plan:view, rate_limit_plan:manage
+- **Migrations**: `migrations/000029_create_rate_limit_plans.up.sql` (table + 3 seeded plans + trigger), `migrations/000030_add_rate_limit_plan_to_organizations.up.sql` (FK column + index)
+
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| POST | `/api/v1/rate-limit-plans` | rate_limit_plan:manage | Create plan |
+| GET | `/api/v1/rate-limit-plans` | rate_limit_plan:view | List plans |
+| GET | `/api/v1/rate-limit-plans/:id` | rate_limit_plan:view | Get plan |
+| PUT | `/api/v1/rate-limit-plans/:id` | rate_limit_plan:manage | Update plan |
+| DELETE | `/api/v1/rate-limit-plans/:id` | rate_limit_plan:manage | Soft-delete plan (non-system only) |
+| GET | `/api/v1/rate-limit/usage` | (authenticated) | Current org's rate limit usage |
+
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `RATE_LIMIT_PLAN_CACHE_TTL` | 300s | Cache TTL for plan lookups |
+| `RATE_LIMIT_PLAN_PAGE_SIZE` | 20 | Default pagination page size |
+| `RATE_LIMIT_PLAN_MAX_PAGE_SIZE` | 100 | Maximum pagination page size |
+| `RATE_LIMIT_PLAN_DEFAULT_FREE_PLAN_ID` | `a0000000-0000-0000-0000-000000000001` | UUID of the default free plan |
+| `RATE_LIMIT_PLAN_DEFAULT_PRO_PLAN_ID` | `a0000000-0000-0000-0000-000000000002` | UUID of the default pro plan |
+| `RATE_LIMIT_PLAN_DEFAULT_ENTERPRISE_PLAN_ID` | `a0000000-0000-0000-0000-000000000003` | UUID of the default enterprise plan |
+
+**Permissions:**
+| Permission | Resource | Action | Description |
+|-----------|----------|--------|-------------|
+| `rate_limit_plan:view` | rate_limit_plan | view | View rate limit plans |
+| `rate_limit_plan:manage` | rate_limit_plan | manage | Create, update, delete plans |
+
+**Startup Wiring (cmd/api/main.go):**
+```go
+rateLimitPlanRepo := repository.NewRateLimitPlanRepository(db)
+rateLimitPlanService := service.NewRateLimitPlanService(
+    rateLimitPlanRepo, orgRepo, cacheDriver, auditService, &cfg.RateLimitPlan, slog.Default(),
+)
+rateLimitPlanHandler := handler.NewRateLimitPlanHandler(rateLimitPlanService, auditService, enforcer)
+rateLimitPlanHandler.RegisterRoutes(v1, jwtSecret)
+
+planAwareLimiter := middleware.NewPlanAwareRateLimiter(rateLimitPlanService, cacheDriver, slog.Default())
+s.SetRateLimitPlanService(rateLimitPlanService)
+s.SetPlanAwareRateLimiter(planAwareLimiter)
+
+// Dual limiter: global IP limiter (public-only) + plan-aware limiter (authenticated)
+// Applied in server.go: rateLimiter with AuthenticatedSkipper + planAwareLimiter on protected group
+```
+
+**Design Decisions:**
+- **Per-org shared pool** (not per-user): Rate limit key format `ratelimit:plan:{orgID}` — all users in an org share the same counter
+- **Atomic counter via IncrBy**: Added to `cache.Driver`; Redis uses Lua script (INCRBY + conditional EXPIRE); Memory uses mutex+map; Noop returns 1 (fail-open)
+- **NOT NULL with default FK**: `RateLimitPlanID` on Organization references "free" plan UUID `a0000000-...0001`; new orgs default to free tier
+- **Dual limiter coexistence**: Global IP limiter (AuthenticatedSkipper → public routes only); PlanAwareRateLimiter (authenticated routes after JWT + org context)
+- **Plan metadata caching**: Redis 300s TTL; keys `ratelimit:plan_config:{planID}` and `ratelimit:orgplan:{orgID}`; invalidation on mutation
+- **Organization plan assignment**: `UpdateOrganization` accepts optional `rate_limit_plan_id`; `ratelimit:orgplan:{orgID}` cache invalidated on change
+- **Fail-open on all errors**: Cache/Redis errors, plan lookup failures → request allowed
+- **Audit vs operational logging**: Mutations via AuditService; 429 events via slog
+- **Window semantics**: TTL-based from first request; plan changes take effect on next window
+- **System plan protection**: Plans with `is_system=true` cannot be deleted

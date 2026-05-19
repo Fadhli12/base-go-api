@@ -48,3 +48,8 @@ func (c *noopCache) Close() error {
 func (c *noopCache) Clear(ctx context.Context, pattern string) error {
 	return nil // no-op: silently succeed
 }
+
+// IncrBy returns 1 for no-op cache (fail-open: allow request through).
+func (c *noopCache) IncrBy(ctx context.Context, key string, value int64, ttlSeconds int) (int64, error) {
+	return 1, nil
+}

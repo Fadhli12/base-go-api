@@ -36,7 +36,7 @@ func newWebhookWorkerWithDeps(db *gorm.DB, redisClient *redis.Client) *service.W
 	webhookRepo := repository.NewWebhookRepository(db)
 	queue := service.NewWebhookRedisQueue(redisClient)
 	rateLimiter := service.NewWebhookRateLimiter(redisClient, cfg.RateLimit)
-	return service.NewWebhookWorker(&cfg, deliveryRepo, webhookRepo, queue, rateLimiter)
+	return service.NewWebhookWorker(&cfg, deliveryRepo, webhookRepo, queue, rateLimiter, nil)
 }
 
 // =============================================================================
