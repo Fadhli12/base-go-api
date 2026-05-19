@@ -112,9 +112,25 @@ As an API consumer, every response includes the API version in the metadata enve
 - **SC-004**: A platform engineer can create a new `/api/v2` route group by adding a single `v2 := s.echo.Group("/api/v2")` call and reusing existing handlers
 - **SC-005**: All configuration is driven by environment variables with sensible defaults, requiring zero code changes to enable/disable deprecation headers
 
+## Clarifications
+
+### CL-001: URL Path Determines Version Exclusively
+
+**Decision**: URL path takes precedence. Request headers like `X-API-Version` are ignored — the version is determined solely by the URL path (`/api/v1/` → v1, `/api/v2/` → v2). The response `X-API-Version` header always reflects the URL-determined version.
+
+**Rationale**: Aligns with the "URL versioning only" assumption. A request `X-API-Version` header conflicting with the URL path would create ambiguity. Consumers should rely on the URL path, not request headers, to select the API version.
+
+### CL-002: Versioning Headers Added to CORS Expose-Headers
+
+**Decision**: Add `X-API-Version`, `Deprecation`, `Sunset`, and `Link` to the CORS `Access-Control-Expose-Headers` allowlist so that browser-based consumers can programmatically read these headers from cross-origin responses.
+
+**Rationale**: Without `Access-Control-Expose-Headers`, browsers hide custom headers from `fetch()`/`XMLHttpRequest` in cross-origin scenarios. RFC 8594 deprecation headers are only useful if consumers can read them — making them invisible to browser JS defeats their purpose.
+
 ## Assumptions
 
 - URL-based versioning is the sole versioning strategy; header-based version negotiation (e.g., `Accept: application/vnd.api+json;version=2`) is out of scope for this feature
+- The URL path exclusively determines the API version — request `X-API-Version` headers are ignored (see CL-001)
+- Versioning response headers (`X-API-Version`, `Deprecation`, `Sunset`, `Link`) are added to CORS `Access-Control-Expose-Headers` so browser JS can read them (see CL-002)
 - Health check endpoints (`/healthz`, `/readyz`) exist outside any version group and will NOT receive version headers
 - Swagger documentation per version is a future enhancement — the current feature only prepares the routing infrastructure for it
 - v2 route group creation is demonstrated but left empty (no v2 handlers) — actual v2 endpoints will be added when breaking changes are needed
