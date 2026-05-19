@@ -56,6 +56,11 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | **Idempotency domain** | **`internal/domain/idempotency.go`** | **IdempotencyKey entity, DTOs, status constants** |
 | **Idempotency config** | **`internal/config/idempotency.go`** | **IdempotencyConfig: TTL, reaper, key validation** |
 | **Idempotency migrations** | **`migrations/000027_create_idempotency_keys*.sql`** | **idempotency_keys table** |
+| **API versioning config** | **`internal/config/versioning.go`** | **VersioningConfig: IsDeprecated(), GetDeprecatedAt() helpers** |
+| **API versioning middleware** | **`internal/http/middleware/api_version.go`** | **APIVersion middleware + GetAPIVersion() helper** |
+| **Deprecation headers** | **`internal/http/middleware/api_version_deprecation.go`** | **RFC 8594 Deprecation, Sunset, Link headers** |
+| **Sunset enforcement** | **`internal/http/middleware/api_version_sunset.go`** | **410 Gone after sunset date** |
+| **Versioning envelope** | **`internal/http/response/envelope.go`** | **Meta.APIVersion field + GetAPIVersionFromContext()** |
 
 ## CODE MAP
 
@@ -79,6 +84,10 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | `AnalyticsHandler` | struct | `internal/http/handler/analytics.go:19` | 5 HTTP endpoints |
 | `IdempotencyService` | struct | `internal/service/idempotency.go` | Idempotency CRUD + embedded reaper |
 | `IdempotencyHandler` | struct | `internal/http/handler/idempotency.go` | 5 HTTP endpoints + audit logging |
+| `VersioningConfig` | struct | `internal/config/versioning.go` | API versioning config: deprecated versions, sunset, migration URL |
+| `APIVersionConfig` | struct | `internal/http/middleware/api_version.go` | APIVersion middleware config + GetAPIVersion() helper |
+| `DeprecationConfig` | struct | `internal/http/middleware/api_version_deprecation.go` | RFC 8594 Deprecation/Sunset/Link headers config |
+| `SunsetConfig` | struct | `internal/http/middleware/api_version_sunset.go` | 410 Gone enforcement config after sunset date |
 
 ## COMMANDS
 

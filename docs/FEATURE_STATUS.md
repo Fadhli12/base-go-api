@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-18 — V1 + V2: SSRF + OAuth Social Login + session management complete
+**Last Updated:** 2026-05-19 — V2: API versioning complete
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -1019,26 +1019,60 @@ Current rate limiting is flat. SaaS needs different limits per plan (free: 100/h
 
 ### 5.3 API Versioning
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
 **Complexity:** Low | **Effort:** 1 day | **Dependencies:** None (Echo router groups)
 
 **Description:**
-With 17+ features and growing, breaking changes are inevitable. API versioning provides a clean deprecation path.
+URL-based API versioning with RFC 8594-compliant deprecation headers, sunset enforcement (410 Gone), and response envelope version metadata. No database migration needed — purely middleware/config/routing infrastructure.
 
-**Planned Components:**
-| Component | Location |
-|-----------|----------|
-| Middleware | `internal/http/middleware/api_version.go` |
-| Config | `internal/config/api_version.go` |
+**Components:**
+| Component | Location | Notes |
+|-----------|----------|-------|
+| VersioningConfig | `internal/config/versioning.go` | Config struct with IsDeprecated(), GetDeprecatedAt() helpers |
+| Config wiring | `internal/config/config.go` | Versioning field, parseVersioningConfig(), defaults |
+| APIVersion middleware | `internal/http/middleware/api_version.go` | Sets context + X-API-Version header, GetAPIVersion() helper |
+| DeprecationHeaders middleware | `internal/http/middleware/api_version_deprecation.go` | RFC 8594: Deprecation, Sunset, Link headers |
+| SunsetEnforcement middleware | `internal/http/middleware/api_version_sunset.go` | 410 Gone after sunset date, API_SUNSET error code |
+| Response envelope | `internal/http/response/envelope.go` | Meta.APIVersion field, GetAPIVersionFromContext() |
+| CORS update | `internal/http/middleware/cors.go` | Access-Control-Expose-Headers includes versioning headers |
+| Route wiring | `internal/http/server.go` | v1 versioning chain, v2 group with /healthz |
 
-**Key Design:**
-- URL versioning only: `/api/v1/`, `/api/v2/`
-- Deprecation headers per RFC 8594 (`Deprecation`, `Sunset`, `Link`)
-- Echo route group per version
-- No database migration needed
+**Unit Tests:**
+| File | Tests |
+|------|-------|
+| `internal/http/middleware/api_version_test.go` | 8 tests: context value, header set, header disabled, default version |
+| `internal/http/middleware/api_version_deprecation_test.go` | 7 tests: deprecated headers, non-deprecated, sunset-only, no migration URL |
+| `internal/http/middleware/api_version_sunset_test.go` | 7 tests: past sunset 410, future sunset pass-through, enforce disabled, zero date |
+| `internal/http/response/envelope_test.go` | 8 tests: SuccessWithContext, ErrorWithContext, default v1, omitempty |
 
-**Endpoints:** None (infrastructure middleware, no RBAC)
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `API_CURRENT_VERSION` | v1 | Current API version identifier |
+| `API_DEPRECATED_VERSIONS` | (empty) | Comma-separated list of deprecated versions |
+| `API_SUNSET_DATE` | (zero) | RFC3339 date when deprecated versions sunset |
+| `API_SUNSET_ENFORCE` | false | Enable 410 Gone enforcement after sunset |
+| `API_MIGRATION_URL` | (empty) | URL for migration guide (Link header) |
+| `API_VERSION_HEADER` | true | Enable X-API-Version response header |
+
+**Middleware Chain (v1):**
+```
+Request → Recover → RequestID → CORS → RateLimit → JWT → APIVersion(v1) → DeprecationHeaders(conditional) → SunsetEnforcement(conditional) → Handler
+```
+
+**v2 Route Group:**
+```
+/api/v2/healthz → APIVersion(v2) → {"status":"ok","api_version":"v2"}
+```
+
+**Design Decisions:**
+- URL path exclusively determines version (CL-001: request X-API-Version headers ignored)
+- CORS Access-Control-Expose-Headers includes X-API-Version, Deprecation, Sunset, Link (CL-002)
+- Deprecation header uses `@<unix>` format per RFC 8594, fallback to "true" if no timestamp
+- Sunset enforcement short-circuits with 410 Gone + `API_SUNSET` error code in envelope
+- v2 group created with only `/healthz` endpoint (placeholder for future expansion)
+- Meta.APIVersion omitempty — empty string omits the field from JSON
 
 ---
 
