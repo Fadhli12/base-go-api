@@ -39,11 +39,11 @@ func TestOrganizationService_Create_ValidData(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Test Create
 	settings := map[string]interface{}{"theme": "dark"}
-	org, err := orgService.CreateOrganization(ctx, user.ID, "Test Org", "test-org", settings, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, user.ID, "Test Org", "test-org", settings, "127.0.0.1", "test-agent", nil)
 
 	require.NoError(t, err, "Should create organization successfully")
 	assert.NotEmpty(t, org.ID, "Organization ID should be generated")
@@ -75,14 +75,14 @@ func TestOrganizationService_Create_DuplicateSlug(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create first organization
-	_, err := orgService.CreateOrganization(ctx, user.ID, "Org One", "duplicate-slug", nil, "127.0.0.1", "test-agent")
+	_, err := orgService.CreateOrganization(ctx, user.ID, "Org One", "duplicate-slug", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err, "First organization should be created")
 
 	// Try to create duplicate slug
-	_, err = orgService.CreateOrganization(ctx, user.ID, "Org Two", "duplicate-slug", nil, "127.0.0.1", "test-agent")
+	_, err = orgService.CreateOrganization(ctx, user.ID, "Org Two", "duplicate-slug", nil, "127.0.0.1", "test-agent", nil)
 	require.Error(t, err, "Should fail with duplicate slug")
 
 	var appErr *apperrors.AppError
@@ -103,7 +103,7 @@ func TestOrganizationService_Create_InvalidInput(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	tests := []struct {
 		name    string
@@ -118,7 +118,7 @@ func TestOrganizationService_Create_InvalidInput(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := orgService.CreateOrganization(ctx, user.ID, tc.orgName, tc.slug, nil, "127.0.0.1", "test-agent")
+			_, err := orgService.CreateOrganization(ctx, user.ID, tc.orgName, tc.slug, nil, "127.0.0.1", "test-agent", nil)
 			require.Error(t, err, "Should fail with invalid input")
 
 			var appErr *apperrors.AppError
@@ -141,10 +141,10 @@ func TestOrganizationService_GetByID(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Test GetByID
@@ -167,7 +167,7 @@ func TestOrganizationService_GetByID_NotFound(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	nonExistentID := uuid.New()
 	_, err := orgService.GetOrganization(ctx, user.ID, nonExistentID)
@@ -190,10 +190,10 @@ func TestOrganizationService_GetByID_NotMember(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Try to get organization as non-member
@@ -218,12 +218,12 @@ func TestOrganizationService_List(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create multiple organizations
 	for i := 1; i <= 3; i++ {
 		slug := string(rune('a' + i - 1)) + "-org"
-		_, err := orgService.CreateOrganization(ctx, user.ID, "Org "+string(rune('0'+i)), slug, nil, "127.0.0.1", "test-agent")
+		_, err := orgService.CreateOrganization(ctx, user.ID, "Org "+string(rune('0'+i)), slug, nil, "127.0.0.1", "test-agent", nil)
 		require.NoError(t, err)
 	}
 
@@ -246,12 +246,12 @@ func TestOrganizationService_List_Pagination(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create 5 organizations
 	for i := 1; i <= 5; i++ {
 		slug := string(rune('a'+i-1)) + "-org"
-		_, err := orgService.CreateOrganization(ctx, user.ID, "Org "+string(rune('0'+i)), slug, nil, "127.0.0.1", "test-agent")
+		_, err := orgService.CreateOrganization(ctx, user.ID, "Org "+string(rune('0'+i)), slug, nil, "127.0.0.1", "test-agent", nil)
 		require.NoError(t, err)
 	}
 
@@ -279,15 +279,15 @@ func TestOrganizationService_Update(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Original Name", "original-slug", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Original Name", "original-slug", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Update organization
 	settings := map[string]interface{}{"theme": "light"}
-	updated, err := orgService.UpdateOrganization(ctx, owner.ID, org.ID, "Updated Name", "updated-slug", settings, "127.0.0.1", "test-agent")
+	updated, err := orgService.UpdateOrganization(ctx, owner.ID, org.ID, "Updated Name", "updated-slug", settings, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err, "Should update organization")
 	assert.Equal(t, "Updated Name", updated.Name, "Name should be updated")
 	assert.Equal(t, "updated-slug", updated.Slug, "Slug should be updated")
@@ -306,10 +306,10 @@ func TestOrganizationService_Update_NotFound(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	nonExistentID := uuid.New()
-	_, err := orgService.UpdateOrganization(ctx, user.ID, nonExistentID, "Name", "slug", nil, "127.0.0.1", "test-agent")
+	_, err := orgService.UpdateOrganization(ctx, user.ID, nonExistentID, "Name", "slug", nil, "127.0.0.1", "test-agent", nil)
 	require.Error(t, err, "Should fail for non-existent organization")
 }
 
@@ -327,14 +327,14 @@ func TestOrganizationService_Update_NotMember(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Try to update as non-member
-	_, err = orgService.UpdateOrganization(ctx, nonMember.ID, org.ID, "Hacked Name", "hacked-slug", nil, "127.0.0.1", "test-agent")
+	_, err = orgService.UpdateOrganization(ctx, nonMember.ID, org.ID, "Hacked Name", "hacked-slug", nil, "127.0.0.1", "test-agent", nil)
 	require.Error(t, err, "Should fail for non-member")
 
 	var appErr *apperrors.AppError
@@ -354,10 +354,10 @@ func TestOrganizationService_Delete(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Delete organization
@@ -382,7 +382,7 @@ func TestOrganizationService_Delete_NotFound(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	nonExistentID := uuid.New()
 	err := orgService.DeleteOrganization(ctx, user.ID, nonExistentID, "127.0.0.1", "test-agent")
@@ -407,10 +407,10 @@ func TestOrganizationMember_Add(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Add member
@@ -444,10 +444,10 @@ func TestOrganizationMember_Add_AlreadyMember(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization (owner is automatically a member)
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Try to add owner again
@@ -474,10 +474,10 @@ func TestOrganizationMember_Add_InvalidRole(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Try to add member with invalid role
@@ -505,10 +505,10 @@ func TestOrganizationMember_GetMembers(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Add members
@@ -548,10 +548,10 @@ func TestOrganizationMember_Remove(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization and add member
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	_, err = orgService.AddMember(ctx, owner.ID, org.ID, member.ID, domain.RoleMember, "127.0.0.1", "test-agent")
@@ -585,10 +585,10 @@ func TestOrganizationMember_Remove_Owner(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Try to remove owner
@@ -621,10 +621,10 @@ func TestOrganization_PermissionHierarchy(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create organization
-	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent")
+	org, err := orgService.CreateOrganization(ctx, owner.ID, "Test Org", "test-org", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Add admin
@@ -664,13 +664,13 @@ func TestOrganization_CasbinDomainIsolation(t *testing.T) {
 	orgRepo := repository.NewOrganizationRepository(suite.DB)
 	auditRepo := repository.NewAuditLogRepository(suite.DB)
 	auditService := service.NewAuditService(auditRepo, service.DefaultAuditServiceConfig())
-	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, createOrgTestLogger())
+	orgService := service.NewOrganizationService(orgRepo, nil, enforcer, auditService, nil, nil, createOrgTestLogger())
 
 	// Create two organizations
-	org1, err := orgService.CreateOrganization(ctx, owner1.ID, "Org One", "org-one", nil, "127.0.0.1", "test-agent")
+	org1, err := orgService.CreateOrganization(ctx, owner1.ID, "Org One", "org-one", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
-	org2, err := orgService.CreateOrganization(ctx, owner2.ID, "Org Two", "org-two", nil, "127.0.0.1", "test-agent")
+	org2, err := orgService.CreateOrganization(ctx, owner2.ID, "Org Two", "org-two", nil, "127.0.0.1", "test-agent", nil)
 	require.NoError(t, err)
 
 	// Owner1 should have access to Org1 only

@@ -61,6 +61,10 @@ func (e *errorCacheDriver) Clear(_ context.Context, _ string) error {
 	return fmt.Errorf("redis: connection refused (simulated outage)")
 }
 
+func (e *errorCacheDriver) IncrBy(_ context.Context, _ string, _ int64, _ int) (int64, error) {
+	return 0, fmt.Errorf("redis: connection refused (simulated outage)")
+}
+
 func (e *errorCacheDriver) Close() error {
 	return nil
 }

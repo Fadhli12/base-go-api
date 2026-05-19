@@ -291,6 +291,7 @@ func (s *TestSuite) SetupTest(t *testing.T) {
 		"media_versions",
 		"media",
 		"feature_flags",
+		"rate_limit_plans",
 		"activity_follows",
 		"activity_reads",
 		"activities",
@@ -346,6 +347,13 @@ func (s *TestSuite) SetupTest(t *testing.T) {
 
 	// Flush Redis database
 	require.NoError(t, s.RedisClient.FlushDB(ctx).Err(), "Failed to flush Redis DB")
+
+	// Re-seed system rate limit plans (truncated above but needed by default org FK)
+	s.DB.Exec(`INSERT INTO rate_limit_plans (id, name, requests_per_window, window_seconds, is_system, is_unlimited) VALUES
+		('a0000000-0000-0000-0000-000000000001', 'free', 100, 60, TRUE, FALSE),
+		('a0000000-0000-0000-0000-000000000002', 'pro', 1000, 3600, TRUE, FALSE),
+		('a0000000-0000-0000-0000-000000000003', 'enterprise', 0, 0, TRUE, TRUE)
+	ON CONFLICT (id) DO NOTHING`)
 }
 
 // RunMigrations executes database migrations on the test database.
@@ -397,6 +405,7 @@ DROP TABLE IF EXISTS invoices CASCADE;
 DROP TABLE IF EXISTS news CASCADE;
 DROP TABLE IF EXISTS organization_members CASCADE;
 DROP TABLE IF EXISTS organizations CASCADE;
+	DROP TABLE IF EXISTS rate_limit_plans CASCADE;
 	DROP TABLE IF EXISTS idempotency_keys CASCADE;
 	DROP TABLE IF EXISTS webhook_deliveries CASCADE;
 	DROP TABLE IF EXISTS webhooks CASCADE;
@@ -442,6 +451,7 @@ DROP TRIGGER IF EXISTS update_system_settings_updated_at ON system_settings CASC
 	DROP TRIGGER IF EXISTS update_saved_searches_updated_at ON saved_searches CASCADE;
 	DROP TRIGGER IF EXISTS update_tags_updated_at ON tags CASCADE;
 	DROP TRIGGER IF EXISTS update_activities_updated_at ON activities CASCADE;
+	DROP TRIGGER IF EXISTS trg_rate_limit_plans_updated_at ON rate_limit_plans CASCADE;
 
 -- Create users table
 CREATE TABLE IF NOT EXISTS users (
@@ -1520,6 +1530,49 @@ CREATE TRIGGER update_idempotency_keys_updated_at
 `
 	if err := s.DB.Exec(migration027).Error; err != nil {
 		errs = append(errs, fmt.Errorf("migration 000027 (idempotency_keys): %w", err))
+	}
+
+	// Migration 000029: Rate limit plans
+	migration029 := `
+CREATE TABLE IF NOT EXISTS rate_limit_plans (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    requests_per_window INTEGER NOT NULL CHECK (requests_per_window >= 0),
+    window_seconds INTEGER NOT NULL CHECK (window_seconds >= 0),
+    is_system BOOLEAN NOT NULL DEFAULT FALSE,
+    is_unlimited BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMP WITH TIME ZONE,
+
+    CONSTRAINT chk_requests_or_unlimited CHECK (is_unlimited = TRUE OR requests_per_window > 0)
+);
+
+-- Seed system plans
+INSERT INTO rate_limit_plans (id, name, requests_per_window, window_seconds, is_system, is_unlimited) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'free', 100, 60, TRUE, FALSE),
+    ('a0000000-0000-0000-0000-000000000002', 'pro', 1000, 3600, TRUE, FALSE),
+    ('a0000000-0000-0000-0000-000000000003', 'enterprise', 0, 0, TRUE, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_rate_limit_plans_name ON rate_limit_plans(name) WHERE deleted_at IS NULL;
+
+DROP TRIGGER IF EXISTS trg_rate_limit_plans_updated_at ON rate_limit_plans CASCADE;
+CREATE TRIGGER trg_rate_limit_plans_updated_at
+    BEFORE UPDATE ON rate_limit_plans
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+`
+	if err := s.DB.Exec(migration029).Error; err != nil {
+		errs = append(errs, fmt.Errorf("migration 000029 (rate_limit_plans): %w", err))
+	}
+
+	// Migration 000030: Add rate_limit_plan_id to organizations
+	migration030 := `
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS rate_limit_plan_id UUID NOT NULL DEFAULT 'a0000000-0000-0000-0000-000000000001' REFERENCES rate_limit_plans(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_organizations_rate_limit_plan_id ON organizations(rate_limit_plan_id);
+`
+	if err := s.DB.Exec(migration030).Error; err != nil {
+		errs = append(errs, fmt.Errorf("migration 000030 (add_rate_limit_plan_to_organizations): %w", err))
 	}
 
 	if len(errs) > 0 {

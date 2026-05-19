@@ -2,6 +2,8 @@ package cache
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -149,4 +151,29 @@ func matchesPattern(key, pattern string) bool {
 	}
 	// exact match
 	return key == pattern
+}
+
+// IncrBy atomically increments a key by value and sets TTL if key is new.
+// Uses sync.Mutex for atomicity in the in-memory implementation.
+func (c *memoryCache) IncrBy(ctx context.Context, key string, value int64, ttlSeconds int) (int64, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, found := c.data[key]
+	if !found || time.Now().After(entry.expiresAt) {
+		// Key doesn't exist or is expired — create new entry
+		expiresAt := time.Now().Add(time.Duration(ttlSeconds) * time.Second)
+		c.data[key] = &memEntry{
+			value:     []byte(fmt.Sprintf("%d", value)),
+			expiresAt: expiresAt,
+		}
+		return value, nil
+	}
+
+	// Key exists and is not expired — increment
+	currentVal, _ := strconv.ParseInt(string(entry.value), 10, 64)
+	newVal := currentVal + value
+	entry.value = []byte(strconv.FormatInt(newVal, 10))
+
+	return newVal, nil
 }
