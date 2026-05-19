@@ -1,13 +1,13 @@
 # Go API Base - Agent Instructions
 
-**Generated:** 2026-05-13 | **Commit:** HEAD | **Branch:** 019-idempotency-keys
+**Generated:** 2026-05-19 | **Commit:** HEAD | **Branch:** 024-api-versioning
 
 ---
 
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/021-oauth-social-login/plan.md
+at specs/024-api-versioning/plan.md
 <!-- SPECKIT END -->
 
 ---
