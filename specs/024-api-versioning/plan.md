@@ -124,10 +124,10 @@ tests/
 
 ### Phase 4: Server Wiring + v2 Route Group
 
-**Goal**: Wire all versioning middleware into the Echo server, create v2 route group, update response helpers, and add version-aware swagger support.
+**Goal**: Wire all versioning middleware into the Echo server, create v2 route group, update response helpers, add versioning headers to CORS expose-headers, and add version-aware swagger support.
 
 **Files Changed**:
-- `internal/http/server.go` (MODIFY) — Wire versioning middleware, create v2 group placeholder
+- `internal/http/server.go` (MODIFY) — Wire versioning middleware, create v2 group placeholder, add versioning headers to CORS expose-headers
 - `internal/http/response/envelope.go` (MODIFY) — Update SuccessWithContext/ErrorWithContext to include api_version
 - `cmd/api/main.go` (MODIFY) — Update Swagger config for versioning
 - `tests/unit/response_test.go` (NEW) — Unit tests for version-aware envelope
@@ -202,6 +202,22 @@ tests/
 **Rationale**: Each API version needs its own documentation. Echo's echo-swagger supports `@BasePath` annotation which can be version-specific.
 
 **Alternative Rejected**: Single swagger for all versions — would be confusing and inaccurate when v2 introduces breaking changes.
+
+### Decision 8: URL Path Exclusively Determines Version (CL-001)
+
+**Decision**: The URL path (`/api/v1/`, `/api/v2/`) exclusively determines the API version. Request headers like `X-API-Version` are ignored. The response `X-API-Version` header always reflects the URL-determined version.
+
+**Rationale**: Aligns with the "URL versioning only" approach. A request `X-API-Version` header conflicting with the URL path creates ambiguity. Consumers should rely on the URL path, not request headers, to select the API version.
+
+**Alternative Rejected**: Header override or 400 rejection — both add complexity and contradict the URL versioning model.
+
+### Decision 9: Versioning Headers in CORS Expose-Headers (CL-002)
+
+**Decision**: Add `X-API-Version`, `Deprecation`, `Sunset`, and `Link` to the CORS `Access-Control-Expose-Headers` allowlist so browser-based consumers can programmatically read these headers from cross-origin responses.
+
+**Rationale**: Without `Access-Control-Expose-Headers`, browsers hide custom headers from `fetch()`/`XMLHttpRequest` in cross-origin scenarios. RFC 8594 deprecation headers are only useful if consumers can read them — making them invisible to browser JS defeats their purpose.
+
+**Alternative Rejected**: Skip CORS changes (headers invisible to cross-origin JS) — contradicts RFC 8594 intent. Configurable flag adds unnecessary complexity for a feature that should be on by default.
 
 ## Downstream Effects
 
