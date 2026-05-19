@@ -19,8 +19,8 @@
 
 **Purpose**: Create the config struct and wire it into the existing configuration system
 
-- [ ] T001 Create `internal/config/versioning.go` — VersioningConfig struct with mapstructure tags, env var defaults, IsDeprecated(), GetDeprecatedAt() helper methods per contracts/versioning-middleware.md
-- [ ] T002 Modify `internal/config/config.go` — Add `Versioning VersioningConfig` field to Config struct and add parseVersioningConfig() function following existing pattern (e.g., SSRFConfig, IdempotencyConfig)
+- [x] T001 Create `internal/config/versioning.go` — VersioningConfig struct with mapstructure tags, env var defaults, IsDeprecated(), GetDeprecatedAt() helper methods per contracts/versioning-middleware.md
+- [x] T002 Modify `internal/config/config.go` — Add `Versioning VersioningConfig` field to Config struct and add parseVersioningConfig() function following existing pattern (e.g., SSRFConfig, IdempotencyConfig)
 
 **Checkpoint**: Config foundation ready — VersioningConfig can be parsed from environment variables
 
@@ -32,9 +32,9 @@
 
 **⛔ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T003 Modify `internal/http/response/envelope.go` — Add `APIVersion string `json:"api_version,omitempty"`` field to Meta struct, update SuccessWithContext() and ErrorWithContext() to populate ApiVersion from Echo context via middleware.GetAPIVersion(c), default to "v1" when no context value
-- [ ] T004 [P] Create `internal/http/middleware/api_version.go` — APIVersionConfig struct, APIVersion() middleware function that sets api_version in Echo context and X-API-Version response header per contracts/versioning-middleware.md, GetAPIVersion() helper function
-- [ ] T005 Unit test `internal/http/middleware/api_version_test.go` — Test APIVersion middleware: context value set, header set, header disabled, default version fallback
+- [x] T003 Modify `internal/http/response/envelope.go` — Add `APIVersion string `json:"api_version,omitempty"`` field to Meta struct, update SuccessWithContext() and ErrorWithContext() to populate ApiVersion from Echo context via middleware.GetAPIVersion(c), default to "v1" when no context value
+- [x] T004 [P] Create `internal/http/middleware/api_version.go` — APIVersionConfig struct, APIVersion() middleware function that sets api_version in Echo context and X-API-Version response header per contracts/versioning-middleware.md, GetAPIVersion() helper function
+- [x] T005 Unit test `internal/http/middleware/api_version_test.go` — Test APIVersion middleware: context value set, header set, header disabled, default version fallback
 
 **Checkpoint**: Foundation ready — Meta.ApiVersion in envelope, APIVersion middleware functional, GetAPIVersion() helper available
 
@@ -48,8 +48,8 @@
 
 ### Implementation for User Story 1
 
-- [ ] T006 Create `internal/http/middleware/api_version_deprecation.go` — DeprecationConfig struct, DeprecationHeaders() middleware per contracts/versioning-middleware.md: adds Deprecation header (@unix_timestamp or "true"), Sunset header (HTTP-date, conditional), Link header (rel="deprecation", conditional)
-- [ ] T007 [US1] Unit test `internal/http/middleware/api_version_deprecation_test.go` — Test: deprecated version adds all headers, non-deprecated adds none, sunset-date-only (no deprecation timestamp) edge case, empty migration URL (no Link header), sunset date zero value (no Sunset header)
+- [x] T006 Create `internal/http/middleware/api_version_deprecation.go` — DeprecationConfig struct, DeprecationHeaders() middleware per contracts/versioning-middleware.md: adds Deprecation header (@unix_timestamp or "true"), Sunset header (HTTP-date, conditional), Link header (rel="deprecation", conditional)
+- [x] T007 [US1] Unit test `internal/http/middleware/api_version_deprecation_test.go` — Test: deprecated version adds all headers, non-deprecated adds none, sunset-date-only (no deprecation timestamp) edge case, empty migration URL (no Link header), sunset date zero value (no Sunset header)
 
 **Checkpoint**: User Story 1 complete — deprecation headers visible on v1 responses when configured
 
@@ -63,8 +63,8 @@
 
 ### Implementation for User Story 2
 
-- [ ] T008 Create `internal/http/middleware/api_version_sunset.go` — SunsetConfig struct, SunsetEnforcement() middleware per contracts/versioning-middleware.md: short-circuits with 410 Gone when current time past sunset date, returns JSON error envelope with code "API_SUNSET" and migration_guide URL
-- [ ] T009 [US2] Unit test `internal/http/middleware/api_version_sunset_test.go` — Test: past sunset returns 410 Gone with correct JSON body, future sunset passes through, sunset enforce disabled passes through, zero sunset date passes through, sunset date exactly now returns 410 (inclusive)
+- [x] T008 Create `internal/http/middleware/api_version_sunset.go` — SunsetConfig struct, SunsetEnforcement() middleware per contracts/versioning-middleware.md: short-circuits with 410 Gone when current time past sunset date, returns JSON error envelope with code "API_SUNSET" and migration_guide URL
+- [x] T009 [US2] Unit test `internal/http/middleware/api_version_sunset_test.go` — Test: past sunset returns 410 Gone with correct JSON body, future sunset passes through, sunset enforce disabled passes through, zero sunset date passes through, sunset date exactly now returns 410 (inclusive)
 
 **Checkpoint**: User Story 2 complete — sunset enforcement blocks expired API versions
 
@@ -78,8 +78,8 @@
 
 ### Implementation for User Story 3
 
-- [ ] T010 Modify `internal/http/server.go` — Wire versioning middleware chain onto v1 group (APIVersion → conditional DeprecationHeaders → conditional SunsetEnforcement) per contracts/versioning-middleware.md, create v2 route group with APIVersion middleware and /healthz endpoint, add all 4 versioning headers (X-API-Version, Deprecation, Sunset, Link) to CORS Access-Control-Expose-Headers per CL-002
-- [ ] T011 [US3] Modify `cmd/api/main.go` — Pass VersioningConfig to server setup, update Swagger config for version annotation if applicable
+- [x] T010 Modify `internal/http/server.go` — Wire versioning middleware chain onto v1 group (APIVersion → conditional DeprecationHeaders → conditional SunsetEnforcement) per contracts/versioning-middleware.md, create v2 route group with APIVersion middleware and /healthz endpoint, add all 4 versioning headers (X-API-Version, Deprecation, Sunset, Link) to CORS Access-Control-Expose-Headers per CL-002
+- [x] T011 [US3] Modify `cmd/api/main.go` — Pass VersioningConfig to server setup, update Swagger config for version annotation if applicable
 - [ ] T012 [US3] Update existing tests in `internal/http/server_test.go` or create new tests — Verify v1 routes still work unchanged (regression), v2 healthz returns X-API-Version: v2, v1 with deprecation config returns correct headers, v1 with sunset past returns 410 Gone
 
 **Checkpoint**: User Story 3 complete — both v1 and v2 route groups work, middleware chain correct
@@ -94,7 +94,7 @@
 
 ### Implementation for User Story 4
 
-- [ ] T013 [US4] Unit test `internal/http/response/envelope_test.go` — Test SuccessWithContext populates ApiVersion from context, Test ErrorWithContext populates ApiVersion from context, Test default "v1" when no context, Test omitempty behavior (empty string omits field)
+- [x] T013 [US4] Unit test `internal/http/response/envelope_test.go` — Test SuccessWithContext populates ApiVersion from context, Test ErrorWithContext populates ApiVersion from context, Test default "v1" when no context, Test omitempty behavior (empty string omits field)
 - [ ] T014 [US4] Verify integration: Make request to v1 endpoint and v2 /healthz — confirm api_version appears in both response envelopes with correct values
 
 **Checkpoint**: User Story 4 complete — api_version in response meta for all versioned routes

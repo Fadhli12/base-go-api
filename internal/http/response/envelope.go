@@ -38,8 +38,9 @@ type ErrorDetail struct {
 
 // Meta contains response metadata
 type Meta struct {
-	RequestID string `json:"request_id"`
-	Timestamp string `json:"timestamp"`
+	RequestID  string `json:"request_id"`
+	Timestamp  string `json:"timestamp"`
+	APIVersion string `json:"api_version,omitempty"`
 }
 
 // Success creates a success envelope with data
@@ -57,8 +58,9 @@ func SuccessWithContext(c echo.Context, data interface{}) Envelope {
 	return Envelope{
 		Data: data,
 		Meta: &Meta{
-			RequestID: getRequestID(c),
-			Timestamp: time.Now().UTC().Format(time.RFC3339),
+			RequestID:  getRequestID(c),
+			Timestamp:  time.Now().UTC().Format(time.RFC3339),
+			APIVersion: GetAPIVersionFromContext(c),
 		},
 	}
 }
@@ -98,8 +100,9 @@ func ErrorWithContext(c echo.Context, code, message string) Envelope {
 			Message: message,
 		},
 		Meta: &Meta{
-			RequestID: getRequestID(c),
-			Timestamp: time.Now().UTC().Format(time.RFC3339),
+			RequestID:  getRequestID(c),
+			Timestamp:  time.Now().UTC().Format(time.RFC3339),
+			APIVersion: GetAPIVersionFromContext(c),
 		},
 	}
 }
@@ -113,10 +116,20 @@ func ErrorWithContextAndDetails(c echo.Context, code, message string, details in
 			Details: details,
 		},
 		Meta: &Meta{
-			RequestID: getRequestID(c),
-			Timestamp: time.Now().UTC().Format(time.RFC3339),
+			RequestID:  getRequestID(c),
+			Timestamp:  time.Now().UTC().Format(time.RFC3339),
+			APIVersion: GetAPIVersionFromContext(c),
 		},
 	}
+}
+
+// GetAPIVersionFromContext extracts the API version from Echo context.
+// Returns "v1" as default if no version is set (backward compatible).
+func GetAPIVersionFromContext(c echo.Context) string {
+	if v, ok := c.Get("api_version").(string); ok && v != "" {
+		return v
+	}
+	return "v1"
 }
 
 // ErrorResponse returns an echo error response with JSON envelope.

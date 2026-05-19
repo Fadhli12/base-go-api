@@ -46,6 +46,7 @@ func CORS(cfg *config.Config) echo.MiddlewareFunc {
 			c.Response().Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			c.Response().Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-ID, X-Organization-ID")
 			c.Response().Header().Set("Access-Control-Allow-Credentials", "true")
+			c.Response().Header().Set("Access-Control-Expose-Headers", "X-API-Version, Deprecation, Sunset, Link, X-Request-ID")
 			c.Response().Header().Set("Access-Control-Max-Age", "86400")
 			
 			// MED-002 FIX: Add Vary header for proper caching

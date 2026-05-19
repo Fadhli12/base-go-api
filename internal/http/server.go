@@ -726,6 +726,45 @@ func (s *Server) RegisterRoutes() {
 	// API v1 routes
 	v1 := s.echo.Group("/api/v1")
 
+	// Apply versioning middleware to v1 group
+	// Order: Version context → Deprecation headers → Sunset enforcement → regular middleware
+	v1.Use(middleware.APIVersion(middleware.APIVersionConfig{
+		Version:             "v1",
+		EnableVersionHeader: s.config.Versioning.EnableVersionHeader,
+	}))
+
+	// Add RFC 8594 deprecation headers if v1 is deprecated
+	if s.config.Versioning.IsDeprecated("v1") {
+		v1.Use(middleware.DeprecationHeaders(middleware.DeprecationConfig{
+			Version:       "v1",
+			DeprecatedAt:  s.config.Versioning.GetDeprecatedAt("v1"),
+			SunsetDate:    s.config.Versioning.SunsetDate,
+			MigrationURL:  s.config.Versioning.MigrationURL,
+		}))
+	}
+
+	// Add sunset enforcement if enabled and sunset date is configured
+	if s.config.Versioning.SunsetEnforce && !s.config.Versioning.SunsetDate.IsZero() {
+		v1.Use(middleware.SunsetEnforcement(middleware.SunsetConfig{
+			SunsetDate:    s.config.Versioning.SunsetDate,
+			MigrationURL: s.config.Versioning.MigrationURL,
+			EnableEnforce: s.config.Versioning.SunsetEnforce,
+		}))
+	}
+
+	// API v2 routes (placeholder for future expansion)
+	v2 := s.echo.Group("/api/v2")
+	v2.Use(middleware.APIVersion(middleware.APIVersionConfig{
+		Version:             "v2",
+		EnableVersionHeader: s.config.Versioning.EnableVersionHeader,
+	}))
+	v2.GET("/healthz", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{
+			"status":      "ok",
+			"api_version": "v2",
+		})
+	})
+
 	// Auth routes (public)
 	auth := v1.Group("/auth")
 	auth.POST("/register", authHandler.Register)

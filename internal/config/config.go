@@ -119,6 +119,7 @@ type Config struct {
 	SSRF             SSRFConfig             `mapstructure:"ssrf"`
 	OAuth            OAuthConfig            `mapstructure:"oauth"`
 	Session          SessionConfig          `mapstructure:"session"`
+	Versioning       VersioningConfig       `mapstructure:"versioning"`
 }
 
 var (
@@ -237,6 +238,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseSessionConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse session config: %w", err)
+	}
+
+	if err := parseVersioningConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse versioning config: %w", err)
 	}
 
 	// Validate required fields
@@ -419,6 +424,11 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("oauth.allow_http", false)
 	v.SetDefault("oauth.frontend_callback_url", "http://localhost:3000/auth/callback")
 	v.SetDefault("oauth.state_ttl_seconds", 600)
+
+	// Versioning defaults
+	v.SetDefault("versioning.api_current_version", "v1")
+	v.SetDefault("versioning.api_sunset_enforce", false)
+	v.SetDefault("versioning.api_version_header", true)
 }
 
 // loadYAMLConfig attempts to load configuration from YAML files.
@@ -963,6 +973,37 @@ func parseSessionConfig(v *viper.Viper, cfg *Config) error {
 		return fmt.Errorf("invalid SESSION_REAPER_INTERVAL: %w", err)
 	}
 	cfg.Session.ReaperInterval = reaperDuration
+
+	return nil
+}
+
+// parseVersioningConfig parses API versioning configuration from environment.
+func parseVersioningConfig(v *viper.Viper, cfg *Config) error {
+	cfg.Versioning = DefaultVersioningConfig()
+
+	cfg.Versioning.CurrentVersion = getEnvOrDefault("API_CURRENT_VERSION", v.GetString("versioning.api_current_version"))
+	cfg.Versioning.SunsetEnforce = getEnvBoolOrDefault("API_SUNSET_ENFORCE", v.GetBool("versioning.api_sunset_enforce"))
+	cfg.Versioning.EnableVersionHeader = getEnvBoolOrDefault("API_VERSION_HEADER", v.GetBool("versioning.api_version_header"))
+	cfg.Versioning.MigrationURL = getEnvOrDefault("API_MIGRATION_URL", v.GetString("versioning.api_migration_url"))
+
+	// Parse deprecated versions (comma-separated: "v1,v1beta")
+	deprecatedStr := getEnvOrDefault("API_DEPRECATED_VERSIONS", v.GetString("versioning.api_deprecated_versions"))
+	if deprecatedStr != "" {
+		cfg.Versioning.DeprecatedVersions = strings.Split(deprecatedStr, ",")
+		for i := range cfg.Versioning.DeprecatedVersions {
+			cfg.Versioning.DeprecatedVersions[i] = strings.TrimSpace(cfg.Versioning.DeprecatedVersions[i])
+		}
+	}
+
+	// Parse sunset date (RFC3339 format: 2026-12-31T23:59:59Z)
+	sunsetDateStr := getEnvOrDefault("API_SUNSET_DATE", v.GetString("versioning.api_sunset_date"))
+	if sunsetDateStr != "" {
+		parsed, err := time.Parse(time.RFC3339, sunsetDateStr)
+		if err != nil {
+			return fmt.Errorf("invalid API_SUNSET_DATE (expected RFC3339 format like 2026-12-31T23:59:59Z): %w", err)
+		}
+		cfg.Versioning.SunsetDate = parsed
+	}
 
 	return nil
 }
