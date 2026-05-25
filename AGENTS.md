@@ -68,7 +68,16 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | **Rate limit global update** | **`internal/http/middleware/rate_limit.go`** | **AuthenticatedSkipper: skip rate limit for authed routes** |
 | **Rate limit plan config** | **`internal/config/rate_limit_plan.go`** | **RateLimitPlanConfig with defaults** |
 | **Rate limit plan migrations** | **`migrations/000029_create_rate_limit_plans*.sql`, `migrations/000030_add_rate_limit_plan_to_organizations*.sql`** | **Plans table + seeded plans + org FK** |
+| **GDPR data export domain** | **`internal/domain/data_export_request.go`, `export_job.go`** | **DTOs, event constants, ExportCancelled status, DataExportEvent.ToWebhookEvent()** |
+| **GDPR data export service** | **`internal/service/gdpr_data_export.go`** | **RequestExport, GetExport, ListExports, DownloadExport, CancelExport, ListAllExports, TriggerCleanup, StartReaper** |
+| **GDPR data export handler** | **`internal/http/handler/gdpr_data_export.go`** | **7 endpoints: request, list, get, download, cancel, admin-list, admin-cleanup** |
+| **GDPR data export request** | **`internal/http/request/gdpr_data_export.go`** | **DataExportRequestDTO, ListDataExportsQuery with validation** |
+| **GDPR data export config** | **`internal/config/gdpr_data_export.go`** | **GDPRDataExportConfig with env var defaults** |
+| **GDPR data export repo** | **`internal/repository/data_export_request.go`** | **GDPRDataExportRepository interface + GORM impl** |
+| **GDPR JSON encoder** | **`internal/service/format_gdpr_json.go`** | **GDPRJSONEncoder, LimitWriter (100MB)** |
+| **GDPR data export migrations** | **`migrations/000031_gdpr_data_export*.sql`** | **processing_started_at column + 4 indexes (partial unique, processing, expired, created_by_status)** |
 | **Cache IncrBy extension** | **`internal/cache/cache.go`, `redis.go`, `memory.go`, `noop.go`** | **IncrBy method on Driver interface** |
+| **Mandatory skills** | **AGENTS.md § MANDATORY SKILLS** | **graphify, code-review-graph, mempalace — session startup required** |
 
 ## CODE MAP
 
@@ -98,6 +107,8 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | `SunsetConfig` | struct | `internal/http/middleware/api_version_sunset.go` | 410 Gone enforcement config after sunset date |
 | `RateLimitPlanService` | struct | `internal/service/rate_limit_plan.go` | CRUD + cache-backed lookups + usage + cache invalidation + EventBus |
 | `RateLimitPlanHandler` | struct | `internal/http/handler/rate_limit_plan.go` | 6 HTTP endpoints + audit logging |
+| `GDPRDataExportService` | struct | `internal/service/gdpr_data_export.go` | RequestExport, GetExport, ListExports, DownloadExport, CancelExport, ListAllExports, TriggerCleanup, StartReaper |
+| `GDPRDataExportHandler` | struct | `internal/http/handler/gdpr_data_export.go` | 7 HTTP endpoints + permission-based route groups |
 | `PlanAwareRateLimiter` | struct | `internal/http/middleware/plan_aware_rate_limit.go` | Per-org rate limiting middleware |
 
 ## COMMANDS
@@ -1090,3 +1101,118 @@ s.SetPlanAwareRateLimiter(planAwareLimiter)
 - **Audit vs operational logging**: Mutations via AuditService; 429 events via slog
 - **Window semantics**: TTL-based from first request; plan changes take effect on next window
 - **System plan protection**: Plans with `is_system=true` cannot be deleted
+
+---
+
+## GDPR DATA EXPORT FEATURE
+
+### 025-gdpr-data-export: Right of Portability
+
+The GDPR data export system enables users to request a full export of their personal data (Article 20 Right of Portability), with one-active-export-per-user constraint, 7-day TTL, 100MB size limit, and admin oversight.
+
+**Architecture:**
+```
+User → POST /me/data-export → GDPRDataExportService.RequestExport()
+                                     → Check HasActiveExport (409 if active)
+                                     → Create ExportJob(format=gdpr_json, TTL=7d)
+                                     → Audit + EventBus(data_export.requested)
+User → GET /me/data-export/:id/download → GDPRDataExportService.DownloadExport()
+                                            → Ownership check (403 if not owner)
+                                            → Status check (409 if not completed)
+                                            → Expiry check (410 if expired)
+Admin → GET /data-export/admin/requests → GDPRDataExportService.ListAllExports()
+Admin → POST /data-export/admin/cleanup → GDPRDataExportService.TriggerCleanup()
+GDPRDataExportService.StartReaper() → ticker → recoverStuckExports() + cleanupExpiredExports()
+```
+
+**Key Components:**
+- **Domain**: `internal/domain/data_export_request.go` - DTOs, event constants, ExportCancelled status, DataExportEvent.ToWebhookEvent()
+- **Domain**: `internal/domain/export_job.go` - ProcessingStartedAt field added
+- **Config**: `internal/config/gdpr_data_export.go` - GDPRDataExportConfig struct with env var defaults
+- **Repository**: `internal/repository/data_export_request.go` - GDPRDataExportRepository interface + GORM impl
+- **Service**: `internal/service/gdpr_data_export.go` - RequestExport, GetExport, ListExports, DownloadExport, CancelExport, ListAllExports, TriggerCleanup, StartReaper
+- **Encoder**: `internal/service/format_gdpr_json.go` - GDPRJSONEncoder, LimitWriter (100MB)
+- **Handler**: `internal/http/handler/gdpr_data_export.go` - 7 HTTP endpoints + permission-based route groups
+- **Request DTOs**: `internal/http/request/gdpr_data_export.go` - DataExportRequestDTO, ListDataExportsQuery
+- **Migration**: `migrations/000031_gdpr_data_export.up.sql` + `.down.sql`
+
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| POST | `/api/v1/me/data-export` | data_export:request | Request GDPR export (202 Accepted) |
+| GET | `/api/v1/me/data-export` | data_export:download | List own exports |
+| GET | `/api/v1/me/data-export/:id` | data_export:download | Get export status |
+| GET | `/api/v1/me/data-export/:id/download` | data_export:download | Download completed export |
+| DELETE | `/api/v1/me/data-export/:id` | data_export:request | Cancel queued/processing export |
+| GET | `/api/v1/data-export/admin/requests` | data_export:manage | List all exports (admin) |
+| POST | `/api/v1/data-export/admin/cleanup` | data_export:manage | Trigger cleanup (202 Accepted) |
+
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GDPR_FILE_TTL` | 168h (7d) | Time before export files expire |
+| `GDPR_MAX_FILE_SIZE` | 104857600 (100MB) | Maximum export file size in bytes |
+| `GDPR_STUCK_TIMEOUT` | 5m | Time before resetting stuck processing exports |
+| `GDPR_REAPER_INTERVAL` | 60s | Interval for reaper goroutine |
+| `GDPR_RETENTION_DAYS` | 90 | Days before soft-deleting expired exports |
+| `GDPR_DEFAULT_PAGE_SIZE` | 20 | Default pagination page size |
+| `GDPR_MAX_PAGE_SIZE` | 100 | Maximum pagination page size |
+
+**Permissions:**
+| Permission | Resource | Action | Description |
+|-----------|----------|--------|-------------|
+| `data_export:request` | data_export | request | Request own data export |
+| `data_export:download` | data_export | download | Download own data export |
+| `data_export:manage` | data_export | manage | Manage all data exports (admin) |
+
+**Startup Wiring (cmd/api/main.go):**
+```go
+gdprDataExportRepo := repository.NewGDPRDataExportRepository(db)
+gdprExportJobRepo := repository.NewExportJobRepository(db)
+gdprDataExportService := service.NewGDPRDataExportService(
+    gdprExportJobRepo, gdprDataExportRepo, server.AuditService(), slog.Default(), cfg.GDPRDataExport,
+)
+server.SetGDPRDataExportService(gdprDataExportService)
+gdprDataExportService.SetEventBus(eventBus)
+
+// Reaper in background
+gdprDataExportService.StartReaper(ctx)
+
+// Graceful shutdown order:
+// server → eventBus → activityReaper → analyticsReaper → idempotencyService → gdprDataExportService → workers → enforcer → db → redis
+```
+
+**Design Decisions:**
+- **One-active-per-user**: Partial unique index `idx_export_jobs_one_active_per_user` on `(created_by) WHERE status IN ('queued', 'processing') AND deleted_at IS NULL`
+- **7-day TTL**: GDPR exports expire after 7 days (vs 24h for data portability)
+- **100MB size limit**: LimitWriter enforces max file size, returns ErrFileSizeExceeded
+- **User-scoped**: Users can only access their own exports (ownership check in service), admins can see all
+- **No admin download**: Admins cannot download user data files (GDPR privacy), only list and cleanup
+- **ProcessingStartedAt**: New field on ExportJob for stuck-delivery recovery (reaper resets after StuckTimeout)
+- **GDPRJSONEncoder**: Produces single structured JSON `{"export_metadata": {...}, "users": [...]}` (separate from existing NDJSON encoder)
+- **Handler-level permissions**: Route groups use RequirePermission middleware; service does NOT hold enforcer
+- **EventBus subscription**: Uses SetEventBus() setter pattern (same as WebhookService/ActivityService)
+- **Reaper goroutine**: Runs stuck recovery + expired cleanup on separate tickers
+
+---
+
+## MANDATORY SKILLS
+
+> ⚠️ **🔴 MANDATORY - EVERY SESSION MUST LOAD THESE SKILLS AT STARTUP. NO EXCEPTIONS.**
+>
+> The authoritative workflow lives in the **global AGENTS.md** (`~/.config/opencode/AGENTS.md`).
+> See [Token-Efficient Workflow](#token-efficient-workflow--mandatory-for-all-projects) for the complete decision tree, anti-patterns, and CLI reference.
+
+**Session startup (no exceptions):**
+```bash
+skill(name="mempalace") + skill(name="code-review-graph") + skill(name="graphify")
+mempalace_mempalace_status()                    # Load context
+code-review-graph_list_graph_stats_tool()        # Check graph health
+task(load_skills=["mempalace","code-review-graph","graphify"], ...)  # ALWAYS
+```
+
+**Project-specific notes:**
+- graphify graph: `graphify-out/graph.json` (13909 nodes, 22892 edges, 994 communities)
+- graphify semantic re-extraction: `OLLAMA_API_KEY=local graphify extract . --backend ollama --model minimax-m2.7:cloud --max-concurrency 3`
+- code-review-graph: 6455 nodes, 94019 edges, 23 communities, 213 flows (0 embeddings)
+- mempalace wing: `go_api` (8046 drawers)

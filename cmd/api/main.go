@@ -477,6 +477,16 @@ func runServer() error {
 	server.SetPlanAwareRateLimiter(planAwareRateLimiter)
 	slog.Info("Rate limit plan service and plan-aware rate limiter initialized")
 
+	// Initialize GDPR data export service
+	gdprDataExportRepo := repository.NewGDPRDataExportRepository(db)
+	gdprExportJobRepo := repository.NewExportJobRepository(db)
+	gdprDataExportService := service.NewGDPRDataExportService(
+		gdprExportJobRepo, gdprDataExportRepo, server.AuditService(), slog.Default(), cfg.GDPRDataExport,
+	)
+	server.SetGDPRDataExportService(gdprDataExportService)
+	gdprDataExportService.SetEventBus(eventBus)
+	slog.Info("GDPR data export service initialized")
+
 	// Initialize activity reaper for 90-day archival
 	activityRepo := repository.NewActivityRepository(db)
 	activityReaper := service.NewActivityReaper(activityRepo, cfg.Activity, slog.Default())
@@ -652,6 +662,15 @@ func runServer() error {
 		)
 	}
 
+	// Start GDPR data export reaper in background
+	if gdprDataExportService := server.GDPRDataExportService(); gdprDataExportService != nil {
+		gdprDataExportService.StartReaper(ctx)
+		slog.Info("GDPR data export reaper started",
+			slog.Duration("stuck_timeout", cfg.GDPRDataExport.StuckTimeout),
+			slog.Duration("reaper_interval", cfg.GDPRDataExport.ReaperInterval),
+		)
+	}
+
 	// Start aggregation worker in background
 	if aggregationWorker := server.AggregationWorker(); aggregationWorker != nil {
 		slog.Info("Starting aggregation worker...")
@@ -720,6 +739,12 @@ func runServer() error {
 	if idempotencyService := server.IdempotencyService(); idempotencyService != nil {
 		slog.Info("Stopping idempotency reaper...")
 		idempotencyService.StopReaper()
+	}
+
+	// 2e. Stop GDPR data export reaper
+	if gdprDataExportService := server.GDPRDataExportService(); gdprDataExportService != nil {
+		slog.Info("Stopping GDPR data export reaper...")
+		gdprDataExportService.StopReaper()
 	}
 
 	// 2e. Stop session reaper

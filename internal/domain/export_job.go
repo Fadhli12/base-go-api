@@ -19,11 +19,12 @@ type ExportJob struct {
 	FileExpiresAt *time.Time     `json:"file_expires_at"`
 	RecordCount   *int           `json:"record_count"`
 	ErrorMessage  *string        `json:"error_message"`
-	HmacSignature *string        `gorm:"type:varchar(128)" json:"hmac_signature"`
-	Sync          bool           `gorm:"not null;default:false" json:"sync"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
-	DeletedAt     gorm.DeletedAt `gorm:"index" json:"-"`
+	HmacSignature    *string        `gorm:"type:varchar(128)" json:"hmac_signature"`
+	Sync              bool           `gorm:"not null;default:false" json:"sync"`
+	ProcessingStartedAt *time.Time   `gorm:"type:timestamp" json:"processing_started_at,omitempty"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
+	DeletedAt         gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 func (ExportJob) TableName() string { return "export_jobs" }

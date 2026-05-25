@@ -120,7 +120,8 @@ type Config struct {
 	OAuth            OAuthConfig            `mapstructure:"oauth"`
 	Session          SessionConfig          `mapstructure:"session"`
 	Versioning       VersioningConfig       `mapstructure:"versioning"`
-	RateLimitPlan    RateLimitPlanConfig    `mapstructure:"rate_limit_plan"`
+	RateLimitPlan      RateLimitPlanConfig      `mapstructure:"rate_limit_plan"`
+	GDPRDataExport     GDPRDataExportConfig     `mapstructure:"gdpr_data_export"`
 }
 
 var (
@@ -247,6 +248,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseRateLimitPlanConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse rate limit plan config: %w", err)
+	}
+
+	if err := parseGDPRDataExportConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse gdpr data export config: %w", err)
 	}
 
 	// Validate required fields
@@ -442,6 +447,15 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("rate_limit_plan.global_unauthenticated_limit", 100)
 	v.SetDefault("rate_limit_plan.default_page_size", 20)
 	v.SetDefault("rate_limit_plan.max_page_size", 100)
+
+	// GDPR data export defaults
+	v.SetDefault("gdpr_data_export.file_ttl", "168h")
+	v.SetDefault("gdpr_data_export.max_file_size", 104857600)
+	v.SetDefault("gdpr_data_export.stuck_timeout", "5m")
+	v.SetDefault("gdpr_data_export.reaper_interval", "60s")
+	v.SetDefault("gdpr_data_export.retention_days", 90)
+	v.SetDefault("gdpr_data_export.default_page_size", 20)
+	v.SetDefault("gdpr_data_export.max_page_size", 100)
 }
 
 // loadYAMLConfig attempts to load configuration from YAML files.
@@ -1063,6 +1077,39 @@ func parseRateLimitPlanConfig(v *viper.Viper, cfg *Config) error {
 	cfg.RateLimitPlan.GlobalUnauthenticatedLimit = getEnvIntOrDefault("RATE_LIMIT_GLOBAL_UNAUTHENTICATED_LIMIT", v.GetInt("rate_limit_plan.global_unauthenticated_limit"))
 	cfg.RateLimitPlan.DefaultPageSize = getEnvIntOrDefault("RATE_LIMIT_PLAN_DEFAULT_PAGE_SIZE", v.GetInt("rate_limit_plan.default_page_size"))
 	cfg.RateLimitPlan.MaxPageSize = getEnvIntOrDefault("RATE_LIMIT_PLAN_MAX_PAGE_SIZE", v.GetInt("rate_limit_plan.max_page_size"))
+	return nil
+}
+
+// parseGDPRDataExportConfig parses GDPR data export configuration from environment.
+func parseGDPRDataExportConfig(v *viper.Viper, cfg *Config) error {
+	cfg.GDPRDataExport = DefaultGDPRDataExportConfig()
+
+	cfg.GDPRDataExport.MaxFileSize = int64(getEnvIntOrDefault("GDPR_DATA_EXPORT_MAX_FILE_SIZE", v.GetInt("gdpr_data_export.max_file_size")))
+	cfg.GDPRDataExport.RetentionDays = getEnvIntOrDefault("GDPR_DATA_EXPORT_RETENTION_DAYS", v.GetInt("gdpr_data_export.retention_days"))
+	cfg.GDPRDataExport.DefaultPageSize = getEnvIntOrDefault("GDPR_DATA_EXPORT_DEFAULT_PAGE_SIZE", v.GetInt("gdpr_data_export.default_page_size"))
+	cfg.GDPRDataExport.MaxPageSize = getEnvIntOrDefault("GDPR_DATA_EXPORT_MAX_PAGE_SIZE", v.GetInt("gdpr_data_export.max_page_size"))
+
+	fileTTL := getEnvOrDefault("GDPR_DATA_EXPORT_FILE_TTL", v.GetString("gdpr_data_export.file_ttl"))
+	fileTTLDuration, err := time.ParseDuration(fileTTL)
+	if err != nil {
+		return fmt.Errorf("invalid GDPR_DATA_EXPORT_FILE_TTL: %w", err)
+	}
+	cfg.GDPRDataExport.FileTTL = fileTTLDuration
+
+	stuckTimeout := getEnvOrDefault("GDPR_DATA_EXPORT_STUCK_TIMEOUT", v.GetString("gdpr_data_export.stuck_timeout"))
+	stuckTimeoutDuration, err := time.ParseDuration(stuckTimeout)
+	if err != nil {
+		return fmt.Errorf("invalid GDPR_DATA_EXPORT_STUCK_TIMEOUT: %w", err)
+	}
+	cfg.GDPRDataExport.StuckTimeout = stuckTimeoutDuration
+
+	reaperInterval := getEnvOrDefault("GDPR_DATA_EXPORT_REAPER_INTERVAL", v.GetString("gdpr_data_export.reaper_interval"))
+	reaperDuration, err := time.ParseDuration(reaperInterval)
+	if err != nil {
+		return fmt.Errorf("invalid GDPR_DATA_EXPORT_REAPER_INTERVAL: %w", err)
+	}
+	cfg.GDPRDataExport.ReaperInterval = reaperDuration
+
 	return nil
 }
 
