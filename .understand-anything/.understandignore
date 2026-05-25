@@ -1,0 +1,147 @@
+# .understandignore — patterns for files/dirs to exclude from analysis
+# Syntax: same as .gitignore (globs, # comments, ! negation, trailing / for dirs)
+
+# Built-in defaults (always excluded unless negated)
+
+# --- From .gitignore (active exclusions) ---
+.env
+.env.*
+!.env.example
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+coverage
+coverage_*
+go.work
+go.work.sum
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.swo
+*~
+mempalace.yaml
+entities.json
+/api
+
+# --- Tool/config directories ---
+.omc/
+.omO/
+.opencode/
+.claude/
+.code-review-graph/
+.specify/
+.understand-anything/
+.sisyphus/
+.graphify-out/
+.graphify/
+
+# --- Generated/build artifacts ---
+*.generated.*
+*.min.js
+*.min.css
+*.map
+node_modules/
+vendor/
+dist/
+build/
+
+# --- Test binaries and coverage ---
+config_coverage
+*.test.exe
+helpers.test.exe
+http.test.exe
+integration.test.exe
+domain.test.exe
+
+# --- Log and output files ---
+*.log
+seed_err.txt
+seed_out.txt
+serve_err.txt
+serve_out.txt
+test_auth_fixes.ps1
+test_final.txt
+test_full.txt
+test_output.txt
+test_results_phase6.txt
+
+# --- Postman collections ---
+postman_collection.json
+postman_environment.json
+
+# --- Coverage reports ---
+coverage/
+coverage_phase6/
+coverage_phase6_final/
+
+# --- Session files ---
+.omc/sessions/
+
+# --- Documentation plans (not core code) ---
+2FA_IMPLEMENTATION_PLAN.md
+AUTH_FIXES_COMPLETION.md
+IMPLEMENTATION_PLAN.md
+ORGANIZATION_FEATURE_PLAN.md
+PHASE_6_TEST_REPORT.md
+PRODUCTION_READINESS_CHECKLIST.md
+PRODUCTION_READINESS_LEGACY.md
+POSTMAN.md
+go-api-base-requirements.md
+
+# --- Lock files ---
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# --- Binary images/assets ---
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+*.woff
+*.woff2
+*.ttf
+*.eot
+*.mp3
+*.mp4
+*.pdf
+*.zip
+*.tar
+*.gz
+
+# --- IDE ---
+.idea/
+.vscode/
+
+# --- License ---
+LICENSE
+
+# --- Graphify output ---
+graphify-out/
+
+# --- Swagger generated docs ---
+docs/swagger/
+
+# --- Postman collections (large JSON) ---
+postman/
+docs/postman.json
+docs/postman/
+
+# --- Git ---
+.git/
+.gitignore
+.editorconfig
+.prettierrc
+.eslintrc*
+
+# --- Test fixtures/specs (large docs) ---
+specs/

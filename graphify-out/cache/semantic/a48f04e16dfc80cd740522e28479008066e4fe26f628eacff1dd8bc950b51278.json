@@ -1,0 +1,1 @@
+{"nodes": [{"id": "template_welcome_txt", "label": "Welcome Email (Text)", "file_type": "template", "source_file": "templates/emails/welcome.txt", "source_location": null, "source_url": null, "captured_at": null, "author": null, "contributor": null}], "edges": [], "hyperedges": []}
