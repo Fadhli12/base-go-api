@@ -64,6 +64,16 @@ func (c *redisCache) SetNX(ctx context.Context, key string, value []byte, ttlSec
 	return result, nil
 }
 
+// Touch extends the TTL of an existing key in Redis.
+// Silently succeeds if the key does not exist (fail-open).
+func (c *redisCache) Touch(ctx context.Context, key string, ttlSeconds int) error {
+	if c.client == nil {
+		return errors.New("redis client not initialized")
+	}
+	// Use EXPIRE — if key doesn't exist, EXPIRE returns 0 but we don't treat that as error (fail-open)
+	return c.client.Expire(ctx, key, time.Duration(ttlSeconds)*time.Second).Err()
+}
+
 // Delete removes a key from Redis
 func (c *redisCache) Delete(ctx context.Context, key string) error {
 	if c.client == nil {

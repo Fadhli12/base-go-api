@@ -57,3 +57,14 @@ permissions:
     description: "Manage all data exports (admin)"
     resource: "data_export"
     action: "manage"
+
+  # Circuit Breaker permissions
+  - name: "circuit_breaker:view"
+    description: "View circuit breaker states and metrics"
+    resource: "circuit_breaker"
+    action: "view"
+
+  - name: "circuit_breaker:manage"
+    description: "Reset circuit breakers and manage configuration"
+    resource: "circuit_breaker"
+    action: "manage"
