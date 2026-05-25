@@ -82,30 +82,36 @@ curl -X POST -H "Authorization: Bearer $TOKEN" \
 
 ```go
 // cmd/api/main.go wiring
-cbHTTPClient := circuitBreakerService.NewHTTPClient("sendgrid", ssrfCfg)
+// NewHTTPClient creates an *http.Client wrapped with circuit breaker logic
+cbHTTPClient := cbService.NewHTTPClient("sendgrid", ssrfCfg)
 sendGridProvider.SetHTTPClient(cbHTTPClient)
 ```
 
-The `CircuitBreakerHTTPClient` decorates the SSRF-safe `http.Client`. When the circuit is Open, `Do()` returns `ErrCircuitOpen` immediately — no outbound request.
+The `CircuitBreakerHTTPClient` decorates the SSRF-safe `http.Client`. When the circuit is Open, `Do()` returns `CircuitOpenError` immediately — no outbound request.
 
 ### SDK-Based Providers (SES, S3)
 
 ```go
-// cmd/api/main.go wiring
-sesProvider := NewSESProvider(cfg)  // AWS SDK client
-// Wrap at provider call level
-cbSESProvider := circuitBreakerService.WrapProvider("ses", sesProvider)
-```
-
-### Using Execute() Directly
-
-```go
-result, err := circuitBreakerService.Execute(ctx, "s3", func() (interface{}, error) {
-    return s3Client.Upload(ctx, key, data)
+// cmd/api/main.go wiring — SES uses AWS SDK, not http.Client
+// Wrap individual calls via Execute() with error-only function
+result, err := cbService.Execute(ctx, "ses", func() error {
+    return sesProvider.Send(ctx, email)
 })
 if errors.Is(err, errors.ErrCircuitOpen) {
     // Circuit is open — handle fast-fail
 }
+```
+
+### Using Execute() Directly for S3
+
+```go
+// S3 storage driver has multiple methods — each call goes through the same breaker
+// A Store() failure opens the breaker, which then rejects subsequent Get() calls too
+// This is intentional: if S3 is down, all S3 operations should fast-fail
+err := cbService.Execute(ctx, "s3", func() error {
+    _, err := s3Client.PutObject(ctx, &s3.PutObjectInput{...})
+    return err
+})
 ```
 
 ## State Machine
@@ -126,18 +132,24 @@ CLOSED ────────────────────────�
 
 ```go
 // ErrCircuitOpen — circuit is open, request rejected
+// errors.Is() works because CircuitOpenError wraps ErrCircuitOpen via Unwrap()
 if errors.Is(err, errors.ErrCircuitOpen) {
     // Fast-fail without contacting external service
-    // err.(*CircuitOpenError).BreakerName gives the breaker name
-    // err.(*CircuitOpenError).State gives current state
+}
+
+// errors.As() extracts BreakerName and State metadata
+var cerr *errors.CircuitOpenError
+if errors.As(err, &cerr) {
+    log.Warn("circuit open", "breaker", cerr.BreakerName, "state", cerr.State)
 }
 ```
 
 ## Redis Key Structure
 
 - **Key**: `cb:{name}:state` (e.g., `cb:sendgrid:state`)
+- **Counter Key**: `cb:{name}:half_open` (e.g., `cb:sendgrid:half_open`) — atomic counter for half-open request tracking via IncrBy/DecrBy
 - **TTL**: 30 seconds, refreshed on every access
-- **Value**: JSON with state + metrics
+- **Value**: JSON with state + metrics (state key), integer counter (half_open key)
 - **Fail-open**: If Redis is unavailable, circuit breakers allow traffic through (log warning)
 
 ## Observability

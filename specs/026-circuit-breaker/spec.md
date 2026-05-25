@@ -103,7 +103,7 @@ As a developer, I need the circuit breaker to automatically wrap existing outbou
 - **FR-016**: The circuit breaker MUST use the existing SSRF-safe HTTP client infrastructure for outbound calls
 - **FR-017**: The circuit breaker MUST track metrics: total failures, total successes, consecutive failures, consecutive successes, last failure time, last success time, last state change time
 - **FR-018**: Permission checks MUST be enforced at the handler level via middleware, NOT at the service level (no enforcer in service)
-- **FR-019**: The circuit breaker MUST return a typed sentinel error (`ErrCircuitOpen`) when a request is rejected in Open state, including the breaker name and current state as metadata. Callers can use `errors.Is(err, ErrCircuitOpen)` to distinguish circuit-open rejections from real service failures. This follows the project's established error pattern (e.g., `errors.ErrNotFound`).
+- **FR-019**: The circuit breaker MUST return a typed sentinel error (`ErrCircuitOpen`) when a request is rejected in Open state, with a `CircuitOpenError` wrapper that carries breaker name and state metadata and properly implements `Unwrap()` to return `ErrCircuitOpen`. This ensures `errors.Is(err, ErrCircuitOpen)` returns true, following the project's established error pattern (e.g., `errors.ErrNotFound`). Callers can also use `errors.As(err, &cerr)` to extract `BreakerName` and `State`.
 - **FR-020**: Circuit breaker state keys in Redis MUST use a short TTL (30 seconds by default, matching `CIRCUIT_BREAKER_TIMEOUT`) refreshed on every state read/write. This ensures stale state is never served for longer than the Open→HalfOpen timeout window, enabling natural cross-instance propagation without pub/sub complexity.
 
 ### Key Entities
@@ -111,7 +111,7 @@ As a developer, I need the circuit breaker to automatically wrap existing outbou
 - **CircuitBreaker**: The core state machine managing closed/open/half-open transitions for a named external service. In-memory with Redis state persistence. Key attributes: name, state, failure/success counters, configuration thresholds, timestamps for state changes.
 - **CircuitBreakerMetrics**: Observability data for a circuit breaker: total failures, total successes, consecutive counts, last failure/success/state-change timestamps.
 - **CircuitBreakerConfig**: Configuration for circuit breaker behavior: MaxFailures, Timeout, HalfOpenMax, SuccessThreshold. Loaded from environment variables with sensible defaults.
-- **ErrCircuitOpen**: A sentinel error returned when a request is rejected because the circuit is in Open state. Includes breaker name and state metadata. Follows the project's `errors.NewAppError` pattern so callers can check `errors.Is(err, ErrCircuitOpen)`.
+- **ErrCircuitOpen**: A sentinel error returned when a request is rejected because the circuit is in Open state. Includes breaker name and state metadata via a `CircuitOpenError` wrapper that properly implements `Unwrap()` to return `ErrCircuitOpen`, ensuring `errors.Is(err, ErrCircuitOpen)` returns true. Callers can also use `errors.As(err, &cerr)` to extract `BreakerName` and `State`.
 
 ## Success Criteria *(mandatory)*
 

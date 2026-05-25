@@ -32,21 +32,23 @@
 
 The `CircuitBreakerHTTPClient` struct embeds `*http.Client` and overrides `Do()` to add circuit breaker logic before delegating to the inner client. Services receive the wrapped client via `SetHTTPClient()` — no constructor changes needed.
 
-**Important Discovery**: SES provider uses AWS SDK v2 directly (`ses.NewFromConfig()`), NOT `*http.Client`. For SES, the circuit breaker wraps at the provider interface level, not HTTP transport level. Similarly, S3/MinIO storage likely uses its own SDK.
+**Important Discovery**: SES provider uses AWS SDK v2 directly (`ses.NewFromConfig()`), NOT `*http.Client`. For SES, the circuit breaker wraps at the provider interface level, not HTTP transport level. Similarly, S3/MinIO storage uses its own SDK with a `storage.Driver` interface (6 methods: Store, Get, Delete, URL, Exists, Size).
 
 **Resolution**: The 4 breaker names map to:
-- `sendgrid`: Wraps `*http.Client` (HTTP transport level)
-- `ses`: Wraps at `EmailProvider.Send()` call level (provider interface level)
-- `s3`: Wraps at storage driver call level (provider interface level)
-- `webhook`: Wraps `*http.Client` (HTTP transport level)
+- `sendgrid`: Wraps `*http.Client` via `CircuitBreakerHTTPClient` (HTTP transport level)
+- `ses`: Wraps at `EmailProvider.Send()` call level via `Execute()` (provider interface level)
+- `s3`: Wraps at `storage.Driver` call level via `Execute()` (each method call independently)
+- `webhook`: Wraps `*http.Client` via `CircuitBreakerHTTPClient` (HTTP transport level)
 
-Two breaker implementations:
-1. `CircuitBreakerHTTPClient` — for HTTP-based providers (SendGrid, webhook)
-2. `CircuitBreakerService.Execute()` — for SDK-based providers (SES, S3) that wrap at the call level
+Two integration paths:
+1. **CircuitBreakerHTTPClient** — Decorates `*http.Client` via `Do()`. Created by `CircuitBreakerService.NewHTTPClient(name, ssrfCfg)`. For SendGrid and webhook worker.
+2. **`Execute(ctx, name, fn)`** — Wraps arbitrary function calls. Returns `error` only (no `interface{}`). For SES (wrapping `EmailProvider.Send()`) and S3 (wrapping individual `storage.Driver` method calls). Each call is independent — a `Store()` failure can open the "s3" breaker, which then rejects subsequent `Get()` calls on the same breaker. This is intentional: S3 being down means all S3 operations should fast-fail.
 
 **Alternatives Considered**:
 - Force all providers through HTTP client — Rejected: AWS SDK doesn't expose http.Client easily, and has its own retry logic
 - Don't circuit-break SES/S3 — Rejected: Spec explicitly lists 4 breakers including ses and s3
+- `WrapProvider()` generic wrapper — Rejected: Too magical, hides the circuit breaker integration. Explicit `Execute()` calls are clearer.
+- `Execute()` returning `interface{}` — Rejected: Forces type assertions on callers. `error`-only return is cleaner and matches Go conventions (callers check `errors.Is(err, ErrCircuitOpen)` for fast-fail; success is implied by `nil` error).
 
 ### R3: EventBus Integration Pattern
 
@@ -71,28 +73,39 @@ Circuit breaker will:
 
 ### R4: Error Pattern — ErrCircuitOpen Sentinel
 
-**Decision**: Add `ErrCircuitOpen` as a sentinel error in `pkg/errors/errors.go`
+**Decision**: Add `ErrCircuitOpen` as a sentinel error in `pkg/errors/errors.go`, with `CircuitOpenError` wrapping it via an `Err` field so `errors.Is()` works correctly.
 
-**Rationale**: Follows established `NewAppError` pattern:
+**Rationale**: `CircuitOpenError` must satisfy `errors.Is(err, ErrCircuitOpen) == true` per FR-019. The implementation uses a wrapping pattern:
 ```go
+// Sentinel error in pkg/errors/errors.go
 var ErrCircuitOpen = NewAppError("CIRCUIT_OPEN", "Circuit breaker is open", 503)
-```
 
-This enables callers to check `errors.Is(err, errors.ErrCircuitOpen)` for specific handling. HTTP 503 Service Unavailable maps correctly to "service temporarily unavailable due to circuit breaker."
-
-The error also carries metadata (breaker name, state) via a wrapper type:
-```go
+// CircuitOpenError wraps ErrCircuitOpen so errors.Is() works
 type CircuitOpenError struct {
-    *AppError
+    Err         error  // Always set to ErrCircuitOpen — enables errors.Is()
     BreakerName string
     State       State
 }
+
+func (e *CircuitOpenError) Error() string { return e.Err.Error() }
+func (e *CircuitOpenError) Unwrap() error  { return e.Err }
+
+// Usage: errors.Is(err, errors.ErrCircuitOpen) → true
+// Usage: var cerr *CircuitOpenError; errors.As(err, &cerr) → get BreakerName/State
 ```
+
+This pattern ensures:
+1. `errors.Is(err, ErrCircuitOpen)` returns `true` — satisfies FR-019
+2. `errors.As(err, &cerr)` extracts `BreakerName` and `State` metadata
+3. HTTP status 503 maps to "Service Unavailable"
+
+**Why not embed `*AppError`?** Embedding `*AppError` would make `errors.Is()` walk `AppError.Unwrap()` → `AppError.Err` (nil for circuit errors), never reaching `ErrCircuitOpen`. The explicit `Err` field with `Unwrap()` is the correct composition.
 
 **Alternatives Considered**:
 - Generic `errors.New("circuit open")` — Rejected: No type safety, can't distinguish from other errors
 - `echo.NewHTTPError(503, ...)` — Rejected: Leaky abstraction, couples domain to HTTP layer
 - Just `AppError` without metadata — Rejected: Callers need breaker name for logging/handling
+- `Is(target error) bool` method on CircuitOpenError — Rejected: Fragile, requires every wrapper type to implement `Is()`
 
 ### R5: Permission and Route Registration Pattern
 
@@ -120,11 +133,13 @@ type CircuitOpenError struct {
 
 ### R6: Redis Key Structure for Circuit Breaker State
 
-**Decision**: Use structured JSON values with 30-second TTL, refreshed on every access
+**Decision**: Use structured JSON values for state + metrics, with a separate atomic counter key for half-open request tracking.
 
-**Redis Key Pattern**: `cb:{name}:state` — e.g., `cb:sendgrid:state`, `cb:webhook:state`
+**Redis Key Pattern**:
+- `cb:{name}:state` — State + metrics JSON (e.g., `cb:sendgrid:state`)
+- `cb:{name}:half_open` — Atomic counter for half-open request tracking (e.g., `cb:sendgrid:half_open`)
 
-**Value Format** (JSON):
+**State Value Format** (JSON, 30s TTL, refreshed on every access):
 ```json
 {
   "state": "closed",
@@ -134,10 +149,15 @@ type CircuitOpenError struct {
   "total_successes": 100,
   "last_failure_at": null,
   "last_success_at": "2026-05-25T10:30:00Z",
-  "last_state_change_at": "2026-05-25T10:25:00Z",
-  "half_open_requests": 0
+  "last_state_change_at": "2026-05-25T10:25:00Z"
 }
 ```
+
+**Half-Open Counter Key**: `cb:{name}:half_open` (integer, TTL matches state key)
+- Incremented atomically via `IncrBy(ctx, key, 1, ttlSeconds)` when a half-open request is admitted
+- Decremented atomically via `IncrBy(ctx, key, -1, ttlSeconds)` when a half-open request completes
+- Reset to 0 on state transitions (Closed or Open)
+- This prevents the race condition where two instances simultaneously read `half_open_requests=2`, both increment, and admit 4 requests exceeding HalfOpenMax
 
 **TTL Strategy**: 30 seconds (matches `CIRCUIT_BREAKER_TIMEOUT` default), refreshed via `Touch()` on every Get and Set operation. This means:
 - Active breakers stay fresh in Redis (every request touches the key)
@@ -149,16 +169,23 @@ type CircuitOpenError struct {
 - Separate keys per metric (e.g., `cb:sendgrid:failures`, `cb:sendgrid:state`) — Rejected: Multi-key operations need transactions, added complexity
 - Hash (HSET) — Rejected: cache.Driver doesn't support hash operations
 - Long TTL + pub/sub invalidation — Rejected: Spec clarification Q3 chose short TTL with active refresh
+- `half_open_requests` inside the JSON value — Rejected: Read-modify-write is not atomic across instances; two instances can simultaneously read 2, both increment to 3, and 4 requests get admitted exceeding HalfOpenMax
 
 ### R7: State Machine Implementation
 
-**Decision**: In-memory state with Redis persistence, goroutine-safe via sync.Mutex
+**Decision**: In-memory state with Redis persistence, goroutine-safe via sync.Mutex, atomic half-open counter via separate Redis key
 
 **Rationale**: Following the spec (ephemeral, Redis-backed), the circuit breaker maintains in-memory state for fast reads and writes state to Redis for multi-instance coordination. Each state transition:
 1. Updates in-memory state (protected by mutex)
 2. Persists to Redis with 30s TTL
 3. Emits EventBus event if state actually changed
 4. Refreshes Redis TTL via `Touch()`
+
+Half-open request tracking uses a separate atomic counter key (`cb:{name}:half_open`) incremented/decremented via `IncrBy`:
+- On half-open request admission: `IncrBy(ctx, "cb:{name}:half_open", 1, ttlSeconds)`
+- On half-open request completion: `IncrBy(ctx, "cb:{name}:half_open", -1, ttlSeconds)`
+- On state transition to Open or Closed: `Set(ctx, "cb:{name}:half_open", []byte("0"), ttlSeconds)`
+- This ensures atomic enforcement of HalfOpenMax across all instances
 
 On startup, breakers start in Closed state. If Redis has existing state, it's loaded. If state has expired (>30s stale), start fresh in Closed.
 
@@ -171,4 +198,4 @@ HalfOpen → [any failure]                   → Open
 HalfOpen → [half_open_requests >= HalfOpenMax] → reject (not state change)
 ```
 
-**Concurrency**: `sync.Mutex` protects in-memory state. Redis state is atomic via GET+SET operations (single-key, no transactions needed).
+**Concurrency**: `sync.Mutex` protects in-memory state. Half-open request counting uses atomic `IncrBy` for cross-instance safety. Single-key GET+SET for state/metrics is acceptable because state transitions are infrequent relative to request volume.
