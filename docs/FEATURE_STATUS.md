@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-25 — GDPR Data Export (025) implemented
+**Last Updated:** 2026-05-25 — Circuit Breaker (026) implemented
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -1078,36 +1078,95 @@ GDPR Article 20 Right of Portability — user-facing self-service export with on
 
 ### 6.1 Circuit Breaker
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
 **Complexity:** Medium | **Effort:** 2 days | **Dependencies:** None (wraps existing HTTP clients)
 
 **Description:**
-When external services (SendGrid, S3, SES) go down, circuit breaker prevents cascading failures. Opens circuit after N failures, half-opens to test recovery, closes when healthy.
+When external services (SendGrid, S3, SES) go down, circuit breaker prevents cascading failures. Opens circuit after N failures, half-opens to test recovery, closes when healthy. Redis-backed state machine with lazy Open→HalfOpen transition and atomic half-open counter.
 
-**Planned Components:**
-| Component | Location |
-|-----------|----------|
-| Service | `internal/service/circuit_breaker.go` |
-| Config | `internal/config/circuit_breaker.go` |
-| Handler | `internal/http/handler/circuit_breaker.go` |
+**Implemented Components:**
+| Component | Location | Purpose |
+|-----------|----------|---------|
+| **CircuitBreakerConfig** | `internal/config/circuit_breaker.go` | Env var config: MaxFailures=5, Timeout=30s, HalfOpenMax=3, SuccessThreshold=3, StateTTLSec=30, Names=[sendgrid,ses,s3,webhook] |
+| **State + DTOs** | `internal/domain/circuit_breaker.go` | State type (closed/open/half_open), CircuitBreakerMetrics, CircuitBreakerStateChangedPayload, Response DTOs |
+| **ErrCircuitOpen** | `pkg/errors/errors.go` | Sentinel error (CIRCUIT_OPEN, 503) + CircuitOpenError wrapper with BreakerName, State, Unwrap() |
+| **CircuitBreakerService** | `internal/service/circuit_breaker.go` | State machine (Closed/Open/HalfOpen), Execute(), GetBreaker(), ListBreakers(), ResetBreaker(), NewHTTPClient(), Redis persistence + EventBus |
+| **circuitBreakerRoundTripper** | `internal/service/circuit_breaker_http_client.go` | HTTP RoundTripper wrapping SSRF-safe client with circuit breaker logic |
+| **CircuitBreakerHandler** | `internal/http/handler/circuit_breaker.go` | 3 endpoints: List, GetByID, Reset + RequirePermission middleware |
+| **Cache Touch()** | `internal/cache/cache.go`, `redis.go`, `memory.go`, `noop.go` | Touch() method for TTL refresh on state keys |
+| **Request DTOs** | `internal/http/request/circuit_breaker.go` | CircuitBreakerNameParams path param validation |
+| **Permissions** | `config/permissions.yaml` | circuit_breaker:view, circuit_breaker:manage |
 
-**Key Design:**
-- Redis-backed state for multi-instance coordination
-- Wraps existing HTTP clients in email/storage providers
-- State transitions: Closed → Open → HalfOpen → Closed
-- Metrics exposed via existing `/healthz` endpoint
+**Redis Key Structure:**
+- `cb:{name}:state` — JSON-encoded state + metrics, TTL 30s (refreshed on every read/write via Touch())
+- `cb:{name}:half_open` — Integer counter for concurrent half-open requests, TTL 30s (refreshed via IncrBy)
+
+**State Machine Transitions:**
+- **Closed → Open**: ConsecutiveFailures ≥ MaxFailures (default: 5)
+- **Open → HalfOpen**: Timeout elapsed since LastStateChangeAt (default: 30s) — checked lazily on next Execute()
+- **HalfOpen → Closed**: ConsecutiveSuccesses ≥ SuccessThreshold (default: 3)
+- **HalfOpen → Open**: Any failure while in half-open state
+- **Reset (admin)**: Force to Closed, clear all counters, emit state_changed event, audit log
 
 **Endpoints:**
-- `GET /api/v1/circuit-breakers` — List all circuit breaker states
-- `GET /api/v1/circuit-breakers/:name` — Get specific circuit breaker state
-- `POST /api/v1/circuit-breakers/:name/reset` — Reset circuit breaker (admin)
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| GET | `/api/v1/circuit-breakers` | circuit_breaker:view | List all circuit breakers |
+| GET | `/api/v1/circuit-breakers/:name` | circuit_breaker:view | Get breaker by name |
+| POST | `/api/v1/circuit-breakers/:name/reset` | circuit_breaker:manage | Reset breaker to Closed |
 
 **Permissions:**
 | Permission | Resource | Action | Description |
 |-----------|----------|--------|-------------|
-| `circuit_breaker:view` | circuit_breaker | view | View circuit breaker states |
-| `circuit_breaker:manage` | circuit_breaker | manage | Reset circuit breakers (admin) |
+| `circuit_breaker:view` | circuit_breaker | view | View circuit breaker states and metrics |
+| `circuit_breaker:manage` | circuit_breaker | manage | Reset circuit breakers and manage configuration |
+
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CIRCUIT_BREAKER_ENABLED` | true | Enable/disable circuit breakers |
+| `CIRCUIT_BREAKER_MAX_FAILURES` | 5 | Consecutive failures to open circuit |
+| `CIRCUIT_BREAKER_TIMEOUT` | 30s | Duration before Open→HalfOpen |
+| `CIRCUIT_BREAKER_HALF_OPEN_MAX` | 3 | Max concurrent requests in HalfOpen |
+| `CIRCUIT_BREAKER_SUCCESS_THRESHOLD` | 3 | Successes needed to close from HalfOpen |
+| `CIRCUIT_BREAKER_STATE_TTL_SEC` | 30 | Redis key TTL in seconds |
+| `CIRCUIT_BREAKER_NAMES` | sendgrid,ses,s3,webhook | Pre-registered breaker names (comma-separated) |
+| `CIRCUIT_BREAKER_HTTP_TIMEOUT` | 10s | Timeout for HTTP client wrapped by circuit breaker |
+| `CIRCUIT_BREAKER_DEFAULT_PAGE_SIZE` | 20 | Default pagination page size |
+| `CIRCUIT_BREAKER_MAX_PAGE_SIZE` | 100 | Maximum pagination page size |
+
+**Unit Tests:**
+| File | Tests | Description |
+|------|-------|-------------|
+| `internal/cache/cache_touch_test.go` | 6 tests | Touch() method on all cache drivers |
+| `pkg/errors/circuit_breaker_test.go` | 6 tests | ErrCircuitOpen sentinel, CircuitOpenError wrapping, errors.Is/As |
+| `internal/domain/circuit_breaker_test.go` | 6 tests | State type, Metrics, DTOs, event constants |
+| `internal/service/circuit_breaker_test.go` | 15 tests | State machine transitions: Closed↔Open↔HalfOpen, persistence, concurrency |
+| `internal/service/circuit_breaker_http_client_test.go` | 5 tests | RoundTripper: 5xx=failure, 4xx=success, CircuitOpen passthrough |
+| `internal/config/circuit_breaker_test.go` | 3 tests | Config parsing and defaults |
+
+**Startup Wiring (cmd/api/main.go):**
+```go
+circuitBreakerService := service.NewCircuitBreakerService(
+    cacheDriver, enforcer, server.AuditService(), cfg.CircuitBreaker, log,
+)
+server.SetCircuitBreakerService(circuitBreakerService)
+circuitBreakerService.SetEventBus(eventBus)
+```
+
+**Design Decisions:**
+- **No database table**: Circuit breaker state is Redis-backed, ephemeral — on restart, breakers default to Closed
+- **Fail-open on Redis errors**: If Redis is unavailable, circuits remain in their last in-memory state; requests are allowed through
+- **Lazy Open→HalfOpen transition**: Checked on next Execute() call, not via timer — no background goroutine needed
+- **Atomic half-open counter**: Separate `cb:{name}:half_open` key with IncrBy/DecrBy prevents race conditions across instances
+- **CircuitOpenError wraps ErrCircuitOpen**: `errors.Is(err, ErrCircuitOpen)` works because CircuitOpenError.Unwrap() returns ErrCircuitOpen
+- **RoundTripper pattern**: circuitBreakerRoundTripper implements http.RoundTripper (not http.Client.Do), allowing NewHTTPClient() to return *http.Client with wrapped Transport
+- **5xx = failure, 4xx = success**: Server errors (5xx) trip the circuit; client errors (4xx) do not
+- **handler-level permissions**: Enforced via RequirePermission middleware in RegisterRoutes; service does NOT hold enforcer
+- **EventBus subscription**: Uses SetEventBus() setter pattern (same as WebhookService/ActivityService)
+- **No shutdown needed**: CircuitBreakerService has no background goroutines — state persistence is request-driven
+- **persistAsync**: Fire-and-forget goroutine for Redis writes, avoids holding mutex during I/O
 
 ---
 
@@ -1337,7 +1396,8 @@ Based on `FEATURE_RECOMMENDATIONS_V2.md`, the following implementation order is 
 7. ~~**GDPR Data Export**~~ — ✅ COMPLETE — compliance requirement for EU users
 
 ### Sprint 4+ (As Needed)
-8. Circuit Breaker → OpenTelemetry → Enhanced Health → Inbound Webhooks → Scheduled Tasks → Bulk Operations → Soft Delete Recovery
+8. ~~**Circuit Breaker**~~ — ✅ COMPLETE — resilience for outbound HTTP calls
+9. OpenTelemetry → Enhanced Health → Inbound Webhooks → Scheduled Tasks → Bulk Operations → Soft Delete Recovery
 
 ---
 
@@ -1461,7 +1521,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | WebSocket Real-time | P3 | ✅ Complete | V1 |
 | Analytics Dashboard | P3 | ✅ Complete | V1 |
 
-### ✅ Implemented (V2 — 6 features complete)
+### ✅ Implemented (V2 — 7 features complete)
 
 | Feature | Priority | Status | Source |
 |---------|----------|--------|--------|
@@ -1472,12 +1532,12 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | Rate Limiting Tiers | P2-SaaS | ✅ Complete | V2 §2.2 |
 | API Versioning | P2-SaaS | ✅ Complete | V2 §2.3 |
 | GDPR Data Export | P2-SaaS | ✅ Complete | V2 §2.4 |
+| Circuit Breaker | P3-Production | ✅ Complete | V2 §3.1 |
 
-### ❌ Not Implemented (6 features — V2 remaining)
+### ❌ Not Implemented (5 features — V2 remaining)
 
 | Feature | Priority | Complexity | Est. Effort | Dependencies | Source |
 |---------|----------|------------|-------------|--------------|--------|
-| Circuit Breaker | P3-Production | Medium | 2d | HTTP clients | V2 §3.1 |
 | OpenTelemetry | P3-Production | Medium | 2-3d | Structured logging | V2 §3.2 |
 | Enhanced Health | P3-Production | Low | 0.5d | Health handler | V2 §3.3 |
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Webhook system + job queue | V2 §4.1 |
@@ -1496,7 +1556,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | Rate Limit Tiers | P2-SaaS | Low | 1-2d | High | Rate limiter + orgs | ✅ COMPLETE |
 | API Versioning | P2-SaaS | Low | 1d | Medium | Echo router groups | ✅ COMPLETE |
 | GDPR Data Export | P2-SaaS | Low | 1d | Medium | Export service + job queue | ✅ COMPLETE |
-| Circuit Breaker | P3-Production | Medium | 2d | Medium | HTTP clients | 🔧 Resilience |
+| Circuit Breaker | P3-Production | Medium | 2d | Medium | HTTP clients | ✅ COMPLETE |
 | OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | 🔧 Observability |
 | Enhanced Health | P3-Production | Low | 0.5d | Low | Health handler | 🔧 K8s-ready |
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Medium | Webhook system + job queue | 📡 Integration |
