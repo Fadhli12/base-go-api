@@ -96,19 +96,22 @@ As a developer, I need the circuit breaker to automatically wrap existing outbou
 - **FR-009**: The system MUST provide `GET /api/v1/circuit-breakers` endpoint to list all circuit breaker states (requires `circuit_breaker:view` permission)
 - **FR-010**: The system MUST provide `GET /api/v1/circuit-breakers/:name` endpoint to get a specific circuit breaker's state and metrics (requires `circuit_breaker:view` permission)
 - **FR-011**: The system MUST provide `POST /api/v1/circuit-breakers/:name/reset` endpoint to reset a circuit breaker to Closed state (requires `circuit_breaker:manage` permission)
-- **FR-012**: The circuit breaker MUST wrap all outbound HTTP client calls in the following services: SendGrid email provider, SES email provider, webhook worker delivery, and S3/MinIO storage operations
+- **FR-012**: The circuit breaker MUST integrate via a wrapped HTTP client pattern — `CircuitBreakerHTTPClient` decorates the existing SSRF-safe `http.Client` with circuit breaker logic. Services receive a pre-wrapped client per breaker name (e.g., "sendgrid", "ses", "s3", "webhook"); no call-site changes are needed in existing services beyond injecting the wrapped client
 - **FR-013**: The system MUST emit an EventBus event (`circuit_breaker.state_changed`) whenever a circuit breaker transitions state, including the breaker name, previous state, and new state
 - **FR-014**: The system MUST log audit events for manual circuit breaker resets, including who triggered the reset, which breaker, and the previous state
 - **FR-015**: Circuit breaker names MUST be pre-registered (e.g., "sendgrid", "ses", "s3", "webhook") and not dynamically created via API
 - **FR-016**: The circuit breaker MUST use the existing SSRF-safe HTTP client infrastructure for outbound calls
 - **FR-017**: The circuit breaker MUST track metrics: total failures, total successes, consecutive failures, consecutive successes, last failure time, last success time, last state change time
 - **FR-018**: Permission checks MUST be enforced at the handler level via middleware, NOT at the service level (no enforcer in service)
+- **FR-019**: The circuit breaker MUST return a typed sentinel error (`ErrCircuitOpen`) when a request is rejected in Open state, including the breaker name and current state as metadata. Callers can use `errors.Is(err, ErrCircuitOpen)` to distinguish circuit-open rejections from real service failures. This follows the project's established error pattern (e.g., `errors.ErrNotFound`).
+- **FR-020**: Circuit breaker state keys in Redis MUST use a short TTL (30 seconds by default, matching `CIRCUIT_BREAKER_TIMEOUT`) refreshed on every state read/write. This ensures stale state is never served for longer than the Open→HalfOpen timeout window, enabling natural cross-instance propagation without pub/sub complexity.
 
 ### Key Entities
 
 - **CircuitBreaker**: The core state machine managing closed/open/half-open transitions for a named external service. In-memory with Redis state persistence. Key attributes: name, state, failure/success counters, configuration thresholds, timestamps for state changes.
 - **CircuitBreakerMetrics**: Observability data for a circuit breaker: total failures, total successes, consecutive counts, last failure/success/state-change timestamps.
 - **CircuitBreakerConfig**: Configuration for circuit breaker behavior: MaxFailures, Timeout, HalfOpenMax, SuccessThreshold. Loaded from environment variables with sensible defaults.
+- **ErrCircuitOpen**: A sentinel error returned when a request is rejected because the circuit is in Open state. Includes breaker name and state metadata. Follows the project's `errors.NewAppError` pattern so callers can check `errors.Is(err, ErrCircuitOpen)`.
 
 ## Success Criteria *(mandatory)*
 
@@ -121,13 +124,21 @@ As a developer, I need the circuit breaker to automatically wrap existing outbou
 - **SC-005**: Circuit breakers across multiple API instances share state via Redis, so a circuit opened on instance A is visible on instance B within the Redis key TTL
 - **SC-006**: When Redis is unavailable, circuit breakers fail open and allow traffic through, logging a warning message
 
+## Clarifications
+
+### Session 2026-05-25
+
+- Q: How should the CircuitBreakerService integrate with existing outbound HTTP calls? → A: **Wrapped HTTP client** — Create a `CircuitBreakerHTTPClient` that decorates the existing SSRF-safe `http.Client` with circuit breaker logic. Services receive a pre-wrapped client; no call-site changes needed. Consistent with how the SSRF package wraps HTTP clients via custom Transport.
+- Q: What should happen when a request hits an Open circuit breaker? → A: **Typed error** — Define `ErrCircuitOpen` as a sentinel error with breaker name and state metadata. Callers can check `errors.Is(err, ErrCircuitOpen)` for specific handling. Consistent with project's `errors.ErrNotFound` pattern.
+- Q: What Redis key TTL strategy should circuit breaker state use? → A: **Short TTL with active refresh** — Redis keys have a 30-second TTL, refreshed on every state read/write. State changes propagate across instances within 30 seconds max. Matches the default Open→HalfOpen timeout.
+
 ## Assumptions
 
 - Circuit breaker names are pre-registered at startup (not dynamically created via API). The initial set of breakers wraps SendGrid, SES, S3/MinIO, and webhook delivery.
 - Redis is used for state coordination across instances, using the existing `cache.Driver` interface. In-memory fallback for single-instance or when Redis is unavailable.
 - No database table is needed — circuit breaker state is ephemeral and Redis-backed. Breakers reset to Closed on application restart.
 - The existing `cache.Driver` interface provides sufficient Redis operations (Get, Set, Delete) for state persistence. If additional Redis operations are needed (e.g., TTL management), they will be added to the interface.
-- Circuit breaker operates at the HTTP client level, wrapping individual outbound calls. It does NOT break at the handler/service level — only the actual HTTP call to the external service is protected.
+- Circuit breaker operates at the HTTP client level via a `CircuitBreakerHTTPClient` decorator that wraps the existing SSRF-safe `http.Client`. Each named breaker (sendgrid, ses, s3, webhook) provides its own wrapped client. Services receive the pre-wrapped client at construction — no call-site changes beyond dependency injection.
 - Permission enforcement follows the established pattern: handler-level `RequirePermission` middleware, service does NOT hold an enforcer reference.
-- The existing SSRF-safe HTTP client infrastructure is used for all outbound calls. The circuit breaker wraps these clients, not raw `http.Client`.
+- The existing SSRF-safe HTTP client infrastructure is used for all outbound calls. The `CircuitBreakerHTTPClient` decorates the SSRF-safe client, adding circuit breaker logic before the Transport layer. Each service (SendGrid, SES, S3, webhook worker) receives its own named wrapped client.
 - EventBus event `circuit_breaker.state_changed` follows the existing EventBus pattern (Go channels, `SetEventBus()` setter injection).
