@@ -58,6 +58,7 @@ type Server struct {
 	rateLimitPlanService  *service.RateLimitPlanService
 	planAwareRateLimiter  *middleware.PlanAwareRateLimiter
 	gdprDataExportService *service.GDPRDataExportService
+	circuitBreakerService *service.CircuitBreakerService
 	userService    *service.UserService
 	invoiceService *invoice.Service
 	newsService    *service.NewsService
@@ -463,6 +464,16 @@ func (s *Server) SetGDPRDataExportService(svc *service.GDPRDataExportService) {
 // GDPRDataExportService returns the GDPR data export service
 func (s *Server) GDPRDataExportService() *service.GDPRDataExportService {
 	return s.gdprDataExportService
+}
+
+// SetCircuitBreakerService sets the circuit breaker service
+func (s *Server) SetCircuitBreakerService(svc *service.CircuitBreakerService) {
+	s.circuitBreakerService = svc
+}
+
+// CircuitBreakerService returns the circuit breaker service
+func (s *Server) CircuitBreakerService() *service.CircuitBreakerService {
+	return s.circuitBreakerService
 }
 
 // EventBus returns the event bus
@@ -971,6 +982,12 @@ func (s *Server) RegisterRoutes() {
 	if s.gdprDataExportService != nil {
 		gdprHandler := handler.NewGDPRDataExportHandler(s.gdprDataExportService, s.AuditService(), s.enforcer)
 		gdprHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
+
+	// Circuit breaker routes
+	if s.circuitBreakerService != nil {
+		circuitBreakerHandler := handler.NewCircuitBreakerHandler(s.circuitBreakerService, s.AuditService(), s.enforcer)
+		circuitBreakerHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}
 
 	// OAuth provider and login routes
