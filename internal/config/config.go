@@ -122,6 +122,7 @@ type Config struct {
 	Versioning       VersioningConfig       `mapstructure:"versioning"`
 	RateLimitPlan      RateLimitPlanConfig      `mapstructure:"rate_limit_plan"`
 	GDPRDataExport     GDPRDataExportConfig     `mapstructure:"gdpr_data_export"`
+	CircuitBreaker    CircuitBreakerConfig     `mapstructure:"circuit_breaker"`
 }
 
 var (
@@ -252,6 +253,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseGDPRDataExportConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse gdpr data export config: %w", err)
+	}
+
+	if err := parseCircuitBreakerConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse circuit breaker config: %w", err)
 	}
 
 	// Validate required fields
@@ -1109,6 +1114,49 @@ func parseGDPRDataExportConfig(v *viper.Viper, cfg *Config) error {
 		return fmt.Errorf("invalid GDPR_DATA_EXPORT_REAPER_INTERVAL: %w", err)
 	}
 	cfg.GDPRDataExport.ReaperInterval = reaperDuration
+
+	return nil
+}
+
+// parseCircuitBreakerConfig parses circuit breaker configuration from environment.
+func parseCircuitBreakerConfig(v *viper.Viper, cfg *Config) error {
+	cfg.CircuitBreaker = DefaultCircuitBreakerConfig()
+
+	cfg.CircuitBreaker.Enabled = getEnvBoolOrDefault("CIRCUIT_BREAKER_ENABLED", v.GetBool("circuit_breaker.enabled"))
+	cfg.CircuitBreaker.MaxFailures = int64(getEnvIntOrDefault("CIRCUIT_BREAKER_MAX_FAILURES", v.GetInt("circuit_breaker.max_failures")))
+	cfg.CircuitBreaker.HalfOpenMax = int64(getEnvIntOrDefault("CIRCUIT_BREAKER_HALF_OPEN_MAX", v.GetInt("circuit_breaker.half_open_max")))
+	cfg.CircuitBreaker.SuccessThreshold = int64(getEnvIntOrDefault("CIRCUIT_BREAKER_SUCCESS_THRESHOLD", v.GetInt("circuit_breaker.success_threshold")))
+	cfg.CircuitBreaker.StateTTLSec = getEnvIntOrDefault("CIRCUIT_BREAKER_STATE_TTL_SEC", v.GetInt("circuit_breaker.state_ttl_sec"))
+	cfg.CircuitBreaker.DefaultPageSize = getEnvIntOrDefault("CIRCUIT_BREAKER_DEFAULT_PAGE_SIZE", v.GetInt("circuit_breaker.default_page_size"))
+	cfg.CircuitBreaker.MaxPageSize = getEnvIntOrDefault("CIRCUIT_BREAKER_MAX_PAGE_SIZE", v.GetInt("circuit_breaker.max_page_size"))
+
+	// Parse duration configs
+	timeoutStr := getEnvOrDefault("CIRCUIT_BREAKER_TIMEOUT", v.GetString("circuit_breaker.timeout"))
+	if timeoutStr != "" {
+		timeout, err := time.ParseDuration(timeoutStr)
+		if err != nil {
+			return fmt.Errorf("invalid CIRCUIT_BREAKER_TIMEOUT: %w", err)
+		}
+		cfg.CircuitBreaker.Timeout = timeout
+	}
+
+	httpTimeoutStr := getEnvOrDefault("CIRCUIT_BREAKER_HTTP_TIMEOUT", v.GetString("circuit_breaker.http_timeout"))
+	if httpTimeoutStr != "" {
+		httpTimeout, err := time.ParseDuration(httpTimeoutStr)
+		if err != nil {
+			return fmt.Errorf("invalid CIRCUIT_BREAKER_HTTP_TIMEOUT: %w", err)
+		}
+		cfg.CircuitBreaker.HTTPTimeout = httpTimeout
+	}
+
+	// Parse names (comma-separated list)
+	namesStr := getEnvOrDefault("CIRCUIT_BREAKER_NAMES", v.GetString("circuit_breaker.names"))
+	if namesStr != "" {
+		cfg.CircuitBreaker.Names = strings.Split(namesStr, ",")
+		for i, name := range cfg.CircuitBreaker.Names {
+			cfg.CircuitBreaker.Names[i] = strings.TrimSpace(name)
+		}
+	}
 
 	return nil
 }

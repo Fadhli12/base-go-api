@@ -29,6 +29,11 @@ func (c *noopCache) SetNX(ctx context.Context, key string, value []byte, ttlSeco
 	return false, nil // no-op: always return false (not acquired), no error
 }
 
+// Touch is a no-op and always succeeds (fail-open).
+func (c *noopCache) Touch(ctx context.Context, key string, ttlSeconds int) error {
+	return nil // no-op: silently succeed
+}
+
 // Delete is a no-op and always succeeds
 func (c *noopCache) Delete(ctx context.Context, key string) error {
 	return nil // no-op: silently succeed

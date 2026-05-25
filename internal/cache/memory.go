@@ -76,6 +76,21 @@ func (c *memoryCache) SetNX(ctx context.Context, key string, value []byte, ttlSe
 	return true, nil
 }
 
+// Touch extends the TTL of an existing key in memory.
+// Silently succeeds if the key does not exist (fail-open).
+func (c *memoryCache) Touch(ctx context.Context, key string, ttlSeconds int) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, found := c.data[key]
+	if !found {
+		return nil // fail-open: key doesn't exist, silently succeed
+	}
+
+	entry.expiresAt = time.Now().Add(time.Duration(ttlSeconds) * time.Second)
+	return nil
+}
+
 // Delete removes a key from the in-memory cache
 func (c *memoryCache) Delete(ctx context.Context, key string) error {
 	c.mu.Lock()

@@ -487,6 +487,18 @@ func runServer() error {
 	gdprDataExportService.SetEventBus(eventBus)
 	slog.Info("GDPR data export service initialized")
 
+	// Initialize circuit breaker service
+	circuitBreakerService := service.NewCircuitBreakerService(
+		cacheDriver,
+		enforcer,
+		server.AuditService(),
+		cfg.CircuitBreaker,
+		log,
+	)
+	server.SetCircuitBreakerService(circuitBreakerService)
+	circuitBreakerService.SetEventBus(eventBus)
+	slog.Info("Circuit breaker service initialized")
+
 	// Initialize activity reaper for 90-day archival
 	activityRepo := repository.NewActivityRepository(db)
 	activityReaper := service.NewActivityReaper(activityRepo, cfg.Activity, slog.Default())

@@ -19,6 +19,9 @@ type Driver interface {
 	// For Memory: uses sync.Mutex + map with TTL tracking.
 	// For Noop: returns 1 (allow request, fail-open).
 	IncrBy(ctx context.Context, key string, value int64, ttlSeconds int) (int64, error)
+	// Touch extends the TTL of an existing key. Returns nil if the key exists and TTL was updated.
+	// Returns nil (silently succeeds) if the key does not exist (fail-open behavior for circuit breakers).
+	Touch(ctx context.Context, key string, ttlSeconds int) error
 	Delete(ctx context.Context, key string) error
 	Exists(ctx context.Context, key string) (bool, error)
 	Clear(ctx context.Context, pattern string) error // Clear all keys matching pattern

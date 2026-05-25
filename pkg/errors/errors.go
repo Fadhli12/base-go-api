@@ -96,6 +96,22 @@ var (
 	ErrTooManyRequests = NewAppError("RATE_LIMIT_EXCEEDED", "Too many requests", http.StatusTooManyRequests)
 )
 
+// ErrCircuitOpen is returned when a circuit breaker is in the Open state
+// and rejects a request. Use errors.Is(err, ErrCircuitOpen) to check.
+var ErrCircuitOpen = NewAppError("CIRCUIT_OPEN", "Circuit breaker is open", http.StatusServiceUnavailable)
+
+// CircuitOpenError wraps ErrCircuitOpen with breaker metadata.
+// errors.Is(err, ErrCircuitOpen) returns true for this error type.
+// errors.As(err, &cerr) extracts BreakerName and State.
+type CircuitOpenError struct {
+	Err         error // Always set to ErrCircuitOpen — enables errors.Is()
+	BreakerName string
+	State       string // "closed", "open", or "half_open"
+}
+
+func (e *CircuitOpenError) Error() string { return e.Err.Error() }
+func (e *CircuitOpenError) Unwrap() error { return e.Err }
+
 // WrapNotFound wraps an error as a not found error
 func WrapNotFound(err error, resource string) *AppError {
 	return NewAppErrorWithCause("NOT_FOUND", resource+" not found", http.StatusNotFound, err)

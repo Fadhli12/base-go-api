@@ -1,13 +1,13 @@
 # Go API Base - Agent Instructions
 
-**Generated:** 2026-05-19 | **Commit:** HEAD | **Branch:** 024-api-versioning
+**Generated:** 2026-05-25 | **Commit:** HEAD | **Branch:** 026-circuit-breaker
 
 ---
 
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/024-api-versioning/plan.md
+at specs/026-circuit-breaker/plan.md
 <!-- SPECKIT END -->
 
 ---
@@ -77,6 +77,15 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | **GDPR JSON encoder** | **`internal/service/format_gdpr_json.go`** | **GDPRJSONEncoder, LimitWriter (100MB)** |
 | **GDPR data export migrations** | **`migrations/000031_gdpr_data_export*.sql`** | **processing_started_at column + 4 indexes (partial unique, processing, expired, created_by_status)** |
 | **Cache IncrBy extension** | **`internal/cache/cache.go`, `redis.go`, `memory.go`, `noop.go`** | **IncrBy method on Driver interface** |
+| **Cache Touch extension** | **`internal/cache/cache.go`, `redis.go`, `memory.go`, `noop.go`** | **Touch method on Driver interface (TTL refresh)** |
+| **Circuit breaker config** | **`internal/config/circuit_breaker.go`** | **CircuitBreakerConfig: MaxFailures, Timeout, HalfOpenMax, StateTTLSec, Names** |
+| **Circuit breaker domain** | **`internal/domain/circuit_breaker.go`** | **State type, CircuitBreakerMetrics, CircuitBreakerStateChangedPayload, response DTOs** |
+| **Circuit breaker service** | **`internal/service/circuit_breaker.go`** | **State machine (Closed/Open/HalfOpen), Execute(), GetBreaker, ListBreakers, ResetBreaker, Redis persistence** |
+| **Circuit breaker HTTP client** | **`internal/service/circuit_breaker_http_client.go`** | **circuitBreakerRoundTripper: wraps SSRF-safe *http.Client with circuit breaker logic** |
+| **Circuit breaker handler** | **`internal/http/handler/circuit_breaker.go`** | **3 endpoints: List, GetByID, Reset + RequirePermission middleware** |
+| **Circuit breaker request** | **`internal/http/request/circuit_breaker.go`** | **CircuitBreakerNameParams path param validation** |
+| **ErrCircuitOpen** | **`pkg/errors/errors.go`** | **Sentinel error (CIRCUIT_OPEN, 503) + CircuitOpenError wrapper with Unwrap()** |
+| **Circuit breaker permissions** | **`config/permissions.yaml`** | **circuit_breaker:view, circuit_breaker:manage** |
 | **Mandatory skills** | **AGENTS.md § MANDATORY SKILLS** | **graphify, code-review-graph, mempalace — session startup required** |
 
 ## CODE MAP
@@ -109,6 +118,10 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | `RateLimitPlanHandler` | struct | `internal/http/handler/rate_limit_plan.go` | 6 HTTP endpoints + audit logging |
 | `GDPRDataExportService` | struct | `internal/service/gdpr_data_export.go` | RequestExport, GetExport, ListExports, DownloadExport, CancelExport, ListAllExports, TriggerCleanup, StartReaper |
 | `GDPRDataExportHandler` | struct | `internal/http/handler/gdpr_data_export.go` | 7 HTTP endpoints + permission-based route groups |
+| `CircuitBreakerService` | struct | `internal/service/circuit_breaker.go` | State machine (Closed/Open/HalfOpen), Execute(), NewHTTPClient(), GetBreaker, ListBreakers, ResetBreaker, Redis persistence + EventBus |
+| `circuitBreakerRoundTripper` | struct | `internal/service/circuit_breaker_http_client.go` | HTTP RoundTripper wrapping SSRF-safe client with circuit breaker logic |
+| `CircuitBreakerHandler` | struct | `internal/http/handler/circuit_breaker.go` | 3 HTTP endpoints: List, GetByID, Reset |
+| `CircuitBreakerConfig` | struct | `internal/config/circuit_breaker.go` | CircuitBreakerConfig with env var defaults |
 | `PlanAwareRateLimiter` | struct | `internal/http/middleware/plan_aware_rate_limit.go` | Per-org rate limiting middleware |
 
 ## COMMANDS
@@ -1193,6 +1206,107 @@ gdprDataExportService.StartReaper(ctx)
 - **Handler-level permissions**: Route groups use RequirePermission middleware; service does NOT hold enforcer
 - **EventBus subscription**: Uses SetEventBus() setter pattern (same as WebhookService/ActivityService)
 - **Reaper goroutine**: Runs stuck recovery + expired cleanup on separate tickers
+
+---
+
+## CIRCUIT BREAKER FEATURE
+
+### 026-circuit-breaker: Circuit Breaker for Outbound HTTP Calls
+
+The circuit breaker system protects outbound HTTP calls (SendGrid, webhooks, SES, S3) by wrapping them in a state machine that automatically opens (stops requests) when failures exceed a threshold, and transitions to half-open (limited probes) after a timeout.
+
+**Architecture:**
+```
+Service calls → CircuitBreakerService.Execute(name, fn) → fn() (success/failure)
+                     │                                       │
+                     ├─ Closed: Allow all requests            ├─ Success: Reset consecutive failures
+                     │  Track consecutive failures            │  HalfOpen → track consecutive successes
+                     │  ≥ MaxFailures → Open                  │  ≥ SuccessThreshold → Closed
+                     │                                       │
+                     ├─ Open: Reject with CircuitOpenError    └─ Failure: Increment consecutive failures
+                     │  Check timeout elapsed → HalfOpen         Closed → Open (≥ MaxFailures)
+                     │                                           HalfOpen → Open (any failure)
+                     │
+                     └─ HalfOpen: Allow up to HalfOpenMax concurrent requests
+                        Atomic counter via Redis IncrBy/DecrBy on cb:{name}:half_open
+
+HTTP Client → CircuitBreakerService.NewHTTPClient(name, ssrfCfg) → SSRF-safe *http.Client
+                     │                                       │
+                     └─ circuitBreakerRoundTripper wraps inner transport
+                        Do() → CircuitBreakerService.Execute(name, fn)
+                        fn() = inner.RoundTrip(req)
+                        5xx = failure, 4xx and below = success
+```
+
+**Key Components:**
+| Component | File | Purpose |
+|-----------|------|---------|
+| **CircuitBreakerConfig** | `internal/config/circuit_breaker.go` | Env var config: MaxFailures=5, Timeout=30s, HalfOpenMax=3, SuccessThreshold=3, StateTTLSec=30, Names=[sendgrid,ses,s3,webhook] |
+| **State + DTOs** | `internal/domain/circuit_breaker.go` | State type (closed/open/half_open), CircuitBreakerMetrics, CircuitBreakerStateChangedPayload, CircuitBreakerResponse/ListResponse/ResetResponse |
+| **ErrCircuitOpen** | `pkg/errors/errors.go` | Sentinel error (CIRCUIT_OPEN, 503) + CircuitOpenError wrapper with BreakerName, State, Unwrap() |
+| **CircuitBreakerService** | `internal/service/circuit_breaker.go` | State machine with Redis persistence, Execute(), GetBreaker(), ListBreakers(), ResetBreaker(), SetEventBus() |
+| **circuitBreakerRoundTripper** | `internal/service/circuit_breaker_http_client.go` | http.RoundTripper wrapping SSRF-safe client with circuit breaker logic |
+| **CircuitBreakerHandler** | `internal/http/handler/circuit_breaker.go` | 3 endpoints: List, GetByID, Reset + RequirePermission middleware |
+| **Cache Touch()** | `internal/cache/cache.go`, `redis.go`, `memory.go`, `noop.go` | Touch() method for TTL refresh on state keys |
+
+**Redis Key Structure:**
+- `cb:{name}:state` — JSON-encoded state + metrics, TTL 30s (refreshed on every read/write via Touch())
+- `cb:{name}:half_open` — Integer counter for concurrent half-open requests, TTL 30s (refreshed via IncrBy)
+
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| GET | `/api/v1/circuit-breakers` | circuit_breaker:view | List all circuit breakers |
+| GET | `/api/v1/circuit-breakers/:name` | circuit_breaker:view | Get breaker by name |
+| POST | `/api/v1/circuit-breakers/:name/reset` | circuit_breaker:manage | Reset breaker to Closed |
+
+**State Machine Transitions:**
+- **Closed → Open**: ConsecutiveFailures ≥ MaxFailures (default: 5)
+- **Open → HalfOpen**: Timeout elapsed since LastStateChangeAt (default: 30s) — checked lazily on next Execute()
+- **HalfOpen → Closed**: ConsecutiveSuccesses ≥ SuccessThreshold (default: 3)
+- **HalfOpen → Open**: Any failure while in half-open state
+- **Reset (admin)**: Force to Closed, clear all counters, emit state_changed event, audit log
+
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CIRCUIT_BREAKER_ENABLED` | true | Enable/disable circuit breakers |
+| `CIRCUIT_BREAKER_MAX_FAILURES` | 5 | Consecutive failures to open circuit |
+| `CIRCUIT_BREAKER_TIMEOUT` | 30s | Duration before Open→HalfOpen |
+| `CIRCUIT_BREAKER_HALF_OPEN_MAX` | 3 | Max concurrent requests in HalfOpen |
+| `CIRCUIT_BREAKER_SUCCESS_THRESHOLD` | 3 | Successes needed to close from HalfOpen |
+| `CIRCUIT_BREAKER_STATE_TTL_SEC` | 30 | Redis key TTL in seconds |
+| `CIRCUIT_BREAKER_NAMES` | sendgrid,ses,s3,webhook | Pre-registered breaker names (comma-separated) |
+| `CIRCUIT_BREAKER_HTTP_TIMEOUT` | 10s | Timeout for HTTP client wrapped by circuit breaker |
+| `CIRCUIT_BREAKER_DEFAULT_PAGE_SIZE` | 20 | Default pagination page size |
+| `CIRCUIT_BREAKER_MAX_PAGE_SIZE` | 100 | Maximum pagination page size |
+
+**Permissions:**
+| Permission | Resource | Action | Description |
+|-----------|----------|--------|-------------|
+| `circuit_breaker:view` | circuit_breaker | view | View circuit breaker states and metrics |
+| `circuit_breaker:manage` | circuit_breaker | manage | Reset circuit breakers and manage configuration |
+
+**Startup Wiring (cmd/api/main.go):**
+```go
+circuitBreakerService := service.NewCircuitBreakerService(
+    cacheDriver, enforcer, server.AuditService(), cfg.CircuitBreaker, log,
+)
+server.SetCircuitBreakerService(circuitBreakerService)
+circuitBreakerService.SetEventBus(eventBus)
+```
+
+**Design Decisions:**
+- **No database table**: Circuit breaker state is Redis-backed, ephemeral — on restart, breakers default to Closed
+- **Fail-open on Redis errors**: If Redis is unavailable, circuits remain in their last in-memory state; requests are allowed through
+- **Lazy Open→HalfOpen transition**: Checked on next Execute() call, not via timer — no background goroutine needed
+- **Atomic half-open counter**: Separate `cb:{name}:half_open` key with IncrBy/DecrBy prevents race conditions across instances
+- **CircuitOpenError wraps ErrCircuitOpen**: `errors.Is(err, ErrCircuitOpen)` works because CircuitOpenError.Unwrap() returns ErrCircuitOpen
+- **RoundTripper pattern**: circuitBreakerRoundTripper implements http.RoundTripper (not http.Client.Do), allowing NewHTTPClient() to return *http.Client with wrapped Transport
+- **5xx = failure, 4xx = success**: Server errors (5xx) trip the circuit; client errors (4xx) do not
+- **handler-level permissions**: Enforced via RequirePermission middleware in RegisterRoutes; service does NOT hold enforcer
+- **EventBus subscription**: Uses SetEventBus() setter pattern (same as WebhookService/ActivityService)
+- **No shutdown needed**: CircuitBreakerService has no background goroutines — state persistence is request-driven
 
 ---
 
