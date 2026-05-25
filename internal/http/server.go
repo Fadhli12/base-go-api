@@ -57,6 +57,7 @@ type Server struct {
 	sessionReaper         *service.SessionReaper
 	rateLimitPlanService  *service.RateLimitPlanService
 	planAwareRateLimiter  *middleware.PlanAwareRateLimiter
+	gdprDataExportService *service.GDPRDataExportService
 	userService    *service.UserService
 	invoiceService *invoice.Service
 	newsService    *service.NewsService
@@ -452,6 +453,16 @@ func (s *Server) SetPlanAwareRateLimiter(limiter *middleware.PlanAwareRateLimite
 // PlanAwareRateLimiter returns the plan-aware rate limiter
 func (s *Server) PlanAwareRateLimiter() *middleware.PlanAwareRateLimiter {
 	return s.planAwareRateLimiter
+}
+
+// SetGDPRDataExportService sets the GDPR data export service
+func (s *Server) SetGDPRDataExportService(svc *service.GDPRDataExportService) {
+	s.gdprDataExportService = svc
+}
+
+// GDPRDataExportService returns the GDPR data export service
+func (s *Server) GDPRDataExportService() *service.GDPRDataExportService {
+	return s.gdprDataExportService
 }
 
 // EventBus returns the event bus
@@ -954,6 +965,12 @@ func (s *Server) RegisterRoutes() {
 	if s.rateLimitPlanService != nil {
 		rateLimitPlanHandler := handler.NewRateLimitPlanHandler(s.rateLimitPlanService, s.AuditService(), s.enforcer)
 		rateLimitPlanHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
+
+	// GDPR data export routes
+	if s.gdprDataExportService != nil {
+		gdprHandler := handler.NewGDPRDataExportHandler(s.gdprDataExportService, s.AuditService(), s.enforcer)
+		gdprHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}
 
 	// OAuth provider and login routes

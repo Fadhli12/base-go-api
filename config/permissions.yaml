@@ -26,3 +26,34 @@ permissions:
     description: "Create, update, delete rate limit plans"
     resource: "rate_limit_plan"
     action: "manage"
+
+  - name: "session:view"
+    description: "View active sessions and session count"
+    resource: "session"
+    action: "view"
+
+  - name: "session:manage"
+    description: "Revoke sessions and manage session settings"
+    resource: "session"
+    action: "manage"
+
+  - name: "session:revoke_all"
+    description: "Revoke all sessions for any user (admin)"
+    resource: "session"
+    action: "revoke_all"
+
+  # GDPR Data Export permissions
+  - name: "data_export:request"
+    description: "Request own data export"
+    resource: "data_export"
+    action: "request"
+
+  - name: "data_export:download"
+    description: "Download own data export"
+    resource: "data_export"
+    action: "download"
+
+  - name: "data_export:manage"
+    description: "Manage all data exports (admin)"
+    resource: "data_export"
+    action: "manage"

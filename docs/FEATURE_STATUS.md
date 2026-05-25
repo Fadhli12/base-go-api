@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-19 — V2: API versioning complete; Rate Limiting Tiers (023) implemented
+**Last Updated:** 2026-05-25 — GDPR Data Export (025) implemented
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -844,43 +844,40 @@ Webhook worker makes outbound HTTP requests. Without URL validation, attackers c
 
 ### 5.1 Session Management
 
-**Status:** 🔄 WIP (branch `022-session-management` — handler + migration exist on master, service layer pending)
+**Status:** ✅ Complete
 
 **Complexity:** Low-Medium | **Effort:** 2 days | **Dependencies:** Existing refresh token system
 
 **Description:**
-Users need "log out of all devices," view active sessions, and revoke compromised tokens. Security best practice that complements existing JWT auth.
+Users can "log out of all devices," view active sessions, and revoke compromised tokens. Security best practice that complements existing JWT auth.
 
-**What Exists (partial, on master):**
+**Implementation (complete, on master):**
 | Component | Location | Status |
 |-----------|----------|--------|
-| Handler | `internal/http/handler/session.go` | ✅ ListSessions, RevokeSession, RevokeAllOtherSessions on AuthHandler |
-| Migration | `migrations/000011_session_metadata.up.sql` + `.down.sql` | ✅ Adds user_agent, ip_address, device_name to refresh_tokens |
-| Integration test | `tests/integration/session_handler_test.go` | ✅ Basic endpoint tests |
-| Handler DTOs | `internal/http/handler/session.go` (SessionResponse struct) | ✅ Inline response struct |
+| Handler | `internal/http/handler/session.go` | ✅ SessionHandler with ListSessions, CountSessions, RevokeSession, RevokeAllOtherSessions |
+| Service | `internal/service/session.go` | ✅ SessionService with all methods + EventBus emission + audit logging |
+| Session reaper | `internal/service/session_reaper.go` | ✅ Background goroutine, soft-delete + hard-delete phases |
+| Domain | `internal/domain/session_events.go` | ✅ EventSessionCreated, EventSessionRevoked constants + SessionEvent struct |
+| Domain (RefreshToken) | `internal/domain/refresh_token.go` | ✅ IsSessionActive(), ToSessionResponse(), SessionResponse DTO |
+| Repository | `internal/repository/refresh_token.go` | ✅ RefreshTokenRepository with all session methods (FindActiveByUserID, FindActiveByUserIDPaginated, CountActiveByUserID, MarkRevoked, RevokeOldestByUser, UpdateLastActive, CleanupExpired, DeleteExpired) |
+| Config | `internal/config/session.go` | ✅ SessionConfig with defaults |
+| Migration | `migrations/000011_session_metadata.up.sql` | ✅ Adds user_agent, ip_address, device_name to refresh_tokens |
+| Migration | `migrations/000028_session_management.up.sql` | ✅ Adds access_token_jti, last_active_at, browser, os, deleted_at + indexes |
+| Route registration | `internal/http/server.go` | ✅ SessionHandler.RegisterRoutes (conditional on sessionService != nil) |
+| Service wiring | `cmd/api/main.go` | ✅ SessionService + SessionReaper + EventBus created and started |
+| Permissions seed | `cmd/api/main.go` | ✅ session:view, session:manage, session:revoke_all in admin role |
+| Permissions YAML | `config/permissions.yaml` | ✅ session:view, session:manage, session:revoke_all |
+| Unit tests | `tests/unit/session_service_test.go` | ✅ 38 test functions |
+| Unit tests | `tests/unit/session_reaper_test.go` | ✅ 9 test functions |
+| Integration tests | `tests/integration/session_handler_test.go` | ✅ 4 endpoint tests |
 
-**What's Missing:**
-| Component | Location | Status |
-|-----------|----------|--------|
-| Domain entity | `internal/domain/session.go` | ❌ Not created |
-| Repository | `internal/repository/session.go` | ❌ Not created (extend existing RefreshToken repo?) |
-| Service | `internal/service/session.go` | ❌ Referenced methods don't exist: GetActiveSessions, RevokeSession, RevokeAllOtherSessions |
-| Session reaper | `internal/service/session_reaper.go` | ❌ Not created |
-| Request DTOs | `internal/http/request/session.go` | ❌ Not created |
-| Config | `internal/config/session.go` | ❌ Not created |
-| Middleware | `internal/http/middleware/session.go` | ❌ Not created |
-| Route registration | `internal/http/server.go` | ❌ Session routes not registered |
-| Permissions seed | `cmd/api/main.go` | ❌ Session permissions not seeded |
-| EventBus events | `internal/domain/session_events.go` | ❌ Not created |
-
-**Note:** The existing handler is attached to `AuthHandler` and calls `authService` methods that haven't been implemented yet. A complete implementation may either:
-1. Add session methods to `AuthService` (simpler, fewer files)
-2. Create a standalone `SessionService` + `SessionHandler` (follows established pattern)
-
-**Planned Endpoints:**
-- `GET /api/v1/sessions` — List current user's sessions
-- `DELETE /api/v1/sessions/:id` — Revoke specific session
-- `DELETE /api/v1/sessions` — Revoke all sessions ("log out everywhere")
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| GET | `/api/v1/sessions` | session:view | List current user's sessions (paginated) |
+| GET | `/api/v1/sessions/count-unread` | session:view | Count active sessions |
+| DELETE | `/api/v1/sessions/:id` | session:view | Revoke specific session |
+| DELETE | `/api/v1/sessions` | session:view | Revoke all other sessions (self) or all sessions (admin with ?user_id=) |
 
 **Permissions:**
 | Permission | Resource | Action | Description |
@@ -892,6 +889,15 @@ Users need "log out of all devices," view active sessions, and revoke compromise
 **EventBus Events:**
 - `auth.session.created` — new session created
 - `auth.session.revoked` — session revoked
+
+**Configuration:**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SESSION_MAX_SESSIONS` | 10 | Max concurrent sessions per user |
+| `SESSION_REAPER_INTERVAL` | 60m | Interval for reaper goroutine |
+| `SESSION_RETENTION_DAYS` | 90 | Days to retain expired sessions |
+| `SESSION_DEFAULT_PAGE_SIZE` | 20 | Default pagination page size |
+| `SESSION_MAX_PAGE_SIZE` | 100 | Max pagination page size |
 
 ---
 
@@ -1016,28 +1022,37 @@ Request → Recover → RequestID → CORS → RateLimit → JWT → APIVersion(
 
 ### 5.4 GDPR Data Export (Right of Portability)
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
 **Complexity:** Low | **Effort:** 1 day | **Dependencies:** Existing background job queue + export service
 
 **Description:**
-GDPR Article 20 requires users to request "all my data." Different from the admin-facing Data Import/Export — this is a user-facing self-service export.
+GDPR Article 20 Right of Portability — user-facing self-service export with one-active-per-user constraint, 7-day TTL, 100MB limit, and admin oversight.
 
-**Planned Components:**
+**Implemented Components:**
 | Component | Location |
 |-----------|----------|
-| Domain entity | `internal/domain/data_export_request.go` |
-| Repository | `internal/repository/data_export_request.go` |
-| Service | `internal/service/data_export_user.go` |
-| Handler | `internal/http/handler/data_export_user.go` |
-| Request DTOs | `internal/http/request/data_export_user.go` |
-| Config | `internal/config/data_export.go` (extend existing) |
-| Migration | `migrations/000029_data_export_requests.up.sql` |
+| Domain DTOs & events | `internal/domain/data_export_request.go` |
+| Domain entity (ProcessingStartedAt) | `internal/domain/export_job.go` |
+| Repository | `internal/repository/data_export_request.go` (GDPRDataExportRepository interface + GORM impl) |
+| Service | `internal/service/gdpr_data_export.go` (RequestExport, GetExport, ListExports, DownloadExport, CancelExport, ListAllExports, TriggerCleanup, StartReaper) |
+| GDPR JSON encoder | `internal/service/format_gdpr_json.go` (GDPRJSONEncoder, LimitWriter) |
+| Handler | `internal/http/handler/gdpr_data_export.go` (7 HTTP endpoints) |
+| Request DTOs | `internal/http/request/gdpr_data_export.go` |
+| Config | `internal/config/gdpr_data_export.go` |
+| Migration | `migrations/000031_gdpr_data_export.up.sql`, `.down.sql` |
+| Permissions | `config/permissions.yaml` (data_export:request, download, manage) |
 
 **Endpoints:**
-- `POST /api/v1/me/data-export` — Request data export (authenticated user)
-- `GET /api/v1/me/data-export` — Get export status
-- `GET /api/v1/me/data-export/:id/download` — Download export file
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| POST | `/api/v1/me/data-export` | data_export:request | Request GDPR export (202 Accepted) |
+| GET | `/api/v1/me/data-export` | data_export:download | List own exports |
+| GET | `/api/v1/me/data-export/:id` | data_export:download | Get export status |
+| GET | `/api/v1/me/data-export/:id/download` | data_export:download | Download completed export |
+| DELETE | `/api/v1/me/data-export/:id` | data_export:request | Cancel queued/processing export |
+| GET | `/api/v1/data-export/admin/requests` | data_export:manage | List all exports (admin) |
+| POST | `/api/v1/data-export/admin/cleanup` | data_export:manage | Trigger cleanup (202 Accepted) |
 
 **Permissions:**
 | Permission | Resource | Action | Description |
@@ -1045,6 +1060,17 @@ GDPR Article 20 requires users to request "all my data." Different from the admi
 | `data_export:request` | data_export | request | Request own data export |
 | `data_export:download` | data_export | download | Download own export file |
 | `data_export:manage` | data_export | manage | Manage all exports (admin) |
+
+**Key Design Decisions:**
+- One-active-per-user constraint via partial unique index
+- 7-day TTL for GDPR exports (vs 24h for data portability)
+- 100MB file size limit with LimitWriter
+- User-scoped access (ownership check in service)
+- No admin download access (GDPR privacy)
+- ProcessingStartedAt field for stuck export recovery
+- Handler-level permission enforcement (service does NOT hold enforcer)
+- EventBus subscription via SetEventBus() setter pattern
+- Background reaper for stuck recovery + expired cleanup
 
 ---
 
@@ -1303,12 +1329,12 @@ Based on `FEATURE_RECOMMENDATIONS_V2.md`, the following implementation order is 
 
 ### Sprint 2 (Week 2): Auth Completion
 3. ~~**OAuth Social Login**~~ — ✅ COMPLETE — expected by every modern SaaS user
-4. **Session Management** — 🔄 WIP (branch `022-session-management`) — "log out everywhere" security feature
+4. **Session Management** — ✅ COMPLETE — "log out everywhere" security feature
 
 ### Sprint 3 (Week 3): SaaS Readiness
-5. **Rate Limiting Tiers** — enables pricing differentiation
-6. **API Versioning** — future-proofs all 17+ endpoints
-7. **GDPR Data Export** — compliance requirement for EU users
+5. ~~**Rate Limiting Tiers**~~ — ✅ COMPLETE — enables pricing differentiation
+6. ~~**API Versioning**~~ — ✅ COMPLETE — future-proofs all 17+ endpoints
+7. ~~**GDPR Data Export**~~ — ✅ COMPLETE — compliance requirement for EU users
 
 ### Sprint 4+ (As Needed)
 8. Circuit Breaker → OpenTelemetry → Enhanced Health → Inbound Webhooks → Scheduled Tasks → Bulk Operations → Soft Delete Recovery
@@ -1435,27 +1461,22 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | WebSocket Real-time | P3 | ✅ Complete | V1 |
 | Analytics Dashboard | P3 | ✅ Complete | V1 |
 
-### ✅ Implemented (V2 — 3 features complete)
+### ✅ Implemented (V2 — 6 features complete)
 
 | Feature | Priority | Status | Source |
 |---------|----------|--------|--------|
 | SSRF Protection | P1-Security | ✅ Complete | V2 §1.2 |
 | Idempotency Keys | P1-Security | ✅ Complete | V2 §1.1 |
 | OAuth 2.0 Social Login | P1-Security | ✅ Complete | V2 §1.3 |
+| Session Management | P2-SaaS | ✅ Complete | V2 §2.1 |
+| Rate Limiting Tiers | P2-SaaS | ✅ Complete | V2 §2.2 |
+| API Versioning | P2-SaaS | ✅ Complete | V2 §2.3 |
+| GDPR Data Export | P2-SaaS | ✅ Complete | V2 §2.4 |
 
-### 🔄 In Progress (V2 — 1 feature WIP)
-
-| Feature | Priority | Status | Branch | Source |
-|---------|----------|--------|--------|--------|
-| Session Management | P2-SaaS | 🔄 WIP | `022-session-management` | V2 §2.1 |
-
-### ❌ Not Implemented (12 features — V2 remaining)
+### ❌ Not Implemented (6 features — V2 remaining)
 
 | Feature | Priority | Complexity | Est. Effort | Dependencies | Source |
 |---------|----------|------------|-------------|--------------|--------|
-| Rate Limit Tiers | P2-SaaS | Low | 1-2d | Rate limiter + orgs | V2 §2.2 |
-| API Versioning | P2-SaaS | Low | 1d | Echo router groups | V2 §2.3 |
-| GDPR Data Export | P2-SaaS | Low | 1d | Export service + job queue | V2 §2.4 |
 | Circuit Breaker | P3-Production | Medium | 2d | HTTP clients | V2 §3.1 |
 | OpenTelemetry | P3-Production | Medium | 2-3d | Structured logging | V2 §3.2 |
 | Enhanced Health | P3-Production | Low | 0.5d | Health handler | V2 §3.3 |
@@ -1471,10 +1492,10 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | Idempotency Keys | P1-Security | Medium | 2d | Critical | Redis + middleware | ✅ COMPLETE |
 | SSRF Protection | P1-Security | Low | 1-2d | Critical | Webhook worker | ✅ COMPLETE |
 | OAuth Social Login | P1-Security | Medium-High | 3-4d | High | JWT auth system | ✅ COMPLETE |
-| Session Management | P2-SaaS | Low-Medium | 2d | High | Refresh tokens | 🔄 WIP |
-| Rate Limit Tiers | P2-SaaS | Low | 1-2d | High | Rate limiter + orgs | ⚡ Monetization |
-| API Versioning | P2-SaaS | Low | 1d | Medium | Echo router groups | ⚡ Future-proof |
-| GDPR Data Export | P2-SaaS | Low | 1d | Medium | Export service + job queue | ⚡ Compliance |
+| Session Management | P2-SaaS | Low-Medium | 2d | High | Refresh tokens | ✅ COMPLETE |
+| Rate Limit Tiers | P2-SaaS | Low | 1-2d | High | Rate limiter + orgs | ✅ COMPLETE |
+| API Versioning | P2-SaaS | Low | 1d | Medium | Echo router groups | ✅ COMPLETE |
+| GDPR Data Export | P2-SaaS | Low | 1d | Medium | Export service + job queue | ✅ COMPLETE |
 | Circuit Breaker | P3-Production | Medium | 2d | Medium | HTTP clients | 🔧 Resilience |
 | OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | 🔧 Observability |
 | Enhanced Health | P3-Production | Low | 0.5d | Low | Health handler | 🔧 K8s-ready |
