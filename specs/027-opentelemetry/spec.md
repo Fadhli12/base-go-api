@@ -5,6 +5,14 @@
 **Status**: Draft  
 **Input**: User description: "OpenTelemetry Integration — production debugging requires distributed tracing. Already have structured logging + request IDs. OpenTelemetry extends this to traces + metrics across services. No database migration needed — purely middleware/config/routing infrastructure."
 
+## Clarifications
+
+### Session 2026-05-26
+
+- Q: What sampling strategy should the trace provider use? → A: Always-on — capture 100% of traces. Volume management is handled at the exporter/collector level, not within the API.
+- Q: What is the span instrumentation scope — which layers get traced? → A: Middleware-only automatic spans — one root span per HTTP request via Echo middleware. No manual child spans in service/repository layers. Service-level spans can be added incrementally later but are out of scope for this feature.
+- Q: Should the /metrics endpoint require authentication? → A: No authentication on /metrics — public endpoint following standard Prometheus scraping convention, matching existing /healthz and /readyz pattern.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Distributed Request Tracing (Priority: P1)
@@ -17,7 +25,7 @@ As a backend engineer debugging a production issue, I need to trace a request ac
 
 **Acceptance Scenarios**:
 
-1. **Given** OpenTelemetry is enabled, **When** a request arrives at the API, **Then** a root span is created for the HTTP request with method, path, and status code attributes, and all downstream service calls within the same request create child spans linked to the root span
+1. **Given** OpenTelemetry is enabled, **When** a request arrives at the API, **Then** a root span is created for the HTTP request with method, path, and status code attributes; this is the only automatic span (middleware-only, no service-layer child spans within this feature's scope)
 2. **Given** OpenTelemetry is enabled, **When** a request fails with a 5xx error, **Then** the span records the error type, message, and the span status is set to ERROR
 3. **Given** OpenTelemetry is disabled via configuration, **When** a request arrives, **Then** no spans are created and no telemetry data is exported (near-zero overhead)
 
@@ -72,7 +80,7 @@ As a developer supporting the platform, I need trace IDs and span IDs automatica
 - **FR-004**: System MUST inject OpenTelemetry trace provider into the Echo middleware chain after the request ID middleware but before the handler, ensuring trace context is available to all downstream handlers and services
 - **FR-005**: System MUST record span errors for HTTP responses with status code >= 500, including error type and message
 - **FR-006**: System MUST collect HTTP server metrics: request count (by method, route, status code), request duration histogram (by method, route, status code), and active request gauge
-- **FR-007**: System MUST expose a Prometheus-compatible `/metrics` endpoint for metric scraping when metrics are enabled
+- **FR-007**: System MUST expose a Prometheus-compatible `/metrics` endpoint for metric scraping when metrics are enabled; this endpoint MUST be unauthenticated (public, no JWT required), matching the pattern of existing `/healthz` and `/readyz` endpoints
 - **FR-008**: System MUST propagate trace_id and span_id from the active OpenTelemetry span into the structured logging context, so log entries are correlated with traces
 - **FR-009**: System MUST support enabling/disabling tracing and metrics independently via environment variables (`OTEL_TRACING_ENABLED`, `OTEL_METRICS_ENABLED`)
 - **FR-010**: System MUST add near-zero overhead when OpenTelemetry is disabled (no span creation, no metric recording, no exporter activity)
@@ -81,10 +89,12 @@ As a developer supporting the platform, I need trace IDs and span IDs automatica
 - **FR-013**: System MUST support resource attributes for service identification: service.name, service.version, service.namespace, and deployment.environment
 - **FR-014**: System MUST integrate with the existing graceful shutdown pattern, ensuring all pending telemetry is flushed before the server stops
 - **FR-015**: System MUST replace the existing `X-Trace-ID` header generation in structured_logging middleware with proper W3C Trace Context propagation when tracing is enabled
+- **FR-016**: System MUST use always-on trace sampling (100% of requests) when tracing is enabled; volume management is deferred to the OTLP collector/exporter, not within the API
+- **FR-017**: OpenTelemetry instrumentation scope is middleware-only for this feature — one root span per HTTP request created by Echo middleware. No manual child spans in service/repository layers. Service-level spans may be added incrementally in future iterations but are explicitly out of scope.
 
 ### Key Entities
 
-- **TracingConfig**: Configuration for trace provider (enabled, exporter type, endpoint, sampling rate, resource attributes)
+- **TracingConfig**: Configuration for trace provider (enabled, exporter type, endpoint, sampling strategy=always-on, resource attributes). Sampling is always-on (100% of requests traced); volume reduction is handled at the collector/exporter level.
 - **MetricsConfig**: Configuration for meter provider (enabled, exporter type, endpoint, collection interval)
 - **OTelConfig**: Combined configuration structure holding both TracingConfig and MetricsConfig
 
@@ -104,10 +114,12 @@ As a developer supporting the platform, I need trace IDs and span IDs automatica
 - The project uses Echo v4 as the HTTP framework; OpenTelemetry middleware must be Echo-compatible
 - The OTLP exporter endpoints (Jaeger, Prometheus, etc.) are externally managed — this feature only handles the provider/exporter configuration within the API
 - W3C Trace Context is the standard for context propagation (not B3 or other proprietary formats)
-- Sampling configuration is set at startup via environment variables and requires restart to change
+- Sampling configuration is set at startup via environment variables and requires restart to change; the default sampling strategy is always-on (100%)
+- OpenTelemetry instrumentation is middleware-only — one root HTTP span per request. Service-layer and repository-layer child spans are out of scope for this feature and may be added incrementally later
 - The existing structured logging middleware (`internal/http/middleware/structured_logging.go`) will be modified to extract trace/span IDs from the OpenTelemetry context rather than generating its own `X-Trace-ID`
 - No database migration is needed — this is purely infrastructure middleware
 - The existing `internal/config/` pattern (Viper-based configuration) will be extended for OpenTelemetry settings
 - Go OpenTelemetry SDK v1.x (otel, otel/trace, otel/metric) will be the instrumentation library
 - Resource attributes (service name, version) will be derived from existing configuration where possible
 - The /metrics endpoint will follow the standard Prometheus text exposition format
+- The /metrics endpoint is unauthenticated (no JWT or Basic Auth), following the standard Prometheus scraping pattern and matching the existing /healthz and /readyz endpoints
