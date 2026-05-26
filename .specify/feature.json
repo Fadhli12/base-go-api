@@ -1,1 +1,3 @@
-{"feature_directory": "specs/026-circuit-breaker"}
+{
+  "feature_directory": "specs/027-opentelemetry"
+}
