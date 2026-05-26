@@ -48,6 +48,7 @@ import (
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
 	"github.com/example/go-api-base/internal/ssrf"
+	"github.com/example/go-api-base/internal/telemetry"
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/cobra"
@@ -308,6 +309,38 @@ func runServer() error {
 
 	// Create server with Echo and dependencies
 	server := apphttp.NewServer(cfg, db, redisClient, cacheDriver, log)
+
+	// Initialize OpenTelemetry tracing and metrics
+	if cfg.OTel.TracesEnabled {
+		tracerProvider, err := telemetry.InitTracerProvider(cfg.OTel)
+		if err != nil {
+			slog.Error("failed to initialize tracer provider", "error", err)
+			return fmt.Errorf("initializing tracer provider: %w", err)
+		}
+		server.SetTracerProvider(tracerProvider)
+		slog.Info("OpenTelemetry tracing initialized",
+			"endpoint", cfg.OTel.OTLPEndpoint,
+			"service_name", cfg.OTel.ServiceName,
+		)
+	}
+
+	if cfg.OTel.MetricsEnabled {
+		meterProvider, err := telemetry.InitMeterProvider(cfg.OTel)
+		if err != nil {
+			slog.Error("failed to initialize meter provider", "error", err)
+			return fmt.Errorf("initializing meter provider: %w", err)
+		}
+		server.SetMeterProvider(meterProvider)
+
+		if err := telemetry.RegisterHTTPMetrics(); err != nil {
+			slog.Error("failed to register HTTP metrics", "error", err)
+			// Non-fatal: metrics registration failure shouldn't stop the server
+		}
+
+		slog.Info("OpenTelemetry metrics initialized",
+			"metrics_path", cfg.OTel.MetricsPath,
+		)
+	}
 
 	// Set permission-related dependencies
 	server.SetEnforcer(enforcer)
@@ -791,6 +824,16 @@ func runServer() error {
 	if aggregationWorker := server.AggregationWorker(); aggregationWorker != nil {
 		slog.Info("Stopping aggregation worker...")
 		aggregationWorker.Stop()
+	}
+
+	// 4. Shutdown OpenTelemetry providers (independent 5s timeout, NOT sharing app's 30s context)
+	if tp := server.TracerProvider(); tp != nil {
+		slog.Info("Shutting down trace provider...")
+		telemetry.ShutdownTracerProvider(tp, cfg.OTel.ShutdownTimeout)
+	}
+	if mp := server.MeterProvider(); mp != nil {
+		slog.Info("Shutting down meter provider...")
+		telemetry.ShutdownMeterProvider(mp, cfg.OTel.ShutdownTimeout)
 	}
 
 	// Close permission enforcer

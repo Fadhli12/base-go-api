@@ -67,6 +67,11 @@ func (m *mockCacheForRateLimit) IncrBy(ctx context.Context, key string, value in
 	return args.Get(0).(int64), args.Error(1)
 }
 
+func (m *mockCacheForRateLimit) Touch(ctx context.Context, key string, ttlSeconds int) error {
+	args := m.Called(ctx, key, ttlSeconds)
+	return args.Error(0)
+}
+
 // ======================================================================
 // Domain Entity Tests
 // ======================================================================

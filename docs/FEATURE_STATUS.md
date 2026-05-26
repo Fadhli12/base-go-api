@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-25 — Circuit Breaker (026) implemented
+**Last Updated:** 2026-05-26 — OpenTelemetry (027) planning complete
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -1172,27 +1172,62 @@ circuitBreakerService.SetEventBus(eventBus)
 
 ### 6.2 OpenTelemetry Integration
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** 🔧 IN PROGRESS (branch: `027-opentelemetry`, spec: `specs/027-opentelemetry/`)
 
 **Complexity:** Medium | **Effort:** 2-3 days | **Dependencies:** None (complements existing structured logging)
 
 **Description:**
 Production debugging requires distributed tracing. Already have structured logging + request IDs — OpenTelemetry extends this to traces + metrics across services.
 
-**Planned Components:**
-| Component | Location |
-|-----------|----------|
-| Middleware | `internal/http/middleware/otel.go` |
-| Config | `internal/config/otel.go` |
+**Implementation Plan:**
+| Phase | Description | Status |
+|-------|-------------|--------|
+| 1. Config + Dependencies | `internal/config/telemetry.go`, go.mod updates | ⬜ Pending |
+| 2. Trace Provider + Middleware + Logging | `internal/telemetry/provider.go`, `internal/http/middleware/telemetry.go`, modify `structured_logging.go` | ⬜ Pending |
+| 3. Metrics Provider + Prometheus Endpoint | `internal/telemetry/metrics.go`, root `/metrics` endpoint | ⬜ Pending |
+| 4. Lifecycle + Wiring | `cmd/api/main.go` shutdown sequence, `server.go` route registration | ⬜ Pending |
 
-**Key Design:**
-- Integration with existing `internal/http/middleware/structured_logging.go`
-- Exports to OTLP (vendor-neutral), Jaeger (traces), or Prometheus (metrics)
-- Minimal overhead when disabled (`otel_enabled=false`)
-- Replaces `X-Trace-ID` header with proper span context
-- No database migration needed
+**Key Components:**
+| Component | Location | Notes |
+|-----------|----------|-------|
+| OTelConfig | `internal/config/telemetry.go` | Viper config with `TELEMETRY_` prefix |
+| TracerProvider init | `internal/telemetry/provider.go` | AlwaysSample, BatchProcessor, OTLP HTTP, Resource attributes |
+| MeterProvider init | `internal/telemetry/provider.go` | Prometheus exporter, Resource attributes |
+| HTTP metrics | `internal/telemetry/metrics.go` | Standard HTTP metrics via MeterProvider |
+| OTel middleware | `internal/http/middleware/telemetry.go` | `otelecho` v4 middleware, skip /healthz /readyz /metrics |
+| Trace ID extraction | `internal/http/middleware/structured_logging.go` | W3C trace_id + span_id + legacy_trace_id when OTel enabled |
+| Context helpers | `internal/logger/context.go` | WithSpanID, GetSpanID, WithLegacyTraceID, GetLegacyTraceID |
+| Prometheus endpoint | `internal/http/server.go` | Root `/metrics` (NOT /api/v1/metrics) |
+| Shutdown | `cmd/api/main.go` | Independent 5s timeout, after workers, before enforcer |
 
-**Endpoints:** None (infrastructure-level, admin dashboard only)
+**Key Design Decisions (Metis+Momus review):**
+- ✅ Use `go.opentelemetry.io/contrib/instrumentation/github.com/labstack/echo/otelecho` (v4) — NOT `labstack/echo-opentelemetry` (v5 only)
+- ✅ Manual span context extraction for logging — NOT otelslog bridge (avoids dual trace_id injection)
+- ✅ Dual-format trace ID transition: emit both `trace_id` (W3C 32-char hex) and `legacy_trace_id` (UUID 36-char) when OTel enabled
+- ✅ Middleware order: `Recover → OTel → RequestID → StructuredLogging → CORS → RateLimit`
+- ✅ Root-level `/metrics` for Prometheus (separate from `/api/v1/analytics/metrics`)
+- ✅ Independent 5s shutdown timeout for TracerProvider/MeterProvider
+- ✅ W3C propagator registration: `otel.SetTextMapPropagator(propagation.TraceContext{})`
+- ✅ Resource attributes: `service.name`, `service.version` at minimum
+- ✅ `TELEMETRY_` prefix for env vars (avoids conflict with `OTEL_` SDK vars)
+
+**Configuration:**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TELEMETRY_TRACES_ENABLED` | false | Enable/disable distributed tracing |
+| `TELEMETRY_METRICS_ENABLED` | false | Enable/disable Prometheus metrics |
+| `TELEMETRY_OTLP_ENDPOINT` | localhost:4318 | OTLP HTTP exporter endpoint |
+| `TELEMETRY_SERVICE_NAME` | go-api | Resource attribute: service.name |
+| `TELEMETRY_SERVICE_VERSION` | (build info) | Resource attribute: service.version |
+| `TELEMETRY_SHUTDOWN_TIMEOUT` | 5s | Provider shutdown timeout |
+| `TELEMETRY_METRICS_PATH` | /metrics | Prometheus metrics path |
+
+**Spec:** `specs/027-opentelemetry/spec.md` | **Plan:** `specs/027-opentelemetry/plan.md`
+
+**Endpoints:**
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/metrics` | None | Prometheus metrics (root level) |
 
 ---
 
@@ -1534,11 +1569,13 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | GDPR Data Export | P2-SaaS | ✅ Complete | V2 §2.4 |
 | Circuit Breaker | P3-Production | ✅ Complete | V2 §3.1 |
 
-### ❌ Not Implemented (5 features — V2 remaining)
+### 🔧 In Progress (1 feature — V2 remaining)
 
 | Feature | Priority | Complexity | Est. Effort | Dependencies | Source |
 |---------|----------|------------|-------------|--------------|--------|
 | OpenTelemetry | P3-Production | Medium | 2-3d | Structured logging | V2 §3.2 |
+
+### ❌ Not Implemented (4 features — V2 remaining)
 | Enhanced Health | P3-Production | Low | 0.5d | Health handler | V2 §3.3 |
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Webhook system + job queue | V2 §4.1 |
 | Scheduled Tasks | P4-Advanced | Medium | 2d | Job queue | V2 §4.2 |
@@ -1557,6 +1594,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | API Versioning | P2-SaaS | Low | 1d | Medium | Echo router groups | ✅ COMPLETE |
 | GDPR Data Export | P2-SaaS | Low | 1d | Medium | Export service + job queue | ✅ COMPLETE |
 | Circuit Breaker | P3-Production | Medium | 2d | Medium | HTTP clients | ✅ COMPLETE |
+| OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | 🔧 IN PROGRESS |
 | OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | 🔧 Observability |
 | Enhanced Health | P3-Production | Low | 0.5d | Low | Health handler | 🔧 K8s-ready |
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Medium | Webhook system + job queue | 📡 Integration |

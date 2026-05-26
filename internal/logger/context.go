@@ -29,6 +29,14 @@ const (
 	// TraceIDContextKey stores the distributed trace ID.
 	TraceIDContextKey contextKey = "trace_id"
 
+	// SpanIDContextKey stores the OpenTelemetry span ID.
+	SpanIDContextKey contextKey = "span_id"
+
+	// LegacyTraceIDContextKey stores the legacy UUID-format trace ID
+	// for backward compatibility during the W3C trace ID transition.
+	// Will be removed in a future release after downstream consumers migrate.
+	LegacyTraceIDContextKey contextKey = "legacy_trace_id"
+
 	// StartTimeContextKey stores the request start time for duration calculation.
 	StartTimeContextKey contextKey = "start_time"
 )
@@ -175,16 +183,57 @@ func GetStartTime(ctx context.Context) time.Time {
 	return time.Time{}
 }
 
+// WithSpanID stores an OpenTelemetry span ID in the context.
+// Returns a new context with the span ID stored.
+func WithSpanID(ctx context.Context, spanID string) context.Context {
+	return context.WithValue(ctx, SpanIDContextKey, spanID)
+}
+
+// GetSpanID extracts the span ID from the context.
+// Returns empty string if not found.
+func GetSpanID(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+
+	if id, ok := ctx.Value(SpanIDContextKey).(string); ok {
+		return id
+	}
+
+	return ""
+}
+
+// WithLegacyTraceID stores a legacy UUID-format trace ID in the context.
+// This is used during the W3C trace ID transition period for backward compatibility.
+// Will be removed in a future release.
+func WithLegacyTraceID(ctx context.Context, traceID string) context.Context {
+	return context.WithValue(ctx, LegacyTraceIDContextKey, traceID)
+}
+
+// GetLegacyTraceID extracts the legacy trace ID from the context.
+// Returns empty string if not found.
+func GetLegacyTraceID(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+
+	if id, ok := ctx.Value(LegacyTraceIDContextKey).(string); ok {
+		return id
+	}
+
+	return ""
+}
+
 // ExtractContextFields gathers all context fields into a slice of Field.
 // Returns an empty slice (never nil) with all set context values.
 //
-// Fields are returned in order: request_id, user_id, org_id, trace_id
+// Fields are returned in order: request_id, user_id, org_id, trace_id, span_id, legacy_trace_id
 func ExtractContextFields(ctx context.Context) []Field {
 	if ctx == nil {
 		return []Field{}
 	}
 
-	fields := make([]Field, 0, 4)
+	fields := make([]Field, 0, 6)
 
 	if requestID := GetRequestID(ctx); requestID != "" {
 		fields = append(fields, String("request_id", requestID))
@@ -200,6 +249,14 @@ func ExtractContextFields(ctx context.Context) []Field {
 
 	if traceID := GetTraceID(ctx); traceID != "" {
 		fields = append(fields, String("trace_id", traceID))
+	}
+
+	if spanID := GetSpanID(ctx); spanID != "" {
+		fields = append(fields, String("span_id", spanID))
+	}
+
+	if legacyTraceID := GetLegacyTraceID(ctx); legacyTraceID != "" {
+		fields = append(fields, String("legacy_trace_id", legacyTraceID))
 	}
 
 	return fields

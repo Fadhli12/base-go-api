@@ -260,3 +260,99 @@ func TestContextKeyType(t *testing.T) {
 	// Should have 6 unique keys
 	assert.Len(t, keys, 6)
 }
+
+func TestSpanID(t *testing.T) {
+	t.Run("store and retrieve", func(t *testing.T) {
+		ctx := context.Background()
+		ctx = WithSpanID(ctx, "abcdef1234567890")
+
+		id := GetSpanID(ctx)
+		assert.Equal(t, "abcdef1234567890", id)
+	})
+
+	t.Run("returns empty for nil context", func(t *testing.T) {
+		id := GetSpanID(nil)
+		assert.Empty(t, id)
+	})
+
+	t.Run("returns empty when not set", func(t *testing.T) {
+		ctx := context.Background()
+		id := GetSpanID(ctx)
+		assert.Empty(t, id)
+	})
+}
+
+func TestLegacyTraceID(t *testing.T) {
+	t.Run("store and retrieve", func(t *testing.T) {
+		ctx := context.Background()
+		ctx = WithLegacyTraceID(ctx, "550e8400-e29b-41d4-a716-446655440000")
+
+		id := GetLegacyTraceID(ctx)
+		assert.Equal(t, "550e8400-e29b-41d4-a716-446655440000", id)
+	})
+
+	t.Run("returns empty for nil context", func(t *testing.T) {
+		id := GetLegacyTraceID(nil)
+		assert.Empty(t, id)
+	})
+
+	t.Run("returns empty when not set", func(t *testing.T) {
+		ctx := context.Background()
+		id := GetLegacyTraceID(ctx)
+		assert.Empty(t, id)
+	})
+}
+
+func TestExtractContextFields_IncludesSpanIDAndLegacyTraceID(t *testing.T) {
+	t.Run("span_id included when set", func(t *testing.T) {
+		ctx := context.Background()
+		ctx = WithSpanID(ctx, "span1234567890ab")
+
+		fields := ExtractContextFields(ctx)
+
+		found := false
+		for _, f := range fields {
+			if f.Key == "span_id" && f.Value == "span1234567890ab" {
+				found = true
+				break
+			}
+		}
+		assert.True(t, found, "expected span_id to be in ExtractContextFields result")
+	})
+
+	t.Run("legacy_trace_id included when set", func(t *testing.T) {
+		ctx := context.Background()
+		ctx = WithLegacyTraceID(ctx, "550e8400-e29b-41d4-a716-446655440000")
+
+		fields := ExtractContextFields(ctx)
+
+		found := false
+		for _, f := range fields {
+			if f.Key == "legacy_trace_id" && f.Value == "550e8400-e29b-41d4-a716-446655440000" {
+				found = true
+				break
+			}
+		}
+		assert.True(t, found, "expected legacy_trace_id to be in ExtractContextFields result")
+	})
+
+	t.Run("both span_id and legacy_trace_id included", func(t *testing.T) {
+		ctx := context.Background()
+		ctx = WithSpanID(ctx, "span-def")
+		ctx = WithLegacyTraceID(ctx, "legacy-ghi")
+		ctx = WithRequestID(ctx, "req-123")
+
+		fields := ExtractContextFields(ctx)
+
+		assert.Len(t, fields, 3)
+
+		keys := make([]string, len(fields))
+		for i, f := range fields {
+			keys[i] = f.Key
+		}
+
+		assert.Contains(t, keys, "request_id")
+		assert.Contains(t, keys, "span_id")
+		assert.Contains(t, keys, "legacy_trace_id")
+	})
+}

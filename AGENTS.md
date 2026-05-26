@@ -1,13 +1,13 @@
 # Go API Base - Agent Instructions
 
-**Generated:** 2026-05-25 | **Commit:** HEAD | **Branch:** 026-circuit-breaker
+**Generated:** 2026-05-26 | **Commit:** HEAD | **Branch:** 027-opentelemetry
 
 ---
 
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/026-circuit-breaker/plan.md
+at specs/027-opentelemetry/plan.md
 <!-- SPECKIT END -->
 
 ---
@@ -86,6 +86,14 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | **Circuit breaker request** | **`internal/http/request/circuit_breaker.go`** | **CircuitBreakerNameParams path param validation** |
 | **ErrCircuitOpen** | **`pkg/errors/errors.go`** | **Sentinel error (CIRCUIT_OPEN, 503) + CircuitOpenError wrapper with Unwrap()** |
 | **Circuit breaker permissions** | **`config/permissions.yaml`** | **circuit_breaker:view, circuit_breaker:manage** |
+| **OTel config** | **`internal/config/telemetry.go`** | **OTelConfig: TracesEnabled, MetricsEnabled, OTLPEndpoint, ServiceName, ShutdownTimeout** |
+| **OTel provider** | **`internal/telemetry/provider.go`** | **InitTracerProvider, InitMeterProvider, ShutdownTracerProvider, ShutdownMeterProvider** |
+| **OTel middleware** | **`internal/http/middleware/telemetry.go`** | **OTelTracerMiddleware (otelecho v4), IsOTelTracingEnabled** |
+| **OTel metrics** | **`internal/telemetry/metrics.go`** | **RegisterHTTPMetrics, Prometheus exporter setup** |
+| **OTel structured logging integration** | **`internal/http/middleware/structured_logging.go`** | **extractTraceID() modified: W3C trace_id + span_id + legacy_trace_id** |
+| **OTel context helpers** | **`internal/logger/context.go`** | **WithSpanID, GetSpanID, WithLegacyTraceID, GetLegacyTraceID** |
+| **OTel route registration** | **`internal/http/server.go`** | **Root /metrics endpoint (NOT /api/v1/metrics), OTel middleware insertion** |
+| **OTel shutdown wiring** | **`cmd/api/main.go`** | **Independent 5s timeout for TracerProvider/MeterProvider, after workers, before enforcer** |
 | **Mandatory skills** | **AGENTS.md § MANDATORY SKILLS** | **graphify, code-review-graph, mempalace — session startup required** |
 
 ## CODE MAP
@@ -1307,6 +1315,94 @@ circuitBreakerService.SetEventBus(eventBus)
 - **handler-level permissions**: Enforced via RequirePermission middleware in RegisterRoutes; service does NOT hold enforcer
 - **EventBus subscription**: Uses SetEventBus() setter pattern (same as WebhookService/ActivityService)
 - **No shutdown needed**: CircuitBreakerService has no background goroutines — state persistence is request-driven
+
+---
+
+## OPENTELEMETRY FEATURE
+
+### 027-opentelemetry: OpenTelemetry Integration
+
+Production-ready distributed tracing and Prometheus metrics via OpenTelemetry. W3C Trace Context propagation, middleware-only spans, dual-format trace ID transition, and unauthenticated /metrics endpoint.
+
+**Architecture:**
+```
+Request → Recover → OTel(echo) → RequestID → StructuredLogging → CORS → RateLimit → JWT → Handler
+                │                      │
+                ▼                      ▼
+         TracerProvider          extractTraceID():
+         (AlwaysSample)           if OTel enabled:
+         (OTLP HTTP)                → trace.SpanFromContext(ctx).SpanContext()
+                                    → W3C trace_id (32 hex) + span_id (16 hex)
+                                else:
+                                    → uuid.New().String()
+                                    → UUID format (36 chars)
+                                both cases:
+                                    → also emit legacy_trace_id for transition
+
+Prometheus /metrics (root level) ← MeterProvider (Prometheus exporter)
+  separate from /api/v1/analytics/metrics (analytics)
+```
+
+**Key Components:**
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| `OTelConfig` | `internal/config/telemetry.go` | Viper config struct with `TELEMETRY_` prefix env vars |
+| `InitTracerProvider` | `internal/telemetry/provider.go` | TracerProvider with AlwaysSample, BatchProcessor, OTLP HTTP, Resource attributes |
+| `InitMeterProvider` | `internal/telemetry/provider.go` | MeterProvider with Prometheus exporter, Resource attributes |
+| `OTelTracerMiddleware` | `internal/http/middleware/telemetry.go` | otelecho v4 middleware, skip /healthz /readyz /metrics |
+| `RegisterHTTPMetrics` | `internal/telemetry/metrics.go` | HTTP server metrics via MeterProvider |
+| `extractTraceID` | `internal/http/middleware/structured_logging.go` | W3C trace_id + span_id + legacy_trace_id when OTel enabled; UUID when disabled |
+| Context helpers | `internal/logger/context.go` | WithSpanID, GetSpanID, WithLegacyTraceID, GetLegacyTraceID |
+| Shutdown | `cmd/api/main.go` | Independent 5s timeout for TracerProvider/MeterProvider |
+
+**Middleware Order (CRITICAL):**
+```
+Recover → OTel → RequestID → StructuredLogging → CORS → RateLimit
+```
+OTel must be BEFORE RequestID to capture the full request lifecycle in the span.
+
+**Dual-Format Trace ID Transition:**
+- When OTel enabled: `trace_id` = W3C 32-char hex, `span_id` = 16-char hex, `legacy_trace_id` = UUID 36-char
+- When OTel disabled: `trace_id` = UUID 36-char, `legacy_trace_id` = same UUID, `span_id` = empty
+- `legacy_trace_id` will be removed in a future release after downstream consumers migrate
+
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TELEMETRY_TRACES_ENABLED` | false | Enable/disable distributed tracing |
+| `TELEMETRY_METRICS_ENABLED` | false | Enable/disable Prometheus metrics |
+| `TELEMETRY_OTLP_ENDPOINT` | localhost:4318 | OTLP HTTP exporter endpoint |
+| `TELEMETRY_SERVICE_NAME` | go-api | Resource attribute: service.name |
+| `TELEMETRY_SERVICE_VERSION` | (build info) | Resource attribute: service.version |
+| `TELEMETRY_SERVICE_NAMESPACE` | (empty) | Resource attribute: service.namespace |
+| `TELEMETRY_DEPLOYMENT_ENV` | (empty) | Resource attribute: deployment.environment |
+| `TELEMETRY_SHUTDOWN_TIMEOUT` | 5s | Independent timeout for provider shutdown |
+| `TELEMETRY_HTTP_CLIENT_TIMEOUT` | 10s | OTLP HTTP client timeout |
+| `TELEMETRY_METRICS_PATH` | /metrics | Prometheus metrics endpoint path |
+
+**Endpoints:**
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/metrics` | None | Prometheus metrics (root level, NOT /api/v1/) |
+
+**Shutdown Sequence (updated):**
+```
+server → eventBus → activityReaper → analyticsReaper → idempotencyService → gdprService →
+emailWorker → webhookWorker → exportWorker → importWorker → aggregationWorker →
+TracerProvider.Shutdown(5s) → MeterProvider.Shutdown(5s) → enforcer → db → redis
+```
+
+**Key Design Decisions:**
+- Use `go.opentelemetry.io/contrib/instrumentation/github.com/labstack/echo/otelecho` (v4) — NOT `labstack/echo-opentelemetry` (v5 only)
+- Manual span context extraction for logging — NOT otelslog bridge (avoids dual trace_id field injection)
+- Dual-format transition: emit both W3C trace_id and legacy_trace_id; remove legacy_trace_id in future release
+- Root-level `/metrics` for Prometheus (separate from `/api/v1/analytics/metrics` for analytics)
+- Independent 5s shutdown timeout, NOT sharing app's 30s graceful shutdown context
+- W3C propagator registered: `otel.SetTextMapPropagator(propagation.TraceContext{})`
+- Resource attributes include `service.name` and `service.version` at minimum
+- `TELEMETRY_` prefix for env vars (avoids conflict with OTel SDK `OTEL_` reserved vars)
+- OTLP exporter does NOT use SSRF-safe transport (goes to trusted collector)
 
 ---
 

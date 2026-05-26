@@ -21,7 +21,10 @@ import (
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
 	"github.com/example/go-api-base/internal/storage"
+	"github.com/example/go-api-base/internal/telemetry"
 	apperrors "github.com/example/go-api-base/pkg/errors"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
 	echoSwagger "github.com/swaggo/echo-swagger"
@@ -59,6 +62,8 @@ type Server struct {
 	planAwareRateLimiter  *middleware.PlanAwareRateLimiter
 	gdprDataExportService *service.GDPRDataExportService
 	circuitBreakerService *service.CircuitBreakerService
+	tracerProvider      *sdktrace.TracerProvider
+	meterProvider       *sdkmetric.MeterProvider
 	userService    *service.UserService
 	invoiceService *invoice.Service
 	newsService    *service.NewsService
@@ -103,10 +108,13 @@ func NewServer(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cache
 	// Set custom error handler
 	e.HTTPErrorHandler = s.HTTPErrorHandler
 
-	// Set up middleware chain: recover -> request_id -> structured_logging -> cors -> rate_limit
-	// Order matters: recover should be first to catch all panics
+	// Set up middleware chain: recover -> otel -> request_id -> otel_span_enrichment -> structured_logging -> cors -> rate_limit
+	// Order matters: recover should be first to catch all panics, otel before request_id to capture full lifecycle
+	// Span enrichment runs after handlers to capture user_id/org_id from JWT claims
 	e.Use(middleware.Recover())
+	e.Use(middleware.OTelTracerMiddleware(s.tracerProvider))
 	e.Use(middleware.RequestID())
+	e.Use(middleware.OTelSpanEnrichmentMiddleware())
 
 	// Add StructuredLogging middleware if logger is provided
 	if log != nil {
@@ -476,6 +484,26 @@ func (s *Server) CircuitBreakerService() *service.CircuitBreakerService {
 	return s.circuitBreakerService
 }
 
+// SetTracerProvider sets the OpenTelemetry TracerProvider for the server.
+func (s *Server) SetTracerProvider(tp *sdktrace.TracerProvider) {
+	s.tracerProvider = tp
+}
+
+// TracerProvider returns the OpenTelemetry TracerProvider.
+func (s *Server) TracerProvider() *sdktrace.TracerProvider {
+	return s.tracerProvider
+}
+
+// SetMeterProvider sets the OpenTelemetry MeterProvider for the server.
+func (s *Server) SetMeterProvider(mp *sdkmetric.MeterProvider) {
+	s.meterProvider = mp
+}
+
+// MeterProvider returns the OpenTelemetry MeterProvider.
+func (s *Server) MeterProvider() *sdkmetric.MeterProvider {
+	return s.meterProvider
+}
+
 // EventBus returns the event bus
 func (s *Server) EventBus() *domain.EventBus {
 	return s.eventBus
@@ -774,6 +802,12 @@ func (s *Server) RegisterRoutes() {
 	healthHandler := handler.NewHealthHandler(s.db, s.redis)
 	s.echo.GET("/healthz", healthHandler.Healthz)
 	s.echo.GET("/readyz", healthHandler.Readyz)
+
+	// Prometheus metrics endpoint (public, no auth required)
+	// Root-level /metrics to avoid collision with /api/v1/analytics/metrics
+	if s.config.OTel.MetricsEnabled {
+		s.echo.GET(s.config.OTel.MetricsPath, echo.WrapHandler(telemetry.PrometheusHandler()))
+	}
 
 	// API v1 routes
 	v1 := s.echo.Group("/api/v1")

@@ -9,6 +9,7 @@ import (
 	"github.com/example/go-api-base/internal/logger"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // LoggerContextKey is the key used to store logger in echo context
@@ -271,12 +272,45 @@ func extractOrgID(c echo.Context) string {
 	return orgID.String()
 }
 
-// extractTraceID extracts trace ID from header or generates a new one
+// extractTraceID extracts trace ID information from the request context.
+// When OpenTelemetry tracing is enabled, it returns the W3C 32-char hex trace_id
+// and 16-char hex span_id from the span context, plus a legacy UUID-format
+// trace_id for backward compatibility. When tracing is disabled, it falls back
+// to UUID-format trace IDs with legacy_trace_id matching the primary trace_id.
 func extractTraceID(c echo.Context) string {
+	if IsOTelTracingEnabled {
+		span := trace.SpanFromContext(c.Request().Context())
+		sc := span.SpanContext()
+
+		if sc.HasTraceID() {
+			traceID := sc.TraceID().String()
+			spanID := sc.SpanID().String()
+
+			// Store W3C trace_id and span_id in context
+			ctx := c.Request().Context()
+			ctx = logger.WithTraceID(ctx, traceID)
+			ctx = logger.WithSpanID(ctx, spanID)
+			// Legacy trace_id for backward compatibility (UUID format)
+			legacyTraceID := uuid.New().String()
+			ctx = logger.WithLegacyTraceID(ctx, legacyTraceID)
+			c.SetRequest(c.Request().WithContext(ctx))
+
+			return traceID
+		}
+	}
+
+	// OTel disabled or no span — use UUID format
 	traceID := c.Request().Header.Get(TraceIDHeader)
 	if traceID == "" {
 		traceID = uuid.New().String()
 	}
+
+	// Store both trace_id and legacy_trace_id (same UUID when OTel disabled)
+	ctx := c.Request().Context()
+	ctx = logger.WithTraceID(ctx, traceID)
+	ctx = logger.WithLegacyTraceID(ctx, traceID)
+	c.SetRequest(c.Request().WithContext(ctx))
+
 	return traceID
 }
 

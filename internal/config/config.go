@@ -123,6 +123,7 @@ type Config struct {
 	RateLimitPlan      RateLimitPlanConfig      `mapstructure:"rate_limit_plan"`
 	GDPRDataExport     GDPRDataExportConfig     `mapstructure:"gdpr_data_export"`
 	CircuitBreaker    CircuitBreakerConfig     `mapstructure:"circuit_breaker"`
+	OTel             OTelConfig               `mapstructure:"telemetry"`
 }
 
 var (
@@ -257,6 +258,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseCircuitBreakerConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse circuit breaker config: %w", err)
+	}
+
+	if err := parseOTelConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse telemetry config: %w", err)
 	}
 
 	// Validate required fields
@@ -1156,6 +1161,56 @@ func parseCircuitBreakerConfig(v *viper.Viper, cfg *Config) error {
 		for i, name := range cfg.CircuitBreaker.Names {
 			cfg.CircuitBreaker.Names[i] = strings.TrimSpace(name)
 		}
+	}
+
+	return nil
+}
+
+// parseOTelConfig parses OpenTelemetry configuration from environment variables.
+// Uses TELEMETRY_ prefix to avoid conflicts with OTEL_ reserved vars.
+// Defaults are set first via DefaultOTelConfig(), then only overridden when
+// env vars or config values are explicitly set (non-empty).
+func parseOTelConfig(v *viper.Viper, cfg *Config) error {
+	cfg.OTel = DefaultOTelConfig()
+
+	cfg.OTel.TracesEnabled = getEnvBoolOrDefault("TELEMETRY_TRACES_ENABLED", v.GetBool("telemetry.traces_enabled"))
+	cfg.OTel.MetricsEnabled = getEnvBoolOrDefault("TELEMETRY_METRICS_ENABLED", v.GetBool("telemetry.metrics_enabled"))
+
+	if val := getEnvOrDefault("TELEMETRY_OTLP_ENDPOINT", v.GetString("telemetry.otlp_endpoint")); val != "" {
+		cfg.OTel.OTLPEndpoint = val
+	}
+	if val := getEnvOrDefault("TELEMETRY_SERVICE_NAME", v.GetString("telemetry.service_name")); val != "" {
+		cfg.OTel.ServiceName = val
+	}
+	if val := getEnvOrDefault("TELEMETRY_SERVICE_VERSION", v.GetString("telemetry.service_version")); val != "" {
+		cfg.OTel.ServiceVersion = val
+	}
+	if val := getEnvOrDefault("TELEMETRY_SERVICE_NAMESPACE", v.GetString("telemetry.service_namespace")); val != "" {
+		cfg.OTel.ServiceNamespace = val
+	}
+	if val := getEnvOrDefault("TELEMETRY_DEPLOYMENT_ENV", v.GetString("telemetry.deployment_env")); val != "" {
+		cfg.OTel.DeploymentEnv = val
+	}
+	if val := getEnvOrDefault("TELEMETRY_METRICS_PATH", v.GetString("telemetry.metrics_path")); val != "" {
+		cfg.OTel.MetricsPath = val
+	}
+
+	shutdownTimeoutStr := getEnvOrDefault("TELEMETRY_SHUTDOWN_TIMEOUT", v.GetString("telemetry.shutdown_timeout"))
+	if shutdownTimeoutStr != "" {
+		d, err := time.ParseDuration(shutdownTimeoutStr)
+		if err != nil {
+			return fmt.Errorf("invalid TELEMETRY_SHUTDOWN_TIMEOUT: %w", err)
+		}
+		cfg.OTel.ShutdownTimeout = d
+	}
+
+	httpClientTimeoutStr := getEnvOrDefault("TELEMETRY_HTTP_CLIENT_TIMEOUT", v.GetString("telemetry.http_client_timeout"))
+	if httpClientTimeoutStr != "" {
+		d, err := time.ParseDuration(httpClientTimeoutStr)
+		if err != nil {
+			return fmt.Errorf("invalid TELEMETRY_HTTP_CLIENT_TIMEOUT: %w", err)
+		}
+		cfg.OTel.HTTPClientTimeout = d
 	}
 
 	return nil
