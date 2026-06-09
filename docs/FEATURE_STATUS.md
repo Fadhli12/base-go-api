@@ -1,7 +1,7 @@
 # Feature Implementation Status
 
 **Generated:** 2026-05-08
-**Last Updated:** 2026-05-26 — OpenTelemetry (027) planning complete
+**Last Updated:** 2026-06-09 — OpenTelemetry (027) fully implemented
 **Build Status:** `go build ./...` ✅ PASSES
 
 ---
@@ -1172,20 +1172,20 @@ circuitBreakerService.SetEventBus(eventBus)
 
 ### 6.2 OpenTelemetry Integration
 
-**Status:** 🔧 IN PROGRESS (branch: `027-opentelemetry`, spec: `specs/027-opentelemetry/`)
+**Status:** ✅ FULLY IMPLEMENTED (branch: `027-opentelemetry`)
 
 **Complexity:** Medium | **Effort:** 2-3 days | **Dependencies:** None (complements existing structured logging)
 
 **Description:**
-Production debugging requires distributed tracing. Already have structured logging + request IDs — OpenTelemetry extends this to traces + metrics across services.
+Production-ready distributed tracing and Prometheus metrics via OpenTelemetry. W3C Trace Context propagation, middleware-only spans, dual-format trace ID transition, and unauthenticated /metrics endpoint. Bug fix applied: init-order in `cmd/api/main.go` — OTel providers now initialized **before** `NewServer()` so middleware captures non-nil providers.
 
 **Implementation Plan:**
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1. Config + Dependencies | `internal/config/telemetry.go`, go.mod updates | ⬜ Pending |
-| 2. Trace Provider + Middleware + Logging | `internal/telemetry/provider.go`, `internal/http/middleware/telemetry.go`, modify `structured_logging.go` | ⬜ Pending |
-| 3. Metrics Provider + Prometheus Endpoint | `internal/telemetry/metrics.go`, root `/metrics` endpoint | ⬜ Pending |
-| 4. Lifecycle + Wiring | `cmd/api/main.go` shutdown sequence, `server.go` route registration | ⬜ Pending |
+| 1. Config + Dependencies | `internal/config/telemetry.go`, go.mod updates | ✅ Complete |
+| 2. Trace Provider + Middleware + Logging | `internal/telemetry/provider.go`, `internal/http/middleware/telemetry.go`, modify `structured_logging.go` | ✅ Complete |
+| 3. Metrics Provider + Prometheus Endpoint | `internal/telemetry/metrics.go`, root `/metrics` endpoint | ✅ Complete |
+| 4. Lifecycle + Wiring + Bug Fix | `cmd/api/main.go` shutdown sequence + init-order fix, `server.go` route registration | ✅ Complete |
 
 **Key Components:**
 | Component | Location | Notes |
@@ -1556,7 +1556,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | WebSocket Real-time | P3 | ✅ Complete | V1 |
 | Analytics Dashboard | P3 | ✅ Complete | V1 |
 
-### ✅ Implemented (V2 — 7 features complete)
+### ✅ Implemented (V2 — 9 features complete)
 
 | Feature | Priority | Status | Source |
 |---------|----------|--------|--------|
@@ -1568,14 +1568,9 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | API Versioning | P2-SaaS | ✅ Complete | V2 §2.3 |
 | GDPR Data Export | P2-SaaS | ✅ Complete | V2 §2.4 |
 | Circuit Breaker | P3-Production | ✅ Complete | V2 §3.1 |
+| OpenTelemetry | P3-Production | ✅ Complete | V2 §3.2 |
 
-### 🔧 In Progress (1 feature — V2 remaining)
-
-| Feature | Priority | Complexity | Est. Effort | Dependencies | Source |
-|---------|----------|------------|-------------|--------------|--------|
-| OpenTelemetry | P3-Production | Medium | 2-3d | Structured logging | V2 §3.2 |
-
-### ❌ Not Implemented (4 features — V2 remaining)
+### ❌ Not Implemented (5 features — V2 remaining)
 | Enhanced Health | P3-Production | Low | 0.5d | Health handler | V2 §3.3 |
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Webhook system + job queue | V2 §4.1 |
 | Scheduled Tasks | P4-Advanced | Medium | 2d | Job queue | V2 §4.2 |
@@ -1594,8 +1589,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | API Versioning | P2-SaaS | Low | 1d | Medium | Echo router groups | ✅ COMPLETE |
 | GDPR Data Export | P2-SaaS | Low | 1d | Medium | Export service + job queue | ✅ COMPLETE |
 | Circuit Breaker | P3-Production | Medium | 2d | Medium | HTTP clients | ✅ COMPLETE |
-| OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | 🔧 IN PROGRESS |
-| OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | 🔧 Observability |
+| OpenTelemetry | P3-Production | Medium | 2-3d | Medium | Structured logging | ✅ COMPLETE |
 | Enhanced Health | P3-Production | Low | 0.5d | Low | Health handler | 🔧 K8s-ready |
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Medium | Webhook system + job queue | 📡 Integration |
 | Scheduled Tasks | P4-Advanced | Medium | 2d | Medium | Job queue | 📡 Automation |
