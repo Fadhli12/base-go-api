@@ -88,7 +88,8 @@ type ServerConfig struct {
 }
 
 // NewServer creates a new HTTP server with middleware chain
-func NewServer(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cacheDriver cache.Driver, log logger.Logger) *Server {
+// tp and mp are optional OpenTelemetry providers (nil = tracing/metrics disabled).
+func NewServer(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cacheDriver cache.Driver, log logger.Logger, tp *sdktrace.TracerProvider, mp *sdkmetric.MeterProvider) *Server {
 	e := echo.New()
 
 	// Configure Echo settings
@@ -97,12 +98,14 @@ func NewServer(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cache
 	e.HidePort = true
 
 	s := &Server{
-		echo:   e,
-		config: cfg,
-		db:     db,
-		redis:  redisClient,
-		cache:  cacheDriver,
-		logger: log,
+		echo:           e,
+		config:         cfg,
+		db:             db,
+		redis:          redisClient,
+		cache:          cacheDriver,
+		logger:         log,
+		tracerProvider: tp,
+		meterProvider:  mp,
 	}
 
 	// Set custom error handler

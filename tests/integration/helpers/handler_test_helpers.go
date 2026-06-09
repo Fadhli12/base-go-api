@@ -95,7 +95,7 @@ func NewTestServer(t *testing.T, suite SuiteProvider, opts ...TestServerOption) 
 		enf.SetCache(permCache)
 	}
 
-	server := apphttp.NewServer(cfg, suite.GetDB(), suite.GetRedisClient(), cacheDriver, log)
+	server := apphttp.NewServer(cfg, suite.GetDB(), suite.GetRedisClient(), cacheDriver, log, nil, nil)
 
 	if enf != nil {
 		server.SetEnforcer(enf)
@@ -156,7 +156,7 @@ func NewTestServerWithConfig(t *testing.T, suite SuiteProvider, cfg *config.Conf
 		enf.SetCache(permCache)
 	}
 
-	server := apphttp.NewServer(cfg, suite.GetDB(), suite.GetRedisClient(), cacheDriver, log)
+	server := apphttp.NewServer(cfg, suite.GetDB(), suite.GetRedisClient(), cacheDriver, log, nil, nil)
 
 	if enf != nil {
 		server.SetEnforcer(enf)

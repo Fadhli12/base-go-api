@@ -49,6 +49,8 @@ import (
 	"github.com/example/go-api-base/internal/service"
 	"github.com/example/go-api-base/internal/ssrf"
 	"github.com/example/go-api-base/internal/telemetry"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/cobra"
@@ -307,17 +309,17 @@ func runServer() error {
 	// Initialize permission invalidator for cache sync across instances
 	invalidator := permission.NewInvalidator(redisClient)
 
-	// Create server with Echo and dependencies
-	server := apphttp.NewServer(cfg, db, redisClient, cacheDriver, log)
+	// Initialize OpenTelemetry tracing and metrics (BEFORE server creation so middleware captures non-nil providers)
+	var tracerProvider *sdktrace.TracerProvider
+	var meterProvider *sdkmetric.MeterProvider
 
-	// Initialize OpenTelemetry tracing and metrics
 	if cfg.OTel.TracesEnabled {
-		tracerProvider, err := telemetry.InitTracerProvider(cfg.OTel)
+		tp, err := telemetry.InitTracerProvider(cfg.OTel)
 		if err != nil {
 			slog.Error("failed to initialize tracer provider", "error", err)
 			return fmt.Errorf("initializing tracer provider: %w", err)
 		}
-		server.SetTracerProvider(tracerProvider)
+		tracerProvider = tp
 		slog.Info("OpenTelemetry tracing initialized",
 			"endpoint", cfg.OTel.OTLPEndpoint,
 			"service_name", cfg.OTel.ServiceName,
@@ -325,12 +327,12 @@ func runServer() error {
 	}
 
 	if cfg.OTel.MetricsEnabled {
-		meterProvider, err := telemetry.InitMeterProvider(cfg.OTel)
+		mp, err := telemetry.InitMeterProvider(cfg.OTel)
 		if err != nil {
 			slog.Error("failed to initialize meter provider", "error", err)
 			return fmt.Errorf("initializing meter provider: %w", err)
 		}
-		server.SetMeterProvider(meterProvider)
+		meterProvider = mp
 
 		if err := telemetry.RegisterHTTPMetrics(); err != nil {
 			slog.Error("failed to register HTTP metrics", "error", err)
@@ -341,6 +343,9 @@ func runServer() error {
 			"metrics_path", cfg.OTel.MetricsPath,
 		)
 	}
+
+	// Create server with Echo and dependencies (providers are non-nil when their respective features are enabled)
+	server := apphttp.NewServer(cfg, db, redisClient, cacheDriver, log, tracerProvider, meterProvider)
 
 	// Set permission-related dependencies
 	server.SetEnforcer(enforcer)

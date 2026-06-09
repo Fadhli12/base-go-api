@@ -21,7 +21,7 @@ func TestNewServerWithLogger(t *testing.T) {
 	log := logger.NewNopLogger()
 
 	// Create server with logger
-	server := NewServer(cfg, nil, nil, nil, log)
+	server := NewServer(cfg, nil, nil, nil, log, nil, nil)
 
 	// Assert server was created
 	require.NotNil(t, server)
@@ -41,7 +41,7 @@ func TestNewServerWithNilLogger(t *testing.T) {
 	}
 
 	// Create server without logger (nil)
-	server := NewServer(cfg, nil, nil, nil, nil)
+	server := NewServer(cfg, nil, nil, nil, nil, nil, nil)
 
 	// Assert server was created
 	require.NotNil(t, server)
@@ -60,7 +60,7 @@ func TestSetLogger(t *testing.T) {
 	}
 
 	// Create server without logger
-	server := NewServer(cfg, nil, nil, nil, nil)
+	server := NewServer(cfg, nil, nil, nil, nil, nil, nil)
 	require.NotNil(t, server)
 
 	// Logger should be nil initially
