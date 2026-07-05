@@ -17,6 +17,9 @@ bin/
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
 coverage.txt
+coverage
+coverage_phase6
+coverage_phase6_final
 
 # Go workspace
 go.work
@@ -49,4 +52,14 @@ Thumbs.db
 mempalace.yaml
 entities.json
 coverage_*.txt
-api
+/api
+
+# Test/serve/seed stdout & stderr captured locally
+test_final.txt
+test_full.txt
+test_output.txt
+test_results_phase6.txt
+serve_out.txt
+serve_err.txt
+seed_out.txt
+seed_err.txt
