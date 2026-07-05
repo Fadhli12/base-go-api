@@ -537,7 +537,11 @@ func runServer() error {
 	circuitBreakerService.SetEventBus(eventBus)
 	slog.Info("Circuit breaker service initialized")
 
-	// Initialize detailed health service with worker liveness probes
+	// Initialize detailed health service with worker liveness probes.
+	// Note: JobWorker implements WorkerHealth but is not instantiated here — it is
+	// a generic worker type not currently wired in production. Registering a
+	// non-running worker would falsely report "unhealthy". If JobWorker is
+	// activated in the future, add it to workerHealthProbes.
 	var workerHealthProbes []service.WorkerHealth
 	if emailWorker != nil {
 		workerHealthProbes = append(workerHealthProbes, emailWorker)

@@ -1045,7 +1045,7 @@ func (s *Server) RegisterRoutes() {
 	}
 
 	// Detailed health routes
-	if s.detailedHealthService != nil {
+	if s.detailedHealthService != nil && s.config.DetailedHealth.Enabled {
 		detailedHealthHandler := handler.NewDetailedHealthHandler(s.detailedHealthService, s.AuditService(), s.enforcer)
 		detailedHealthHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}
