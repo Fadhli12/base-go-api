@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/smtp"
 	"time"
 
@@ -67,6 +68,49 @@ func (p *SMTPProvider) Send(ctx context.Context, email *EmailMessage) (string, e
 // Name returns the provider name
 func (p *SMTPProvider) Name() string {
 	return "smtp"
+}
+
+// HealthCheck verifies SMTP reachability by opening a TCP connection to the
+// configured server, reading the 220 greeting, and sending QUIT. No
+// authentication is performed and no email is sent. Returns nil if the
+// server responds with a greeting line.
+func (p *SMTPProvider) HealthCheck(ctx context.Context) error {
+	if p.config == nil || p.config.SMTPHost == "" {
+		return ErrNotConfigured
+	}
+
+	addr := fmt.Sprintf("%s:%d", p.config.SMTPHost, p.config.SMTPPort)
+
+	dialer := net.Dialer{}
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return fmt.Errorf("smtp unreachable: %w", err)
+	}
+	defer conn.Close()
+
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		deadline = time.Now().Add(2 * time.Second)
+	}
+	_ = conn.SetDeadline(deadline)
+
+	buf := make([]byte, 256)
+	n, err := conn.Read(buf)
+	if err != nil {
+		return fmt.Errorf("smtp greeting read failed: %w", err)
+	}
+
+	greeting := string(buf[:n])
+	if len(greeting) < 3 || greeting[:3] != "220" {
+		return fmt.Errorf("smtp unexpected greeting: %q", greeting)
+	}
+
+	_, err = conn.Write([]byte("QUIT\r\n"))
+	if err != nil {
+		return fmt.Errorf("smtp quit failed: %w", err)
+	}
+
+	return nil
 }
 
 // BuildMIMEMessage constructs a MIME multipart message

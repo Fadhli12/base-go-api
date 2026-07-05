@@ -124,6 +124,7 @@ type Config struct {
 	GDPRDataExport     GDPRDataExportConfig     `mapstructure:"gdpr_data_export"`
 	CircuitBreaker    CircuitBreakerConfig     `mapstructure:"circuit_breaker"`
 	OTel             OTelConfig               `mapstructure:"telemetry"`
+	DetailedHealth   DetailedHealthConfig     `mapstructure:"detailed_health"`
 }
 
 var (
@@ -262,6 +263,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseOTelConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse telemetry config: %w", err)
+	}
+
+	if err := parseDetailedHealthConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse detailed health config: %w", err)
 	}
 
 	// Validate required fields
@@ -1211,6 +1216,45 @@ func parseOTelConfig(v *viper.Viper, cfg *Config) error {
 			return fmt.Errorf("invalid TELEMETRY_HTTP_CLIENT_TIMEOUT: %w", err)
 		}
 		cfg.OTel.HTTPClientTimeout = d
+	}
+
+	return nil
+}
+
+// parseDetailedHealthConfig parses detailed health configuration from environment
+// variables with the DETAILED_HEALTH_ prefix. Defaults are set first via
+// DefaultDetailedHealthConfig(), then only overridden when env vars or config
+// values are explicitly set (non-empty).
+func parseDetailedHealthConfig(v *viper.Viper, cfg *Config) error {
+	cfg.DetailedHealth = DefaultDetailedHealthConfig()
+
+	cfg.DetailedHealth.Enabled = getEnvBoolOrDefault("DETAILED_HEALTH_ENABLED", v.GetBool("detailed_health.enabled"))
+
+	durationFields := []struct {
+		envKey    string
+		configKey string
+		field     *time.Duration
+		errLabel  string
+	}{
+		{"DETAILED_HEALTH_OVERALL_TIMEOUT", "detailed_health.overall_timeout", &cfg.DetailedHealth.OverallTimeout, "DETAILED_HEALTH_OVERALL_TIMEOUT"},
+		{"DETAILED_HEALTH_COMPONENT_TIMEOUT", "detailed_health.component_timeout", &cfg.DetailedHealth.ComponentTimeout, "DETAILED_HEALTH_COMPONENT_TIMEOUT"},
+		{"DETAILED_HEALTH_DB_DEGRADED_THRESHOLD", "detailed_health.db_degraded_threshold", &cfg.DetailedHealth.DBDegradedThreshold, "DETAILED_HEALTH_DB_DEGRADED_THRESHOLD"},
+		{"DETAILED_HEALTH_CACHE_DEGRADED_THRESHOLD", "detailed_health.cache_degraded_threshold", &cfg.DetailedHealth.CacheDegradedThreshold, "DETAILED_HEALTH_CACHE_DEGRADED_THRESHOLD"},
+		{"DETAILED_HEALTH_STORAGE_DEGRADED_THRESHOLD", "detailed_health.storage_degraded_threshold", &cfg.DetailedHealth.StorageDegradedThreshold, "DETAILED_HEALTH_STORAGE_DEGRADED_THRESHOLD"},
+		{"DETAILED_HEALTH_EMAIL_DEGRADED_THRESHOLD", "detailed_health.email_degraded_threshold", &cfg.DetailedHealth.EmailDegradedThreshold, "DETAILED_HEALTH_EMAIL_DEGRADED_THRESHOLD"},
+		{"DETAILED_HEALTH_WORKER_STALE_THRESHOLD", "detailed_health.worker_stale_threshold", &cfg.DetailedHealth.WorkerStaleThreshold, "DETAILED_HEALTH_WORKER_STALE_THRESHOLD"},
+	}
+
+	for _, d := range durationFields {
+		val := getEnvOrDefault(d.envKey, v.GetString(d.configKey))
+		if val == "" {
+			continue
+		}
+		parsed, err := time.ParseDuration(val)
+		if err != nil {
+			return fmt.Errorf("invalid %s: %w", d.errLabel, err)
+		}
+		*d.field = parsed
 	}
 
 	return nil

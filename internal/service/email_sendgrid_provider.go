@@ -17,9 +17,10 @@ import (
 )
 
 const (
-	sendgridAPIURL = "https://api.sendgrid.com/v3/mail/send"
-	maxRateLimitRetries = 3
-	baseBackoff = 1 * time.Second
+	sendgridAPIURL       = "https://api.sendgrid.com/v3/mail/send"
+	sendgridAccountURL   = "https://api.sendgrid.com/v3/user/account"
+	maxRateLimitRetries  = 3
+	baseBackoff          = 1 * time.Second
 )
 
 type sendgridRequest struct {
@@ -154,6 +155,32 @@ func (p *SendGridProvider) Send(ctx context.Context, email *EmailMessage) (strin
 
 func (p *SendGridProvider) Name() string {
 	return "sendgrid"
+}
+
+// HealthCheck verifies SendGrid reachability and API key validity by
+// GET-ing the /v3/user/account endpoint. A 2xx response indicates the
+// API key is valid and the service is reachable. No email is sent.
+func (p *SendGridProvider) HealthCheck(ctx context.Context) error {
+	if p.apiKey == "" {
+		return ErrNotConfigured
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, sendgridAccountURL, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create sendgrid health check request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+p.apiKey)
+
+	resp, err := p.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("sendgrid unreachable: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return nil
+	}
+	return fmt.Errorf("sendgrid health check failed: status %d", resp.StatusCode)
 }
 
 func (p *SendGridProvider) validateEmail(email *EmailMessage) error {

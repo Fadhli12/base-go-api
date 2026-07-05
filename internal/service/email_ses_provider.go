@@ -12,10 +12,11 @@ import (
 	appconfig "github.com/example/go-api-base/internal/config"
 )
 
-// SESAPI defines the subset of the SES client needed for sending emails.
-// This interface enables mocking in unit tests.
+// SESAPI defines the subset of the SES client needed for sending emails
+// and health checking. This interface enables mocking in unit tests.
 type SESAPI interface {
 	SendEmail(ctx context.Context, params *ses.SendEmailInput, optFns ...func(*ses.Options)) (*ses.SendEmailOutput, error)
+	GetSendQuota(ctx context.Context, params *ses.GetSendQuotaInput, optFns ...func(*ses.Options)) (*ses.GetSendQuotaOutput, error)
 }
 
 // SESProvider implements EmailProvider using AWS SES
@@ -129,4 +130,24 @@ func (p *SESProvider) Send(ctx context.Context, email *EmailMessage) (string, er
 // Name returns the provider name
 func (p *SESProvider) Name() string {
 	return "ses"
+}
+
+// HealthCheck verifies SES reachability and credential validity by calling
+// GetSendQuota. A successful response indicates the AWS credentials are
+// valid and the SES service is reachable. No email is sent.
+func (p *SESProvider) HealthCheck(ctx context.Context) error {
+	if p.config == nil || p.config.Region == "" {
+		return ErrNotConfigured
+	}
+
+	client, err := p.getClient(ctx)
+	if err != nil {
+		return fmt.Errorf("ses client unavailable: %w", err)
+	}
+
+	_, err = client.GetSendQuota(ctx, &ses.GetSendQuotaInput{})
+	if err != nil {
+		return fmt.Errorf("ses health check failed: %w", err)
+	}
+	return nil
 }

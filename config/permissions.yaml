@@ -68,3 +68,9 @@ permissions:
     description: "Reset circuit breakers and manage configuration"
     resource: "circuit_breaker"
     action: "manage"
+
+  # Enhanced Health Checks permissions
+  - name: "health:view"
+    description: "View detailed component health status"
+    resource: "health"
+    action: "view"
