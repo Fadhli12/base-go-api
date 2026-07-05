@@ -94,6 +94,12 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | **OTel context helpers** | **`internal/logger/context.go`** | **WithSpanID, GetSpanID, WithLegacyTraceID, GetLegacyTraceID** |
 | **OTel route registration** | **`internal/http/server.go`** | **Root /metrics endpoint (NOT /api/v1/metrics), OTel middleware insertion** |
 | **OTel shutdown wiring** | **`cmd/api/main.go`** | **Independent 5s timeout for TracerProvider/MeterProvider, after workers, before enforcer** |
+| **Enhanced health config** | **`internal/config/health.go`** | **DetailedHealthConfig: 8 fields, defaults, DETAILED_HEALTH_ env vars** |
+| **WorkerHealth interface** | **`internal/service/worker_health.go`** | **Name, IsAlive, LastProcessedAt, QueueDepth + ErrNotSupported** |
+| **Detailed health service** | **`internal/service/detailed_health.go`** | **5 concurrent component checks via errgroup, sanitize, panic recovery** |
+| **Detailed health handler** | **`internal/http/handler/detailed_health.go`** | **GET /api/v1/health/detailed, JWT + RequirePermission, audit log** |
+| **EmailProvider HealthCheck** | **`internal/service/email_provider.go`** | **HealthCheck(ctx) + ErrNotConfigured; SMTP/SendGrid/SES implementations** |
+| **Worker liveness probes** | **`internal/service/*_worker.go`** | **atomic.Bool running + lastProcessedAt on all 6 workers** |
 | **Mandatory skills** | **AGENTS.md § MANDATORY SKILLS** | **graphify, code-review-graph, mempalace — session startup required** |
 
 ## CODE MAP
@@ -131,6 +137,9 @@ Production-ready Go REST API with RBAC (Casbin), JWT, and permission management.
 | `CircuitBreakerHandler` | struct | `internal/http/handler/circuit_breaker.go` | 3 HTTP endpoints: List, GetByID, Reset |
 | `CircuitBreakerConfig` | struct | `internal/config/circuit_breaker.go` | CircuitBreakerConfig with env var defaults |
 | `PlanAwareRateLimiter` | struct | `internal/http/middleware/plan_aware_rate_limit.go` | Per-org rate limiting middleware |
+| `DetailedHealthService` | struct | `internal/service/detailed_health.go` | 5 concurrent component checks via errgroup, sanitizeErrorMessage, runCheckSafe panic recovery, aggregate |
+| `DetailedHealthHandler` | struct | `internal/http/handler/detailed_health.go` | GET /api/v1/health/detailed, JWT + RequirePermission, direct auditService.LogAction |
+| `DetailedHealthConfig` | struct | `internal/config/health.go` | 8 fields: Enabled, OverallTimeout, ComponentTimeout, 5 per-component degraded thresholds |
 
 ## COMMANDS
 

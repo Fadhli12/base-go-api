@@ -1233,31 +1233,70 @@ Production-ready distributed tracing and Prometheus metrics via OpenTelemetry. W
 
 ### 6.3 Enhanced Health Checks
 
-**Status:** ❌ NOT IMPLEMENTED
+**Status:** ✅ FULLY IMPLEMENTED
 
 **Complexity:** Low | **Effort:** 0.5 days | **Dependencies:** None
 
 **Description:**
-Current `/healthz` and `/readyz` are basic. Kubernetes needs component-level health with detailed status for each dependency.
+Component-level health checks with detailed status for each backend dependency. Existing `/healthz` and `/readyz` remain byte-for-byte unchanged for Kubernetes compatibility. New `GET /api/v1/health/detailed` endpoint provides per-component status, latency, and sanitized error messages.
 
-**Planned Components:**
+**What Exists:**
 | Component | Location |
 |-----------|----------|
-| Handler update | `internal/http/handler/health.go` (extend) |
-| Config | `internal/config/health.go` |
+| Config | `internal/config/health.go` (DetailedHealthConfig with 8 fields + defaults) |
+| Config wiring | `internal/config/config.go` (parseDetailedHealthConfig with DETAILED_HEALTH_ env vars) |
+| WorkerHealth interface | `internal/service/worker_health.go` (Name, IsAlive, LastProcessedAt, QueueDepth) |
+| EmailProvider extension | `internal/service/email_provider.go` (HealthCheck method + ErrNotConfigured) |
+| SMTP HealthCheck | `internal/service/email_smtp_provider.go` (TCP connect + 220 greeting + QUIT) |
+| SendGrid HealthCheck | `internal/service/email_sendgrid_provider.go` (GET /v3/user/account) |
+| SES HealthCheck | `internal/service/email_ses_provider.go` (GetSendQuota API) |
+| Worker liveness | `internal/service/webhook_worker.go`, `email_worker.go`, `export_worker.go`, `import_worker.go`, `aggregation_worker.go`, `job_worker.go` (atomic.Bool + lastProcessedAt) |
+| JobRepository extension | `internal/repository/job.go` (CountPending method) |
+| Service | `internal/service/detailed_health.go` (DetailedHealthService with concurrent checks via errgroup) |
+| Handler | `internal/http/handler/detailed_health.go` (DetailedHealthHandler + RegisterRoutes) |
+| Server wiring | `internal/http/server.go` (SetDetailedHealthService, EmailProvider getter, route registration) |
+| Main wiring | `cmd/api/main.go` (service creation, worker probe slice, wiring) |
+| Permissions | `config/permissions.yaml` (health:view) |
+| Unit tests | `internal/service/detailed_health_test.go` (30+ tests), `internal/config/detailed_health_test.go` (3 tests) |
+| Integration tests | `tests/integration/detailed_health_handler_test.go` (auth, 200, 503, regression) |
 
 **Key Design:**
-- Component checks: PostgreSQL latency, Redis latency, storage driver, email provider, worker status
-- `degraded` = latency above threshold but still functional
-- `unhealthy` = connection failure or critical component down
-- Existing `/healthz` and `/readyz` unchanged (Kubernetes compatibility)
+- Component checks: PostgreSQL latency, Redis latency, storage driver, email provider, worker liveness
+- All checks run concurrently via `errgroup` (per-check 2s timeout, overall 5s budget)
+- `degraded` = latency above threshold but still functional; `unhealthy` = connection failure
+- `not_configured` for optional components (e.g., email when EMAIL_PROVIDER=none) — does not affect overall status
+- Error messages sanitized via `sanitizeErrorMessage()` — classified strings only, never raw `err.Error()` (prevents secret leakage)
+- Panic recovery in each check via `runCheckSafe()` — one failing check cannot crash others
+- Worker liveness via `atomic.Bool` running flag + `lastProcessedAt` atomic timestamp (race-free)
+- Existing `/healthz` and `/readyz` are IMMUTABLE — new code in separate files, zero modifications to `health.go`
 
 **Endpoints:**
 - `GET /healthz` — Liveness (always 200, unchanged)
 - `GET /readyz` — Readiness (DB + Redis check, unchanged)
-- `GET /api/v1/health/detailed` — Detailed component health (admin)
+- `GET /api/v1/health/detailed` — Detailed component health (admin, `health:view` permission)
 
-**Permissions:** Basic health = no auth; detailed health = `health:detailed` or admin
+**Configuration (Environment Variables):**
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DETAILED_HEALTH_ENABLED` | true | Enable/disable detailed health endpoint |
+| `DETAILED_HEALTH_OVERALL_TIMEOUT` | 5s | Overall response timeout |
+| `DETAILED_HEALTH_COMPONENT_TIMEOUT` | 2s | Per-component check timeout |
+| `DETAILED_HEALTH_DB_DEGRADED_THRESHOLD` | 200ms | DB latency threshold for degraded |
+| `DETAILED_HEALTH_CACHE_DEGRADED_THRESHOLD` | 100ms | Redis latency threshold for degraded |
+| `DETAILED_HEALTH_STORAGE_DEGRADED_THRESHOLD` | 500ms | Storage latency threshold for degraded |
+| `DETAILED_HEALTH_EMAIL_DEGRADED_THRESHOLD` | 1s | Email provider latency threshold for degraded |
+| `DETAILED_HEALTH_WORKER_STALE_THRESHOLD` | 60s | Worker staleness threshold for degraded |
+
+**Permissions:**
+| Permission | Resource | Action | Description |
+|-----------|----------|--------|-------------|
+| `health:view` | health | view | View detailed component health status |
+
+**HTTP Status Codes:**
+- 200 — overall `ok` or `degraded`
+- 503 — overall `unhealthy`
+- 401 — no JWT token
+- 403 — JWT valid but no `health:view` permission
 
 ---
 
@@ -1570,8 +1609,7 @@ eplayHeaders allowlist: Content-Type, Content-Encoding, Location, X-Request-Id, 
 | Circuit Breaker | P3-Production | ✅ Complete | V2 §3.1 |
 | OpenTelemetry | P3-Production | ✅ Complete | V2 §3.2 |
 
-### ❌ Not Implemented (5 features — V2 remaining)
-| Enhanced Health | P3-Production | Low | 0.5d | Health handler | V2 §3.3 |
+### ❌ Not Implemented (4 features — V2 remaining)
 | Inbound Webhooks | P4-Advanced | Medium-High | 3d | Webhook system + job queue | V2 §4.1 |
 | Scheduled Tasks | P4-Advanced | Medium | 2d | Job queue | V2 §4.2 |
 | Bulk Operations | P4-Advanced | Medium | 2d | Job queue | V2 §4.3 |
