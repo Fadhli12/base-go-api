@@ -135,8 +135,8 @@ func (m *MockRefreshTokenRepositoryForTwoFactorService) DeleteByToken(ctx contex
 	return args.Error(0)
 }
 
-func (m *MockRefreshTokenRepositoryForTwoFactorService) DeleteExpired(ctx context.Context) error {
-	args := m.Called(ctx)
+func (m *MockRefreshTokenRepositoryForTwoFactorService) DeleteExpired(ctx context.Context, retentionDays int) error {
+	args := m.Called(ctx, retentionDays)
 	return args.Error(0)
 }
 
@@ -249,8 +249,8 @@ func (m *MockRefreshTokenRepositoryForTwoFactorService) SoftDeleteByID(ctx conte
 	return args.Error(0)
 }
 
-func (m *MockRefreshTokenRepositoryForTwoFactorService) CleanupExpired(ctx context.Context) (int64, error) {
-	args := m.Called(ctx)
+func (m *MockRefreshTokenRepositoryForTwoFactorService) CleanupExpired(ctx context.Context, retentionDays int) (int64, error) {
+	args := m.Called(ctx, retentionDays)
 	return args.Get(0).(int64), args.Error(1)
 }
 

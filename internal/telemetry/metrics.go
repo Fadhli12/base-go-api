@@ -10,40 +10,69 @@ import (
 	"go.opentelemetry.io/otel/metric"
 )
 
-// RegisterHTTPMetrics registers standard HTTP server metrics with the global
-// MeterProvider. This creates request duration, request count, and response
-// size metrics that are automatically populated by the otelecho middleware.
-func RegisterHTTPMetrics() error {
+// HTTPMetricsRecorder holds the OpenTelemetry instruments used by the HTTP
+// metrics middleware to record per-request duration, count, and response size.
+//
+// A nil-safe no-op recorder is returned when metrics are disabled, so callers
+// can unconditionally wire the middleware without branching on feature flags.
+//
+// All instruments use the semantic-conventions naming scheme
+// (https://opentelemetry.io/docs/specs/semconv/http/http-metrics/):
+//
+//	http.server.request.duration   Float64Histogram, seconds
+//	http.server.request.count      Int64Counter
+//	http.server.response.size      Int64Histogram, bytes
+type HTTPMetricsRecorder struct {
+	RequestDuration metric.Float64Histogram
+	RequestCount    metric.Int64Counter
+	ResponseSize    metric.Int64Histogram
+}
+
+// RegisterHTTPMetrics creates the standard HTTP server instruments on the
+// global MeterProvider and returns a recorder holding references to them.
+//
+// The recorder is then passed to middleware.OTelHTTPMetricsMiddleware which
+// records one observation per request. Without that middleware, the
+// instruments remain registered but emit zero data points — so callers MUST
+// wire the middleware for the metrics to be meaningful.
+//
+// Returns a no-op recorder (nil instruments) if the global MeterProvider is
+// the default no-op provider; in that case the middleware will short-circuit.
+func RegisterHTTPMetrics() (*HTTPMetricsRecorder, error) {
 	mp := otel.GetMeterProvider()
 	meter := mp.Meter("go-api.http")
 
-	// Register HTTP request duration histogram
-	if _, err := meter.Float64Histogram(
+	duration, err := meter.Float64Histogram(
 		"http.server.request.duration",
 		metric.WithDescription("Duration of HTTP server requests"),
 		metric.WithUnit("s"),
-	); err != nil {
-		return err
+	)
+	if err != nil {
+		return nil, err
 	}
 
-	// Register HTTP request counter
-	if _, err := meter.Int64Counter(
+	count, err := meter.Int64Counter(
 		"http.server.request.count",
 		metric.WithDescription("Count of HTTP server requests"),
-	); err != nil {
-		return err
+	)
+	if err != nil {
+		return nil, err
 	}
 
-	// Register HTTP response size histogram
-	if _, err := meter.Int64Histogram(
+	responseSize, err := meter.Int64Histogram(
 		"http.server.response.size",
 		metric.WithDescription("Size of HTTP server responses"),
 		metric.WithUnit("By"),
-	); err != nil {
-		return err
+	)
+	if err != nil {
+		return nil, err
 	}
 
-	return nil
+	return &HTTPMetricsRecorder{
+		RequestDuration: duration,
+		RequestCount:    count,
+		ResponseSize:    responseSize,
+	}, nil
 }
 
 // PrometheusHandler returns an http.Handler that serves Prometheus metrics.

@@ -2,7 +2,6 @@
 package middleware
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/example/go-api-base/internal/auth"
@@ -312,22 +311,4 @@ func extractTraceID(c echo.Context) string {
 	c.SetRequest(c.Request().WithContext(ctx))
 
 	return traceID
-}
-
-// recoverFromPanic recovers from panics and logs them
-// This should be used in combination with the Recover middleware
-func recoverFromPanic(c echo.Context, log logger.Logger) {
-	if r := recover(); r != nil {
-		err, ok := r.(error)
-		if !ok {
-			err = fmt.Errorf("panic: %v", r)
-		}
-
-		log.Error(c.Request().Context(), "panic recovered",
-			log.String("error", err.Error()),
-		)
-
-		// Re-panic so Recover middleware can handle it
-		panic(r)
-	}
 }

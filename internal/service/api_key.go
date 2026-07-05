@@ -18,6 +18,13 @@ import (
 	"gorm.io/datatypes"
 )
 
+// PermissionEnforcer is the minimal enforcer interface used by APIKeyService
+// to validate that a user holds the permissions they are trying to grant to
+// an API key.
+type PermissionEnforcer interface {
+	Enforce(sub, dom, obj, act string) (bool, error)
+}
+
 // KeyPrefix constants for API key format
 const (
 	KeyPrefixLive = "ak_live_"
@@ -31,18 +38,24 @@ type APIKeyService struct {
 	apiKeyRepo repository.APIKeyRepository
 	userRepo   repository.UserRepository
 	auditSvc   *AuditService
+	enforcer   PermissionEnforcer
 }
 
-// NewAPIKeyService creates a new APIKeyService instance
+// NewAPIKeyService creates a new APIKeyService instance.
+// enforcer is used to validate that requested scopes are a subset of the
+// user's actual permissions. May be nil in legacy/test paths — in that case
+// scope permission validation is skipped (format-only).
 func NewAPIKeyService(
 	apiKeyRepo repository.APIKeyRepository,
 	userRepo repository.UserRepository,
 	auditSvc *AuditService,
+	enforcer PermissionEnforcer,
 ) *APIKeyService {
 	return &APIKeyService{
 		apiKeyRepo: apiKeyRepo,
 		userRepo:   userRepo,
 		auditSvc:   auditSvc,
+		enforcer:   enforcer,
 	}
 }
 
@@ -53,8 +66,9 @@ type APIKeyWithSecret struct {
 	KeyHash string // For testing/debugging
 }
 
-// Create creates a new API key for a user
-func (s *APIKeyService) Create(ctx context.Context, userID uuid.UUID, req request.CreateAPIKeyRequest) (*APIKeyWithSecret, error) {
+// Create creates a new API key for a user.
+// orgID is the organization domain for permission checks (uuid.Nil = global).
+func (s *APIKeyService) Create(ctx context.Context, userID uuid.UUID, orgID uuid.UUID, req request.CreateAPIKeyRequest) (*APIKeyWithSecret, error) {
 	// Validate user exists
 	_, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
@@ -69,11 +83,9 @@ func (s *APIKeyService) Create(ctx context.Context, userID uuid.UUID, req reques
 		return nil, apperrors.NewAppError("VALIDATION_ERROR", "Expiration must be in the future", 422)
 	}
 
-	// Validate scopes format
-	for _, scope := range req.Scopes {
-		if !request.IsValidScope(scope) {
-			return nil, apperrors.NewAppError("VALIDATION_ERROR", fmt.Sprintf("Invalid scope format: %s", scope), 422)
-		}
+	// Validate scopes: format + permission subset
+	if err := s.ValidateScopes(ctx, userID, orgID, req.Scopes); err != nil {
+		return nil, err
 	}
 
 	// Generate key and hash
@@ -240,23 +252,50 @@ func (s *APIKeyService) Validate(ctx context.Context, key string) (*domain.APIKe
 	return apiKey, &apiKey.User, nil
 }
 
-// ValidateScopes validates that the requested scopes are valid and a subset of user's permissions
-// This is a placeholder - actual permission check would query the permission system
-func (s *APIKeyService) ValidateScopes(ctx context.Context, userID uuid.UUID, scopes []string) error {
+// ValidateScopes validates that the requested scopes are well-formed and a
+// subset of the user's effective permissions (checked via the enforcer).
+// When no enforcer is configured, only format validation is performed.
+// orgID is the organization domain for permission checks (uuid.Nil = global).
+func (s *APIKeyService) ValidateScopes(ctx context.Context, userID uuid.UUID, orgID uuid.UUID, scopes []string) error {
 	if len(scopes) == 0 {
 		return apperrors.NewAppError("VALIDATION_ERROR", "At least one scope is required", 422)
 	}
 
-	// Validate format
 	for _, scope := range scopes {
 		if !request.IsValidScope(scope) {
 			return apperrors.NewAppError("VALIDATION_ERROR", fmt.Sprintf("Invalid scope format: %s", scope), 422)
 		}
 	}
 
-	// TODO: Actual permission validation against user's effective permissions
-	// This would require integrating with the permission enforcer
-	// For now, we accept all valid-format scopes
+	if s.enforcer == nil {
+		return nil
+	}
+
+	dom := orgID.String()
+	if dom == uuid.Nil.String() {
+		dom = "default"
+	}
+	sub := userID.String()
+
+	for _, scope := range scopes {
+		if scope == request.ScopeWildcard {
+			continue
+		}
+
+		resource, action := request.ParseScope(scope)
+		if resource == "" || action == "" {
+			return apperrors.NewAppError("VALIDATION_ERROR", fmt.Sprintf("Invalid scope: %s", scope), 422)
+		}
+
+		allowed, err := s.enforcer.Enforce(sub, dom, resource, action)
+		if err != nil {
+			return apperrors.WrapInternal(fmt.Errorf("permission check failed for scope %q: %w", scope, err))
+		}
+		if !allowed {
+			return apperrors.NewAppError("FORBIDDEN_SCOPE",
+				fmt.Sprintf("You do not have permission: %s", scope), 403)
+		}
+	}
 
 	return nil
 }

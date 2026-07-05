@@ -66,6 +66,7 @@ type Server struct {
 	emailProvider         service.EmailProvider
 	tracerProvider      *sdktrace.TracerProvider
 	meterProvider       *sdkmetric.MeterProvider
+	httpMetricsRecorder *telemetry.HTTPMetricsRecorder
 	userService    *service.UserService
 	invoiceService *invoice.Service
 	newsService    *service.NewsService
@@ -141,6 +142,21 @@ func NewServer(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cache
 		)
 		e.Use(rateLimiter.Middleware())
 	}
+
+	// Register HTTP server metrics (duration, count, response size) and apply
+	// the recording middleware. The recorder is nil-safe when metrics are
+	// disabled, in which case the middleware becomes a pass-through.
+	// Placed AFTER the rate limiter so 429s are not counted as real traffic.
+	if mp != nil {
+		recorder, err := telemetry.RegisterHTTPMetrics()
+		if err != nil {
+			slog.Error("failed to register HTTP metrics", "error", err)
+			// Non-fatal: middleware will no-op with a nil recorder.
+		} else {
+			s.httpMetricsRecorder = recorder
+		}
+	}
+	e.Use(middleware.OTelHTTPMetricsMiddleware(s.httpMetricsRecorder))
 
 	return s
 }
@@ -725,7 +741,7 @@ func (s *Server) RegisterRoutes() {
 	tagHandler := handler.NewTagHandler(tagService)
 
 	// Initialize API key service
-	apiKeyService := service.NewAPIKeyService(apiKeyRepo, userRepo, auditService)
+	apiKeyService := service.NewAPIKeyService(apiKeyRepo, userRepo, auditService, s.enforcer)
 	apiKeyHandler := handler.NewAPIKeyHandler(apiKeyService)
 
 	// Initialize storage driver

@@ -19,6 +19,9 @@ func TestSessionReaper_StartStop(t *testing.T) {
 	logger := slog.Default()
 	reaper := service.NewSessionReaper(repo, cfg, logger)
 
+	repo.On("CleanupExpired", mock.Anything, mock.AnythingOfType("int")).Return(int64(0), nil)
+	repo.On("DeleteExpired", mock.Anything, mock.AnythingOfType("int")).Return(nil)
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -41,7 +44,8 @@ func TestSessionReaper_CleanupCalled(t *testing.T) {
 	logger := slog.Default()
 	reaper := service.NewSessionReaper(repo, cfg, logger)
 
-	repo.On("CleanupExpired", mock.Anything).Return(int64(5), nil)
+	repo.On("CleanupExpired", mock.Anything, mock.AnythingOfType("int")).Return(int64(5), nil)
+	repo.On("DeleteExpired", mock.Anything, mock.AnythingOfType("int")).Return(nil)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -52,7 +56,7 @@ func TestSessionReaper_CleanupCalled(t *testing.T) {
 
 	reaper.Stop()
 
-	repo.AssertCalled(t, "CleanupExpired", mock.Anything)
+	repo.AssertCalled(t, "CleanupExpired", mock.Anything, mock.AnythingOfType("int"))
 }
 
 func TestSessionReaper_DefaultInterval(t *testing.T) {
@@ -66,6 +70,9 @@ func TestSessionReaper_DefaultInterval(t *testing.T) {
 	}
 	logger := slog.Default()
 	reaper := service.NewSessionReaper(repo, cfg, logger)
+
+	repo.On("CleanupExpired", mock.Anything, mock.AnythingOfType("int")).Return(int64(0), nil)
+	repo.On("DeleteExpired", mock.Anything, mock.AnythingOfType("int")).Return(nil)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -89,7 +96,8 @@ func TestSessionReaper_CleanupError(t *testing.T) {
 	logger := slog.Default()
 	reaper := service.NewSessionReaper(repo, cfg, logger)
 
-	repo.On("CleanupExpired", mock.Anything).Return(int64(0), assert.AnError)
+	repo.On("CleanupExpired", mock.Anything, mock.AnythingOfType("int")).Return(int64(0), assert.AnError)
+	repo.On("DeleteExpired", mock.Anything, mock.AnythingOfType("int")).Return(nil)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -100,7 +108,7 @@ func TestSessionReaper_CleanupError(t *testing.T) {
 
 	reaper.Stop()
 
-	repo.AssertCalled(t, "CleanupExpired", mock.Anything)
+	repo.AssertCalled(t, "CleanupExpired", mock.Anything, mock.AnythingOfType("int"))
 }
 
 func TestSessionReaper_DefaultRetentionDays(t *testing.T) {
@@ -115,7 +123,8 @@ func TestSessionReaper_DefaultRetentionDays(t *testing.T) {
 	logger := slog.Default()
 	reaper := service.NewSessionReaper(repo, cfg, logger)
 
-	repo.On("CleanupExpired", mock.Anything).Return(int64(2), nil)
+	repo.On("CleanupExpired", mock.Anything, mock.AnythingOfType("int")).Return(int64(2), nil)
+	repo.On("DeleteExpired", mock.Anything, mock.AnythingOfType("int")).Return(nil)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -126,7 +135,7 @@ func TestSessionReaper_DefaultRetentionDays(t *testing.T) {
 
 	reaper.Stop()
 
-	repo.AssertCalled(t, "CleanupExpired", mock.Anything)
+	repo.AssertCalled(t, "CleanupExpired", mock.Anything, mock.AnythingOfType("int"))
 }
 
 func TestNewSessionReaper(t *testing.T) {
@@ -151,7 +160,8 @@ func TestSessionReaper_ZeroCleanupCount(t *testing.T) {
 	logger := slog.Default()
 	reaper := service.NewSessionReaper(repo, cfg, logger)
 
-	repo.On("CleanupExpired", mock.Anything).Return(int64(0), nil)
+	repo.On("CleanupExpired", mock.Anything, mock.AnythingOfType("int")).Return(int64(0), nil)
+	repo.On("DeleteExpired", mock.Anything, mock.AnythingOfType("int")).Return(nil)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -162,7 +172,7 @@ func TestSessionReaper_ZeroCleanupCount(t *testing.T) {
 
 	reaper.Stop()
 
-	repo.AssertCalled(t, "CleanupExpired", mock.Anything)
+	repo.AssertCalled(t, "CleanupExpired", mock.Anything, mock.AnythingOfType("int"))
 }
 
 func TestSessionReaper_StopWithoutStart(t *testing.T) {

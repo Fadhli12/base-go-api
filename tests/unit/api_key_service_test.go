@@ -2,6 +2,7 @@ package unit
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -100,6 +101,15 @@ type MockUserRepositoryForAPIKey struct {
 	mock.Mock
 }
 
+type MockPermissionEnforcerForAPIKey struct {
+	mock.Mock
+}
+
+func (m *MockPermissionEnforcerForAPIKey) Enforce(sub, dom, obj, act string) (bool, error) {
+	args := m.Called(sub, dom, obj, act)
+	return args.Bool(0), args.Error(1)
+}
+
 func (m *MockUserRepositoryForAPIKey) Create(ctx context.Context, user *domain.User) error {
 	args := m.Called(ctx, user)
 	return args.Error(0)
@@ -158,13 +168,13 @@ func TestAPIKeyService_Create(t *testing.T) {
 		userRepo.On("FindByID", mock.Anything, userID).Return(user, nil)
 		apiKeyRepo.On("Create", mock.Anything, mock.AnythingOfType("*domain.APIKey")).Return(nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		req := request.CreateAPIKeyRequest{
 			Name:   "test-key",
 			Scopes: []string{"invoices:view"},
 		}
 
-		result, err := svc.Create(context.Background(), userID, req)
+		result, err := svc.Create(context.Background(), userID, uuid.Nil, req)
 		require.NoError(t, err)
 		assert.NotNil(t, result)
 		assert.NotNil(t, result.APIKey)
@@ -182,13 +192,13 @@ func TestAPIKeyService_Create(t *testing.T) {
 		userID := uuid.New()
 		userRepo.On("FindByID", mock.Anything, userID).Return(nil, apperrors.ErrNotFound)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		req := request.CreateAPIKeyRequest{
 			Name:   "test-key",
 			Scopes: []string{"invoices:view"},
 		}
 
-		result, err := svc.Create(context.Background(), userID, req)
+		result, err := svc.Create(context.Background(), userID, uuid.Nil, req)
 		assert.Nil(t, result)
 		assert.Error(t, err)
 		appErr, ok := err.(*apperrors.AppError)
@@ -206,7 +216,7 @@ func TestAPIKeyService_Create(t *testing.T) {
 		user := &domain.User{ID: userID, Email: "test@example.com"}
 		userRepo.On("FindByID", mock.Anything, userID).Return(user, nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		pastExpiry := time.Now().Add(-1 * time.Hour)
 		req := request.CreateAPIKeyRequest{
 			Name:      "test-key",
@@ -214,7 +224,7 @@ func TestAPIKeyService_Create(t *testing.T) {
 			ExpiresAt: &pastExpiry,
 		}
 
-		result, err := svc.Create(context.Background(), userID, req)
+		result, err := svc.Create(context.Background(), userID, uuid.Nil, req)
 		assert.Nil(t, result)
 		assert.Error(t, err)
 		appErr, ok := err.(*apperrors.AppError)
@@ -232,13 +242,13 @@ func TestAPIKeyService_Create(t *testing.T) {
 		user := &domain.User{ID: userID, Email: "test@example.com"}
 		userRepo.On("FindByID", mock.Anything, userID).Return(user, nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		req := request.CreateAPIKeyRequest{
 			Name:   "test-key",
 			Scopes: []string{"invalidscope"},
 		}
 
-		result, err := svc.Create(context.Background(), userID, req)
+		result, err := svc.Create(context.Background(), userID, uuid.Nil, req)
 		assert.Nil(t, result)
 		assert.Error(t, err)
 		appErr, ok := err.(*apperrors.AppError)
@@ -257,13 +267,13 @@ func TestAPIKeyService_Create(t *testing.T) {
 		userRepo.On("FindByID", mock.Anything, userID).Return(user, nil)
 		apiKeyRepo.On("Create", mock.Anything, mock.AnythingOfType("*domain.APIKey")).Return(apperrors.ErrConflict)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		req := request.CreateAPIKeyRequest{
 			Name:   "test-key",
 			Scopes: []string{"invoices:view"},
 		}
 
-		result, err := svc.Create(context.Background(), userID, req)
+		result, err := svc.Create(context.Background(), userID, uuid.Nil, req)
 		assert.Nil(t, result)
 		assert.Error(t, err)
 		appErr, ok := err.(*apperrors.AppError)
@@ -283,7 +293,7 @@ func TestAPIKeyService_List(t *testing.T) {
 		keys := []domain.APIKey{{ID: uuid.New(), UserID: userID, Name: "key1"}}
 		apiKeyRepo.On("FindByUserID", mock.Anything, userID, 20, 0).Return(keys, int64(1), nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		result, total, err := svc.List(context.Background(), userID, 0, 0)
 		require.NoError(t, err)
 		assert.Len(t, result, 1)
@@ -299,7 +309,7 @@ func TestAPIKeyService_List(t *testing.T) {
 		userID := uuid.New()
 		apiKeyRepo.On("FindByUserID", mock.Anything, userID, 100, 0).Return([]domain.APIKey{}, int64(0), nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		result, _, err := svc.List(context.Background(), userID, 200, 0)
 		require.NoError(t, err)
 		assert.Len(t, result, 0)
@@ -318,7 +328,7 @@ func TestAPIKeyService_GetByID(t *testing.T) {
 		apiKey := &domain.APIKey{ID: keyID, UserID: userID, Name: "my-key"}
 		apiKeyRepo.On("FindByID", mock.Anything, keyID).Return(apiKey, nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		result, err := svc.GetByID(context.Background(), userID, keyID)
 		require.NoError(t, err)
 		assert.Equal(t, keyID, result.ID)
@@ -336,7 +346,7 @@ func TestAPIKeyService_GetByID(t *testing.T) {
 		apiKey := &domain.APIKey{ID: keyID, UserID: otherUserID, Name: "my-key"}
 		apiKeyRepo.On("FindByID", mock.Anything, keyID).Return(apiKey, nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		result, err := svc.GetByID(context.Background(), userID, keyID)
 		assert.Nil(t, result)
 		assert.Error(t, err)
@@ -354,7 +364,7 @@ func TestAPIKeyService_GetByID(t *testing.T) {
 		keyID := uuid.New()
 		apiKeyRepo.On("FindByID", mock.Anything, keyID).Return(nil, apperrors.ErrNotFound)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		result, err := svc.GetByID(context.Background(), uuid.New(), keyID)
 		assert.Nil(t, result)
 		assert.Error(t, err)
@@ -374,7 +384,7 @@ func TestAPIKeyService_Revoke(t *testing.T) {
 		apiKeyRepo.On("FindByID", mock.Anything, keyID).Return(apiKey, nil)
 		apiKeyRepo.On("Revoke", mock.Anything, keyID).Return(nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		err := svc.Revoke(context.Background(), userID, keyID)
 		assert.NoError(t, err)
 	})
@@ -391,7 +401,7 @@ func TestAPIKeyService_Revoke(t *testing.T) {
 		apiKey := &domain.APIKey{ID: keyID, UserID: userID, Name: "my-key", RevokedAt: &now}
 		apiKeyRepo.On("FindByID", mock.Anything, keyID).Return(apiKey, nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		err := svc.Revoke(context.Background(), userID, keyID)
 		assert.Error(t, err)
 		appErr, ok := err.(*apperrors.AppError)
@@ -409,7 +419,7 @@ func TestAPIKeyService_Validate(t *testing.T) {
 
 		apiKeyRepo.On("FindByKeyHashWithUser", mock.Anything, mock.AnythingOfType("string")).Return(nil, apperrors.ErrNotFound)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		key := service.KeyPrefixLive + strings.Repeat("0", 64)
 		_, _, err := svc.Validate(context.Background(), key)
 		assert.Error(t, err)
@@ -436,7 +446,7 @@ func TestAPIKeyService_Validate(t *testing.T) {
 		}
 		apiKeyRepo.On("FindByKeyHashWithUser", mock.Anything, mock.AnythingOfType("string")).Return(apiKey, nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		key := service.KeyPrefixLive + strings.Repeat("0", 64)
 		_, _, err := svc.Validate(context.Background(), key)
 		assert.Error(t, err)
@@ -450,8 +460,8 @@ func TestAPIKeyService_ValidateScopes(t *testing.T) {
 		_, auditSvc := newTestAuditServiceForAPIKey()
 		defer auditSvc.Shutdown()
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
-		err := svc.ValidateScopes(context.Background(), uuid.New(), []string{})
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
+		err := svc.ValidateScopes(context.Background(), uuid.New(), uuid.Nil, []string{})
 		assert.Error(t, err)
 	})
 
@@ -461,8 +471,8 @@ func TestAPIKeyService_ValidateScopes(t *testing.T) {
 		_, auditSvc := newTestAuditServiceForAPIKey()
 		defer auditSvc.Shutdown()
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
-		err := svc.ValidateScopes(context.Background(), uuid.New(), []string{"noseparator"})
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
+		err := svc.ValidateScopes(context.Background(), uuid.New(), uuid.Nil, []string{"noseparator"})
 		assert.Error(t, err)
 	})
 
@@ -472,8 +482,8 @@ func TestAPIKeyService_ValidateScopes(t *testing.T) {
 		_, auditSvc := newTestAuditServiceForAPIKey()
 		defer auditSvc.Shutdown()
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
-		err := svc.ValidateScopes(context.Background(), uuid.New(), []string{"invoices:view", "users:manage"})
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
+		err := svc.ValidateScopes(context.Background(), uuid.New(), uuid.Nil, []string{"invoices:view", "users:manage"})
 		assert.NoError(t, err)
 	})
 
@@ -483,9 +493,92 @@ func TestAPIKeyService_ValidateScopes(t *testing.T) {
 		_, auditSvc := newTestAuditServiceForAPIKey()
 		defer auditSvc.Shutdown()
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
-		err := svc.ValidateScopes(context.Background(), uuid.New(), []string{"*"})
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
+		err := svc.ValidateScopes(context.Background(), uuid.New(), uuid.Nil, []string{"*"})
 		assert.NoError(t, err)
+	})
+
+	t.Run("enforcer grants all requested scopes", func(t *testing.T) {
+		apiKeyRepo := new(MockAPIKeyRepository)
+		userRepo := new(MockUserRepositoryForAPIKey)
+		_, auditSvc := newTestAuditServiceForAPIKey()
+		defer auditSvc.Shutdown()
+
+		enforcer := new(MockPermissionEnforcerForAPIKey)
+		userID := uuid.New()
+		enforcer.On("Enforce", userID.String(), "default", "invoices", "view").Return(true, nil)
+		enforcer.On("Enforce", userID.String(), "default", "users", "manage").Return(true, nil)
+
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, enforcer)
+		err := svc.ValidateScopes(context.Background(), userID, uuid.Nil, []string{"invoices:view", "users:manage"})
+		assert.NoError(t, err)
+		enforcer.AssertExpectations(t)
+	})
+
+	t.Run("enforcer denies scope", func(t *testing.T) {
+		apiKeyRepo := new(MockAPIKeyRepository)
+		userRepo := new(MockUserRepositoryForAPIKey)
+		_, auditSvc := newTestAuditServiceForAPIKey()
+		defer auditSvc.Shutdown()
+
+		enforcer := new(MockPermissionEnforcerForAPIKey)
+		userID := uuid.New()
+		enforcer.On("Enforce", userID.String(), "default", "invoices", "view").Return(true, nil)
+		enforcer.On("Enforce", userID.String(), "default", "users", "manage").Return(false, nil)
+
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, enforcer)
+		err := svc.ValidateScopes(context.Background(), userID, uuid.Nil, []string{"invoices:view", "users:manage"})
+		require.Error(t, err)
+		appErr, ok := err.(*apperrors.AppError)
+		require.True(t, ok)
+		assert.Equal(t, 403, appErr.HTTPStatus)
+		assert.Equal(t, "FORBIDDEN_SCOPE", appErr.Code)
+	})
+
+	t.Run("enforcer error wraps internally", func(t *testing.T) {
+		apiKeyRepo := new(MockAPIKeyRepository)
+		userRepo := new(MockUserRepositoryForAPIKey)
+		_, auditSvc := newTestAuditServiceForAPIKey()
+		defer auditSvc.Shutdown()
+
+		enforcer := new(MockPermissionEnforcerForAPIKey)
+		userID := uuid.New()
+		enforcer.On("Enforce", userID.String(), "default", "invoices", "view").Return(false, errors.New("casbin down"))
+
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, enforcer)
+		err := svc.ValidateScopes(context.Background(), userID, uuid.Nil, []string{"invoices:view"})
+		require.Error(t, err)
+	})
+
+	t.Run("wildcard bypasses enforcer", func(t *testing.T) {
+		apiKeyRepo := new(MockAPIKeyRepository)
+		userRepo := new(MockUserRepositoryForAPIKey)
+		_, auditSvc := newTestAuditServiceForAPIKey()
+		defer auditSvc.Shutdown()
+
+		enforcer := new(MockPermissionEnforcerForAPIKey)
+
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, enforcer)
+		err := svc.ValidateScopes(context.Background(), uuid.New(), uuid.Nil, []string{"*"})
+		assert.NoError(t, err)
+		enforcer.AssertNotCalled(t, "Enforce", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("uses org domain when orgID is set", func(t *testing.T) {
+		apiKeyRepo := new(MockAPIKeyRepository)
+		userRepo := new(MockUserRepositoryForAPIKey)
+		_, auditSvc := newTestAuditServiceForAPIKey()
+		defer auditSvc.Shutdown()
+
+		enforcer := new(MockPermissionEnforcerForAPIKey)
+		userID := uuid.New()
+		orgID := uuid.New()
+		enforcer.On("Enforce", userID.String(), orgID.String(), "invoices", "view").Return(true, nil)
+
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, enforcer)
+		err := svc.ValidateScopes(context.Background(), userID, orgID, []string{"invoices:view"})
+		assert.NoError(t, err)
+		enforcer.AssertExpectations(t)
 	})
 }
 
@@ -499,7 +592,7 @@ func TestAPIKeyService_CountActiveByUserID(t *testing.T) {
 		userID := uuid.New()
 		apiKeyRepo.On("CountActiveByUserID", mock.Anything, userID).Return(int64(3), nil)
 
-		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc)
+		svc := service.NewAPIKeyService(apiKeyRepo, userRepo, auditSvc, nil)
 		count, err := svc.CountActiveByUserID(context.Background(), userID)
 		require.NoError(t, err)
 		assert.Equal(t, int64(3), count)

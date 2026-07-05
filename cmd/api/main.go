@@ -334,11 +334,6 @@ func runServer() error {
 		}
 		meterProvider = mp
 
-		if err := telemetry.RegisterHTTPMetrics(); err != nil {
-			slog.Error("failed to register HTTP metrics", "error", err)
-			// Non-fatal: metrics registration failure shouldn't stop the server
-		}
-
 		slog.Info("OpenTelemetry metrics initialized",
 			"metrics_path", cfg.OTel.MetricsPath,
 		)

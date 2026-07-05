@@ -197,6 +197,11 @@ func (m *MockCacheDriver) IncrBy(ctx context.Context, key string, value int64, t
 	return args.Get(0).(int64), args.Error(1)
 }
 
+func (m *MockCacheDriver) Touch(ctx context.Context, key string, ttlSeconds int) error {
+	args := m.Called(ctx, key, ttlSeconds)
+	return args.Error(0)
+}
+
 // Helper to create a NotificationService with mocks
 func newTestNotificationService(
 	notifRepo *MockNotificationRepository,

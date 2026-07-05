@@ -95,8 +95,8 @@ func (m *MockRefreshTokenRepositoryAuth) RevokeAllByUser(ctx context.Context, us
 	return args.Error(0)
 }
 
-func (m *MockRefreshTokenRepositoryAuth) DeleteExpired(ctx context.Context) error {
-	args := m.Called(ctx)
+func (m *MockRefreshTokenRepositoryAuth) DeleteExpired(ctx context.Context, retentionDays int) error {
+	args := m.Called(ctx, retentionDays)
 	return args.Error(0)
 }
 
@@ -168,8 +168,8 @@ func (m *MockRefreshTokenRepositoryAuth) SoftDeleteByID(ctx context.Context, id 
 	return args.Error(0)
 }
 
-func (m *MockRefreshTokenRepositoryAuth) CleanupExpired(ctx context.Context) (int64, error) {
-	args := m.Called(ctx)
+func (m *MockRefreshTokenRepositoryAuth) CleanupExpired(ctx context.Context, retentionDays int) (int64, error) {
+	args := m.Called(ctx, retentionDays)
 	return args.Get(0).(int64), args.Error(1)
 }
 

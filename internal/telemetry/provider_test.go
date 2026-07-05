@@ -157,9 +157,21 @@ func TestRegisterHTTPMetrics(t *testing.T) {
 	defer ShutdownMeterProvider(mp, 5*time.Second)
 
 	// Register HTTP metrics - this uses the global meter provider
-	err = RegisterHTTPMetrics()
+	recorder, err := RegisterHTTPMetrics()
 	if err != nil {
 		t.Errorf("expected no error registering HTTP metrics: %v", err)
+	}
+	if recorder == nil {
+		t.Fatal("expected non-nil recorder")
+	}
+	if recorder.RequestDuration == nil {
+		t.Error("expected non-nil RequestDuration instrument")
+	}
+	if recorder.RequestCount == nil {
+		t.Error("expected non-nil RequestCount instrument")
+	}
+	if recorder.ResponseSize == nil {
+		t.Error("expected non-nil ResponseSize instrument")
 	}
 }
 

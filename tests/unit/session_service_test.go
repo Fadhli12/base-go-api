@@ -62,8 +62,8 @@ func (m *MockRefreshTokenRepositorySession) RevokeAllByUser(ctx context.Context,
 	return args.Error(0)
 }
 
-func (m *MockRefreshTokenRepositorySession) CleanupExpired(ctx context.Context) (int64, error) {
-	args := m.Called(ctx)
+func (m *MockRefreshTokenRepositorySession) CleanupExpired(ctx context.Context, retentionDays int) (int64, error) {
+	args := m.Called(ctx, retentionDays)
 	return args.Get(0).(int64), args.Error(1)
 }
 
@@ -127,8 +127,8 @@ func (m *MockRefreshTokenRepositorySession) FindFamilyTokens(ctx context.Context
 	return args.Get(0).([]*domain.RefreshToken), args.Error(1)
 }
 
-func (m *MockRefreshTokenRepositorySession) DeleteExpired(ctx context.Context) error {
-	args := m.Called(ctx)
+func (m *MockRefreshTokenRepositorySession) DeleteExpired(ctx context.Context, retentionDays int) error {
+	args := m.Called(ctx, retentionDays)
 	return args.Error(0)
 }
 
