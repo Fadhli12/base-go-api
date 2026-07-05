@@ -96,6 +96,11 @@ func (m *MockJobRepository) Delete(ctx context.Context, jobID uuid.UUID) error {
 	return args.Error(0)
 }
 
+func (m *MockJobRepository) CountPending(ctx context.Context) (int64, error) {
+	args := m.Called(ctx)
+	return args.Get(0).(int64), args.Error(1)
+}
+
 // Helper to create JobService for testing
 func newTestJobService(mockRepo *MockJobRepository) *service.JobService {
 	cfg := config.DefaultJobConfig()

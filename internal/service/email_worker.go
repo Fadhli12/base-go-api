@@ -32,6 +32,10 @@ type EmailWorker struct {
 	// Metrics (thread-safe using atomic)
 	processedCount atomic.Int64
 	errorCount     atomic.Int64
+
+	// WorkerHealth: liveness tracking (race-free atomic access)
+	running                 atomic.Bool
+	lastProcessedAtUnixNano atomic.Int64
 }
 
 // NewEmailWorker creates a new email worker
@@ -56,6 +60,7 @@ func NewEmailWorker(
 // Start begins processing emails from the queue
 func (w *EmailWorker) Start(ctx context.Context) error {
 	w.ctx, w.cancel = context.WithCancel(ctx)
+	w.running.Store(true)
 
 	// Start worker goroutines
 	for i := 0; i < w.config.WorkerConcurrency; i++ {
@@ -74,6 +79,7 @@ func (w *EmailWorker) Start(ctx context.Context) error {
 // Stop gracefully shuts down the worker
 func (w *EmailWorker) Stop() error {
 	slog.Info("Stopping email worker...")
+	w.running.Store(false)
 	w.cancel()
 
 	// Wait for workers to finish with timeout
@@ -116,6 +122,7 @@ func (w *EmailWorker) worker(id int) {
 				// Brief pause on error to avoid tight loop
 				time.Sleep(1 * time.Second)
 			}
+			w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
 		}
 	}
 }
@@ -292,6 +299,22 @@ func (w *EmailWorker) GetMetrics() map[string]int64 {
 		"processed": w.processedCount.Load(),
 		"errors":    w.errorCount.Load(),
 	}
+}
+
+// Name returns the stable lowercase identifier for this worker.
+func (w *EmailWorker) Name() string { return "email_worker" }
+
+// IsAlive reports whether the worker's main loop is currently running.
+func (w *EmailWorker) IsAlive() bool { return w.running.Load() }
+
+// LastProcessedAt returns the timestamp of the most recently processed email.
+func (w *EmailWorker) LastProcessedAt() time.Time {
+	return time.Unix(0, w.lastProcessedAtUnixNano.Load())
+}
+
+// QueueDepth returns the current number of pending emails in the queue.
+func (w *EmailWorker) QueueDepth() (int64, error) {
+	return w.GetMetrics()["queue_depth"], nil
 }
 
 // RecoverDeadLetters moves dead letter queue emails back to main queue for retry

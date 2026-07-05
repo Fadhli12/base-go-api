@@ -61,6 +61,9 @@ type JobRepository interface {
 
 	// Delete removes a job (for dead letter cleanup).
 	Delete(ctx context.Context, jobID uuid.UUID) error
+
+	// CountPending returns the number of jobs currently in the queue (pending).
+	CountPending(ctx context.Context) (int64, error)
 }
 
 // jobRedisRepository implements JobRepository using Redis.
@@ -455,4 +458,14 @@ func (r *jobRedisRepository) Delete(ctx context.Context, jobID uuid.UUID) error 
 	}
 
 	return nil
+}
+
+// CountPending returns the number of jobs currently in the queue (pending).
+// Uses ZCARD on the Redis sorted set backing the queue.
+func (r *jobRedisRepository) CountPending(ctx context.Context) (int64, error) {
+	count, err := r.client.ZCard(ctx, r.queueKey).Result()
+	if err != nil {
+		return 0, errors.WrapInternal(err)
+	}
+	return count, nil
 }

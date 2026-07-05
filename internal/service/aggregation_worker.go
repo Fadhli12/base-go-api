@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/example/go-api-base/internal/config"
@@ -23,6 +24,10 @@ type AggregationWorker struct {
 	ctx            context.Context
 	cancel         context.CancelFunc
 	wg             sync.WaitGroup
+
+	// WorkerHealth: liveness tracking (race-free atomic access)
+	running                 atomic.Bool
+	lastProcessedAtUnixNano atomic.Int64
 }
 
 // NewAggregationWorker creates a new AggregationWorker instance.
@@ -43,6 +48,7 @@ func NewAggregationWorker(
 // Start begins the aggregation worker goroutine with a ticker.
 func (w *AggregationWorker) Start(ctx context.Context) {
 	w.ctx, w.cancel = context.WithCancel(ctx)
+	w.running.Store(true)
 
 	interval := w.config.AggregationInterval
 	if interval == 0 {
@@ -66,6 +72,7 @@ func (w *AggregationWorker) Start(ctx context.Context) {
 				return
 			case <-ticker.C:
 				w.run()
+				w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
 			}
 		}
 	}()
@@ -73,11 +80,28 @@ func (w *AggregationWorker) Start(ctx context.Context) {
 
 // Stop cancels the aggregation worker context and waits for the goroutine to finish.
 func (w *AggregationWorker) Stop() {
+	w.running.Store(false)
 	if w.cancel != nil {
 		w.cancel()
 	}
 	w.wg.Wait()
 	w.log.Info("aggregation worker shutdown complete")
+}
+
+// Name returns the stable lowercase identifier for this worker.
+func (w *AggregationWorker) Name() string { return "aggregation_worker" }
+
+// IsAlive reports whether the worker's main loop is currently running.
+func (w *AggregationWorker) IsAlive() bool { return w.running.Load() }
+
+// LastProcessedAt returns the timestamp of the most recently processed ticker fire.
+func (w *AggregationWorker) LastProcessedAt() time.Time {
+	return time.Unix(0, w.lastProcessedAtUnixNano.Load())
+}
+
+// QueueDepth returns ErrNotSupported — this ticker-driven worker has no queue.
+func (w *AggregationWorker) QueueDepth() (int64, error) {
+	return 0, ErrNotSupported
 }
 
 // Trigger executes a single aggregation cycle immediately.

@@ -62,6 +62,8 @@ type Server struct {
 	planAwareRateLimiter  *middleware.PlanAwareRateLimiter
 	gdprDataExportService *service.GDPRDataExportService
 	circuitBreakerService *service.CircuitBreakerService
+	detailedHealthService *service.DetailedHealthService
+	emailProvider         service.EmailProvider
 	tracerProvider      *sdktrace.TracerProvider
 	meterProvider       *sdkmetric.MeterProvider
 	userService    *service.UserService
@@ -485,6 +487,21 @@ func (s *Server) SetCircuitBreakerService(svc *service.CircuitBreakerService) {
 // CircuitBreakerService returns the circuit breaker service
 func (s *Server) CircuitBreakerService() *service.CircuitBreakerService {
 	return s.circuitBreakerService
+}
+
+// SetDetailedHealthService sets the detailed health service
+func (s *Server) SetDetailedHealthService(svc *service.DetailedHealthService) {
+	s.detailedHealthService = svc
+}
+
+// DetailedHealthService returns the detailed health service
+func (s *Server) DetailedHealthService() *service.DetailedHealthService {
+	return s.detailedHealthService
+}
+
+// EmailProvider returns the email provider set during route registration
+func (s *Server) EmailProvider() service.EmailProvider {
+	return s.emailProvider
 }
 
 // SetTracerProvider sets the OpenTelemetry TracerProvider for the server.
@@ -1027,6 +1044,12 @@ func (s *Server) RegisterRoutes() {
 		circuitBreakerHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}
 
+	// Detailed health routes
+	if s.detailedHealthService != nil {
+		detailedHealthHandler := handler.NewDetailedHealthHandler(s.detailedHealthService, s.AuditService(), s.enforcer)
+		detailedHealthHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
+
 	// OAuth provider and login routes
 	oauthEncryptionService, encryptionErr := service.NewOAuthEncryptionService([]byte(s.config.JWT.Secret))
 	if encryptionErr != nil {
@@ -1119,6 +1142,7 @@ func (s *Server) RegisterEmailRoutes(api *echo.Group) {
 	default:
 		emailProvider = service.NewSMTPProvider(&s.config.Email)
 	}
+	s.emailProvider = emailProvider
 	templateEngine := service.NewTemplateEngine(emailTemplateRepo)
 	emailService := service.NewEmailService(
 		&s.config.Email,

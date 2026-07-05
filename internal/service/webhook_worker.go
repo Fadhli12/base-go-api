@@ -36,6 +36,10 @@ type WebhookWorker struct {
 	deliveredCount   atomic.Int64
 	failedCount      atomic.Int64
 	rateLimitedCount atomic.Int64
+
+	// WorkerHealth: liveness tracking (race-free atomic access)
+	running              atomic.Bool
+	lastProcessedAtUnixNano atomic.Int64
 }
 
 // NewWebhookWorker creates a new WebhookWorker instance.
@@ -80,6 +84,7 @@ func (w *WebhookWorker) SetHTTPClient(client *http.Client) {
 // Start begins the worker goroutine pool and background maintenance tasks.
 func (w *WebhookWorker) Start() {
 	w.ctx, w.cancel = context.WithCancel(context.Background())
+	w.running.Store(true)
 
 	// Start worker goroutines
 	for i := 0; i < w.config.WorkerConcurrency; i++ {
@@ -101,6 +106,7 @@ func (w *WebhookWorker) Start() {
 // Stop gracefully shuts down the worker.
 func (w *WebhookWorker) Stop() {
 	slog.Info("Stopping webhook worker...")
+	w.running.Store(false)
 	w.cancel()
 
 	done := make(chan struct{})
@@ -128,6 +134,22 @@ func (w *WebhookWorker) Metrics() map[string]int64 {
 		"failed":       w.failedCount.Load(),
 		"rate_limited": w.rateLimitedCount.Load(),
 	}
+}
+
+// Name returns the stable lowercase identifier for this worker.
+func (w *WebhookWorker) Name() string { return "webhook_worker" }
+
+// IsAlive reports whether the worker's main loop is currently running.
+func (w *WebhookWorker) IsAlive() bool { return w.running.Load() }
+
+// LastProcessedAt returns the timestamp of the most recently processed delivery.
+func (w *WebhookWorker) LastProcessedAt() time.Time {
+	return time.Unix(0, w.lastProcessedAtUnixNano.Load())
+}
+
+// QueueDepth returns the current number of pending deliveries in the queue.
+func (w *WebhookWorker) QueueDepth() (int64, error) {
+	return w.Metrics()["queue_depth"], nil
 }
 
 // processLoop is the main worker loop that dequeues and processes deliveries.
@@ -162,13 +184,14 @@ func (w *WebhookWorker) processLoop() {
 				continue
 			}
 
-			if err := w.processDelivery(deliveryID); err != nil {
-				slog.Error("Failed to process webhook delivery",
-					"delivery_id", deliveryID,
-					"error", err,
-				)
-			}
+		if err := w.processDelivery(deliveryID); err != nil {
+			slog.Error("Failed to process webhook delivery",
+				"delivery_id", deliveryID,
+				"error", err,
+			)
 		}
+		w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
+	}
 	}
 }
 

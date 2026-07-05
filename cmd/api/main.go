@@ -537,6 +537,32 @@ func runServer() error {
 	circuitBreakerService.SetEventBus(eventBus)
 	slog.Info("Circuit breaker service initialized")
 
+	// Initialize detailed health service with worker liveness probes
+	var workerHealthProbes []service.WorkerHealth
+	if emailWorker != nil {
+		workerHealthProbes = append(workerHealthProbes, emailWorker)
+	}
+	if webhookWorker != nil {
+		workerHealthProbes = append(workerHealthProbes, webhookWorker)
+	}
+	if exportWorker != nil {
+		workerHealthProbes = append(workerHealthProbes, exportWorker)
+	}
+	if importWorker != nil {
+		workerHealthProbes = append(workerHealthProbes, importWorker)
+	}
+	if aggWorker := server.AggregationWorker(); aggWorker != nil {
+		workerHealthProbes = append(workerHealthProbes, aggWorker)
+	}
+	detailedHealthService := service.NewDetailedHealthService(
+		db, redisClient, server.StorageDriver(), server.EmailProvider(),
+		workerHealthProbes, cfg.DetailedHealth, log,
+	)
+	server.SetDetailedHealthService(detailedHealthService)
+	slog.Info("Detailed health service initialized",
+		slog.Int("workers_registered", len(workerHealthProbes)),
+	)
+
 	// Initialize activity reaper for 90-day archival
 	activityRepo := repository.NewActivityRepository(db)
 	activityReaper := service.NewActivityReaper(activityRepo, cfg.Activity, slog.Default())

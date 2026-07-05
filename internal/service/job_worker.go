@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/example/go-api-base/internal/config"
@@ -23,6 +24,10 @@ type JobWorker struct {
 	logger      *slog.Logger
 	stopCh      chan struct{}
 	doneCh      chan struct{}
+
+	// WorkerHealth: liveness tracking (race-free atomic access)
+	running                 atomic.Bool
+	lastProcessedAtUnixNano atomic.Int64
 }
 
 // NewJobWorker creates a new JobWorker with the given dependencies.
@@ -55,6 +60,7 @@ func (w *JobWorker) SetCallbackService(callbackSvc *JobCallbackService) {
 // Start begins processing jobs from the queue.
 // It spawns poller goroutines to fetch jobs from Redis and worker goroutines to process them.
 func (w *JobWorker) Start(ctx context.Context) {
+	w.running.Store(true)
 	jobCh := make(chan *domain.Job, w.config.WorkerPoolSize*2)
 
 	// Start pollers
@@ -83,9 +89,26 @@ func (w *JobWorker) Start(ctx context.Context) {
 
 // Stop signals the worker to stop processing new jobs.
 func (w *JobWorker) Stop() {
+	w.running.Store(false)
 	close(w.stopCh)
 	<-w.doneCh
 	w.logger.Info("job worker stopped")
+}
+
+// Name returns the stable lowercase identifier for this worker.
+func (w *JobWorker) Name() string { return "job_worker" }
+
+// IsAlive reports whether the worker's main loop is currently running.
+func (w *JobWorker) IsAlive() bool { return w.running.Load() }
+
+// LastProcessedAt returns the timestamp of the most recently processed job.
+func (w *JobWorker) LastProcessedAt() time.Time {
+	return time.Unix(0, w.lastProcessedAtUnixNano.Load())
+}
+
+// QueueDepth returns the current number of pending jobs in the Redis queue.
+func (w *JobWorker) QueueDepth() (int64, error) {
+	return w.jobRepo.CountPending(context.Background())
 }
 
 func (w *JobWorker) runPoller(ctx context.Context, id int, jobCh chan<- *domain.Job) {
@@ -189,6 +212,7 @@ func (w *JobWorker) runWorker(ctx context.Context, id int, jobCh <-chan *domain.
 				return
 			}
 			w.processJob(ctx, id, job)
+			w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
 		}
 	}
 }

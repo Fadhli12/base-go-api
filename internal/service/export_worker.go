@@ -36,6 +36,10 @@ type ExportWorker struct {
 
 	completedCount atomic.Int64
 	failedCount    atomic.Int64
+
+	// WorkerHealth: liveness tracking (race-free atomic access)
+	running                 atomic.Bool
+	lastProcessedAtUnixNano atomic.Int64
 }
 
 func NewExportWorker(
@@ -64,6 +68,7 @@ func (w *ExportWorker) SetQueue(queue ExportQueue) {
 
 func (w *ExportWorker) Start(ctx context.Context) {
 	w.ctx, w.cancel = context.WithCancel(ctx)
+	w.running.Store(true)
 
 	for i := 0; i < w.concurrency; i++ {
 		w.wg.Add(1)
@@ -77,6 +82,7 @@ func (w *ExportWorker) Start(ctx context.Context) {
 
 func (w *ExportWorker) Stop() {
 	slog.Info("Stopping export worker...")
+	w.running.Store(false)
 	w.cancel()
 
 	done := make(chan struct{})
@@ -101,6 +107,22 @@ func (w *ExportWorker) Metrics() map[string]int64 {
 		"completed": w.completedCount.Load(),
 		"failed":    w.failedCount.Load(),
 	}
+}
+
+// Name returns the stable lowercase identifier for this worker.
+func (w *ExportWorker) Name() string { return "export_worker" }
+
+// IsAlive reports whether the worker's main loop is currently running.
+func (w *ExportWorker) IsAlive() bool { return w.running.Load() }
+
+// LastProcessedAt returns the timestamp of the most recently processed job.
+func (w *ExportWorker) LastProcessedAt() time.Time {
+	return time.Unix(0, w.lastProcessedAtUnixNano.Load())
+}
+
+// QueueDepth returns the current number of pending jobs in the queue.
+func (w *ExportWorker) QueueDepth() (int64, error) {
+	return w.Metrics()["queue_depth"], nil
 }
 
 func (w *ExportWorker) HandleExportTask(ctx context.Context, jobID string) error {
@@ -150,6 +172,7 @@ func (w *ExportWorker) processLoop() {
 					"error", err,
 				)
 			}
+			w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
 		}
 	}
 }
