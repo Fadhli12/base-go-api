@@ -724,7 +724,7 @@ func (s *Server) RegisterRoutes() {
 	tagHandler := handler.NewTagHandler(tagService)
 
 	// Initialize API key service
-	apiKeyService := service.NewAPIKeyService(apiKeyRepo, userRepo, auditService)
+	apiKeyService := service.NewAPIKeyService(apiKeyRepo, userRepo, auditService, s.enforcer)
 	apiKeyHandler := handler.NewAPIKeyHandler(apiKeyService)
 
 	// Initialize storage driver

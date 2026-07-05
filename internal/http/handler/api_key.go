@@ -97,7 +97,7 @@ func (h *APIKeyHandler) Create(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, response.ErrorWithContextAndDetails(c, "VALIDATION_ERROR", "Validation failed", err.Error()))
 	}
 
-	result, err := h.apiKeyService.Create(c.Request().Context(), userID, req)
+	result, err := h.apiKeyService.Create(c.Request().Context(), userID, middleware.GetOrganizationIDOrGlobal(c), req)
 	if err != nil {
 		if appErr := apperrors.GetAppError(err); appErr != nil {
 			return c.JSON(appErr.HTTPStatus, response.ErrorWithContext(c, appErr.Code, appErr.Message))
