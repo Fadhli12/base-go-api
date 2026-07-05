@@ -217,7 +217,7 @@ func TestSanitizeErrorMessage_PermissionDenied(t *testing.T) {
 
 func TestSanitizeErrorMessage_Default(t *testing.T) {
 	err := errors.New("something completely different")
-	assert.Equal(t, "unreachable", sanitizeErrorMessage(err))
+	assert.Equal(t, "internal error", sanitizeErrorMessage(err))
 }
 
 func TestDetailedHealthService_RunCheckSafe_Panic(t *testing.T) {
@@ -225,9 +225,10 @@ func TestDetailedHealthService_RunCheckSafe_Panic(t *testing.T) {
 	panicCheck := func(ctx context.Context) ComponentCheckResult {
 		panic("boom")
 	}
-	r := svc.runCheckSafe(context.Background(), panicCheck)
+	r := svc.runCheckSafe(context.Background(), "test", panicCheck)
 	assert.Equal(t, StatusUnhealthy, r.Status)
 	assert.Equal(t, "internal check error", r.Error)
+	assert.Equal(t, "test", r.Name)
 }
 
 func TestDetailedHealthService_RunCheckSafe_Normal(t *testing.T) {
@@ -235,7 +236,7 @@ func TestDetailedHealthService_RunCheckSafe_Normal(t *testing.T) {
 	normalCheck := func(ctx context.Context) ComponentCheckResult {
 		return ComponentCheckResult{Name: "test", Status: StatusOk, LatencyMs: 5}
 	}
-	r := svc.runCheckSafe(context.Background(), normalCheck)
+	r := svc.runCheckSafe(context.Background(), "test", normalCheck)
 	assert.Equal(t, StatusOk, r.Status)
 	assert.Equal(t, "test", r.Name)
 }

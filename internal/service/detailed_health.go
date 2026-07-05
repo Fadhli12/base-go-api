@@ -99,7 +99,7 @@ func (s *DetailedHealthService) Check(ctx context.Context) (*DetailedHealthRepor
 			checkCtx, checkCancel := context.WithTimeout(gctx, s.cfg.ComponentTimeout)
 			defer checkCancel()
 
-			result := s.runCheckSafe(checkCtx, c.fn)
+			result := s.runCheckSafe(checkCtx, c.name, c.fn)
 
 			mu.Lock()
 			results[c.name] = result
@@ -126,10 +126,11 @@ func (s *DetailedHealthService) Check(ctx context.Context) (*DetailedHealthRepor
 	return report, nil
 }
 
-func (s *DetailedHealthService) runCheckSafe(ctx context.Context, check componentCheck) (result ComponentCheckResult) {
+func (s *DetailedHealthService) runCheckSafe(ctx context.Context, name string, check componentCheck) (result ComponentCheckResult) {
 	defer func() {
 		if r := recover(); r != nil {
 			result = ComponentCheckResult{
+				Name:   name,
 				Status: StatusUnhealthy,
 				Error:  "internal check error",
 			}
@@ -348,13 +349,13 @@ var errorClassifiers = []struct {
 	{"i/o timeout", "timeout"},
 	{"deadline exceeded", "timeout"},
 	{"timeout", "timeout"},
-	{"authentication", "authentication failed"},
-	{"auth", "authentication failed"},
-	{"permission denied", "permission denied"},
-	{"access denied", "permission denied"},
 	{"tls", "tls error"},
 	{"certificate", "tls error"},
 	{"x509", "tls error"},
+	{"authentication failed", "authentication failed"},
+	{"authentication required", "authentication failed"},
+	{"permission denied", "permission denied"},
+	{"access denied", "permission denied"},
 	{"dns", "unreachable"},
 	{"eof", "connection closed"},
 	{"broken pipe", "connection closed"},
@@ -381,5 +382,5 @@ func sanitizeErrorMessage(err error) string {
 		}
 	}
 
-	return "unreachable"
+	return "internal error"
 }
