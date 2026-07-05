@@ -914,14 +914,13 @@ func TestGDPRTriggerCleanup_ClearFileRefsError(t *testing.T) {
 	expiredJobs := []*domain.ExportJob{expiredJob}
 
 	gdprRepo.On("FindExpiredExports", mock.Anything, mock.AnythingOfType("time.Time")).Return(expiredJobs, nil)
-	// ClearFileRefs fails, but SoftDelete should still be attempted (continue on error)
+	// ClearFileRefs fails; TriggerCleanup continues to next job, SoftDelete is NOT called for this job.
 	exportJobRepo.On("ClearFileRefs", mock.Anything, expiredJob.ID).Return(errors.New("storage error"))
-	exportJobRepo.On("SoftDelete", mock.Anything, expiredJob.ID).Return(nil)
 
 	err := svc.TriggerCleanup(context.Background())
 
 	require.NoError(t, err) // TriggerCleanup continues on individual errors
-	exportJobRepo.AssertCalled(t, "SoftDelete", mock.Anything, expiredJob.ID)
+	exportJobRepo.AssertNotCalled(t, "SoftDelete", mock.Anything, expiredJob.ID)
 }
 
 func TestGDPRTriggerCleanup_SoftDeleteError(t *testing.T) {
