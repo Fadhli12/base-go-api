@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/example/go-api-base/internal/config"
@@ -18,6 +19,7 @@ type SessionReaper struct {
 	logger *slog.Logger
 	ctx    context.Context
 	cancel context.CancelFunc
+	wg     sync.WaitGroup
 }
 
 // NewSessionReaper creates a new SessionReaper instance.
@@ -42,7 +44,9 @@ func (r *SessionReaper) Start(ctx context.Context) {
 		interval = 60 * time.Minute
 	}
 
+	r.wg.Add(1)
 	go func() {
+		defer r.wg.Done()
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
@@ -63,12 +67,12 @@ func (r *SessionReaper) Start(ctx context.Context) {
 	}()
 }
 
-// Stop cancels the reaper context, shutting down the goroutine.
 func (r *SessionReaper) Stop() {
 	if r.cancel != nil {
 		r.cancel()
 	}
-	r.logger.Info("session reaper shutdown initiated")
+	r.wg.Wait()
+	r.logger.Info("session reaper shutdown complete")
 }
 
 // run executes a single cleanup pass for expired sessions.
