@@ -85,3 +85,102 @@ permissions:
     description: "Create, update, delete inbound webhook configs and replay deliveries"
     resource: "inbound_webhook"
     action: "manage"
+# Role assignments
+roles:
+  - name: "admin"
+    description: "Full system access"
+    permissions:
+      # Core permissions
+      - "users:manage"
+      - "roles:manage"
+      - "permissions:manage"
+      
+      # Email service
+      - "email_templates:manage"
+      - "email_queue:manage"
+      - "email_bounces:read"
+      
+      # Settings
+      - "settings:view_user"
+      - "settings:manage_user"
+      - "settings:view_system"
+      - "settings:manage_system"
+      
+      # Media versioning
+      - "media_version:upload"
+      - "media_version:view"
+      - "media_version:download"
+      - "media_version:restore"
+      - "media_version:delete"
+      
+      # Data portability
+      - "data_portability:export:create"
+      - "data_portability:export:download"
+      - "data_portability:import:create"
+      - "data_portability:import:view"
+      - "data_portability:import:cancel"
+      
+      # Feature flags
+      - "feature_flag:view"
+      - "feature_flag:manage"
+      
+      # Comments
+      - "comment:view"
+      - "comment:create"
+      - "comment:delete"
+      - "comment:delete_any"
+      - "comment:manage"
+      
+      # Activity feed
+      - "activity:view"
+      - "activity:manage"
+      
+      # Tags
+      - "tag:view"
+      - "tag:create"
+      - "tag:update"
+      - "tag:delete"
+      - "tag:manage"
+      
+      # WebSocket
+      - "websocket:connect"
+      - "websocket:view_presence"
+      - "websocket:view_rooms"
+      
+      # Analytics
+      - "analytics:view"
+      - "analytics:manage"
+      
+      # Idempotency
+      - "idempotency:view"
+      - "idempotency:manage"
+      
+      # Session management
+      - "session:view"
+      - "session:manage"
+      - "session:revoke_all"
+      
+      # OAuth
+      - "oauth:view"
+      - "oauth:link"
+      - "oauth:manage"
+      
+      # Rate limit plans
+      - "rate_limit_plan:view"
+      - "rate_limit_plan:manage"
+      
+      # GDPR data export
+      - "data_export:request"
+      - "data_export:download"
+      - "data_export:manage"
+      
+      # Circuit breaker
+      - "circuit_breaker:view"
+      - "circuit_breaker:manage"
+      
+      # Enhanced health
+      - "health:view"
+      
+      # Inbound webhooks
+      - "inbound_webhook:view"
+      - "inbound_webhook:manage"
