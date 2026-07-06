@@ -74,3 +74,14 @@ permissions:
     description: "View detailed component health status"
     resource: "health"
     action: "view"
+
+  # Inbound Webhook permissions
+  - name: "inbound_webhook:view"
+    description: "View inbound webhook configs and deliveries"
+    resource: "inbound_webhook"
+    action: "view"
+
+  - name: "inbound_webhook:manage"
+    description: "Create, update, delete inbound webhook configs and replay deliveries"
+    resource: "inbound_webhook"
+    action: "manage"
