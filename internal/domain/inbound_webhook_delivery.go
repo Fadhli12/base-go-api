@@ -1,11 +1,11 @@
 package domain
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/datatypes"
-	"gorm.io/gorm"
 )
 
 // Delivery status constants
@@ -18,18 +18,20 @@ const (
 
 // InboundWebhookDelivery represents an immutable record of a received inbound webhook
 type InboundWebhookDelivery struct {
-	ID          uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	ConfigID    uuid.UUID      `gorm:"type:uuid;not null" json:"config_id"`
-	Provider    string         `gorm:"size:50;not null" json:"provider"`
-	EventType   string         `gorm:"size:255;not null" json:"event_type"`
-	Payload     datatypes.JSON `gorm:"type:jsonb;not null" json:"payload"`
-	Headers     datatypes.JSON `gorm:"type:jsonb;not null" json:"headers"`
-	Status      string         `gorm:"size:20;not null;default:'pending'" json:"status"`
-	Attempts    int            `gorm:"not null;default:0" json:"attempts"`
-	Error       *string        `gorm:"size:512" json:"error,omitempty"`
-	NextRetryAt *time.Time     `gorm:"type:timestamptz" json:"next_retry_at,omitempty"`
-	ProcessedAt *time.Time     `gorm:"type:timestamptz" json:"processed_at,omitempty"`
-	CreatedAt   time.Time      `gorm:"not null;default:now()" json:"created_at"`
+	ID                 uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	ConfigID           uuid.UUID      `gorm:"type:uuid;not null" json:"config_id"`
+	OrganizationID     *uuid.UUID     `gorm:"type:uuid" json:"organization_id,omitempty"`
+	Provider           string         `gorm:"size:50;not null" json:"provider"`
+	EventType          string         `gorm:"size:255;not null" json:"event_type"`
+	Payload            datatypes.JSON `gorm:"type:jsonb;not null" json:"payload"`
+	Headers            datatypes.JSON `gorm:"type:jsonb;not null" json:"headers"`
+	Status             string         `gorm:"size:20;not null;default:'pending'" json:"status"`
+	Attempts           int            `gorm:"not null;default:0" json:"attempts"`
+	Error              *string        `gorm:"size:512" json:"error,omitempty"`
+	NextRetryAt        *time.Time     `gorm:"type:timestamptz" json:"next_retry_at,omitempty"`
+	ProcessedAt        *time.Time     `gorm:"type:timestamptz" json:"processed_at,omitempty"`
+	ProcessingStartedAt *time.Time    `gorm:"type:timestamptz" json:"processing_started_at,omitempty"`
+	CreatedAt          time.Time      `gorm:"not null;default:now()" json:"created_at"`
 }
 
 // TableName returns the table name for InboundWebhookDelivery
@@ -42,26 +44,28 @@ func (d *InboundWebhookDelivery) ToResponse() InboundWebhookDeliveryResponse {
 	var payload map[string]interface{}
 	var headers map[string]string
 
-	if d.Payload != nil {
-		_ = d.Payload.Unmarshal(&payload)
+	if len(d.Payload) > 0 {
+		_ = json.Unmarshal(d.Payload, &payload)
 	}
-	if d.Headers != nil {
-		_ = d.Headers.Unmarshal(&headers)
+	if len(d.Headers) > 0 {
+		_ = json.Unmarshal(d.Headers, &headers)
 	}
 
 	return InboundWebhookDeliveryResponse{
-		ID:          d.ID,
-		ConfigID:    d.ConfigID,
-		Provider:    d.Provider,
-		EventType:   d.EventType,
-		Payload:     payload,
-		Headers:     headers,
-		Status:      d.Status,
-		Attempts:    d.Attempts,
-		Error:       d.Error,
-		NextRetryAt: d.NextRetryAt,
-		ProcessedAt: d.ProcessedAt,
-		CreatedAt:   d.CreatedAt,
+		ID:                 d.ID,
+		ConfigID:           d.ConfigID,
+		OrganizationID:     d.OrganizationID,
+		Provider:           d.Provider,
+		EventType:          d.EventType,
+		Payload:            payload,
+		Headers:            headers,
+		Status:             d.Status,
+		Attempts:           d.Attempts,
+		Error:              d.Error,
+		NextRetryAt:        d.NextRetryAt,
+		ProcessedAt:        d.ProcessedAt,
+		ProcessingStartedAt: d.ProcessingStartedAt,
+		CreatedAt:          d.CreatedAt,
 	}
 }
 
@@ -85,18 +89,20 @@ func (d *InboundWebhookDelivery) GetBackoffDuration() time.Duration {
 
 // InboundWebhookDeliveryResponse is the API response for delivery
 type InboundWebhookDeliveryResponse struct {
-	ID          uuid.UUID              `json:"id"`
-	ConfigID    uuid.UUID              `json:"config_id"`
-	Provider    string                 `json:"provider"`
-	EventType   string                 `json:"event_type"`
-	Payload     map[string]interface{} `json:"payload,omitempty"`
-	Headers     map[string]string      `json:"headers,omitempty"`
-	Status      string                 `json:"status"`
-	Attempts    int                    `json:"attempts"`
-	Error       *string                `json:"error,omitempty"`
-	NextRetryAt *time.Time             `json:"next_retry_at,omitempty"`
-	ProcessedAt *time.Time             `json:"processed_at,omitempty"`
-	CreatedAt   time.Time              `json:"created_at"`
+	ID                 uuid.UUID              `json:"id"`
+	ConfigID           uuid.UUID              `json:"config_id"`
+	OrganizationID     *uuid.UUID             `json:"organization_id,omitempty"`
+	Provider           string                 `json:"provider"`
+	EventType          string                 `json:"event_type"`
+	Payload            map[string]interface{} `json:"payload,omitempty"`
+	Headers            map[string]string      `json:"headers,omitempty"`
+	Status             string                 `json:"status"`
+	Attempts           int                    `json:"attempts"`
+	Error              *string                `json:"error,omitempty"`
+	NextRetryAt        *time.Time             `json:"next_retry_at,omitempty"`
+	ProcessedAt        *time.Time             `json:"processed_at,omitempty"`
+	ProcessingStartedAt *time.Time             `json:"processing_started_at,omitempty"`
+	CreatedAt          time.Time              `json:"created_at"`
 }
 
 // ListInboundWebhookDeliveriesQuery is the query DTO for listing deliveries

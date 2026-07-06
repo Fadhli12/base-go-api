@@ -22,10 +22,9 @@ type InboundWebhookEvent struct {
 // ToWebhookEvent converts to EventBus-compatible format
 func (e *InboundWebhookEvent) ToWebhookEvent() WebhookEvent {
 	return WebhookEvent{
-		Type:      e.Type,
-		Payload:   e.Payload,
-		OrgID:     e.OrgID,
-		Timestamp: e.Timestamp,
+		Type:    e.Type,
+		Payload: e.Payload,
+		OrgID:   e.OrgID,
 	}
 }
 

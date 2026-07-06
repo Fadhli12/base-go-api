@@ -125,6 +125,7 @@ type Config struct {
 	CircuitBreaker    CircuitBreakerConfig     `mapstructure:"circuit_breaker"`
 	OTel             OTelConfig               `mapstructure:"telemetry"`
 	DetailedHealth   DetailedHealthConfig     `mapstructure:"detailed_health"`
+	InboundWebhook     InboundWebhookConfig     `mapstructure:"inbound_webhook"`
 }
 
 var (
@@ -267,6 +268,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseDetailedHealthConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse detailed health config: %w", err)
+	}
+
+	if err := parseInboundWebhookConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse inbound webhook config: %w", err)
 	}
 
 	// Validate required fields
@@ -1255,6 +1260,45 @@ func parseDetailedHealthConfig(v *viper.Viper, cfg *Config) error {
 			return fmt.Errorf("invalid %s: %w", d.errLabel, err)
 		}
 		*d.field = parsed
+	}
+
+	return nil
+}
+
+// parseInboundWebhookConfig parses inbound webhook configuration from environment
+func parseInboundWebhookConfig(v *viper.Viper, cfg *Config) error {
+	cfg.InboundWebhook = *DefaultInboundWebhookConfig()
+
+	// Only override defaults when the key is actually set (viper returns zero for unset keys)
+	if v.IsSet("inbound_webhook.max_payload_size") {
+		cfg.InboundWebhook.MaxPayloadSize = v.GetInt("inbound_webhook.max_payload_size")
+	}
+	if v.IsSet("inbound_webhook.retry_max") {
+		cfg.InboundWebhook.RetryMax = v.GetInt("inbound_webhook.retry_max")
+	}
+	if v.IsSet("inbound_webhook.rate_limit") {
+		cfg.InboundWebhook.RateLimit = v.GetInt("inbound_webhook.rate_limit")
+	}
+	if v.IsSet("inbound_webhook.rate_limit_window") {
+		cfg.InboundWebhook.RateLimitWindow = time.Duration(v.GetInt("inbound_webhook.rate_limit_window")) * time.Second
+	}
+	if v.IsSet("inbound_webhook.retention_days") {
+		cfg.InboundWebhook.RetentionDays = v.GetInt("inbound_webhook.retention_days")
+	}
+	if v.IsSet("inbound_webhook.stuck_timeout") {
+		cfg.InboundWebhook.StuckTimeout = time.Duration(v.GetInt("inbound_webhook.stuck_timeout")) * time.Second
+	}
+	if v.IsSet("inbound_webhook.replay_tolerance") {
+		cfg.InboundWebhook.ReplayTolerance = time.Duration(v.GetInt("inbound_webhook.replay_tolerance")) * time.Second
+	}
+	if v.IsSet("inbound_webhook.grace_period") {
+		cfg.InboundWebhook.GracePeriod = time.Duration(v.GetInt("inbound_webhook.grace_period")) * time.Hour
+	}
+	if v.IsSet("inbound_webhook.worker_concurrency") {
+		cfg.InboundWebhook.WorkerConcurrency = v.GetInt("inbound_webhook.worker_concurrency")
+	}
+	if v.IsSet("inbound_webhook.enabled") {
+		cfg.InboundWebhook.Enabled = v.GetBool("inbound_webhook.enabled")
 	}
 
 	return nil

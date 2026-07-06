@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,14 +34,14 @@ func (InboundWebhookConfig) TableName() string {
 
 // IsActiveAndNotDeleted returns true only if config is active and not soft-deleted
 func (c *InboundWebhookConfig) IsActiveAndNotDeleted() bool {
-	return c.Active && c.DeletedAt.IsZero()
+	return c.Active && !c.DeletedAt.Valid
 }
 
 // ToResponse returns API-safe response (excludes secrets)
 func (c *InboundWebhookConfig) ToResponse() InboundWebhookConfigResponse {
 	var events []string
-	if c.Events != nil {
-		_ = c.Events.Unmarshal(&events)
+	if len(c.Events) > 0 {
+		_ = json.Unmarshal(c.Events, &events)
 	}
 	if events == nil {
 		events = []string{}
@@ -63,8 +64,8 @@ func (c *InboundWebhookConfig) ToResponse() InboundWebhookConfigResponse {
 // ToCreateResponse includes the generated secret (only on create/rotate)
 func (c *InboundWebhookConfig) ToCreateResponse() InboundWebhookConfigCreateResponse {
 	var events []string
-	if c.Events != nil {
-		_ = c.Events.Unmarshal(&events)
+	if len(c.Events) > 0 {
+		_ = json.Unmarshal(c.Events, &events)
 	}
 	if events == nil {
 		events = []string{}
