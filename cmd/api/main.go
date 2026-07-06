@@ -37,6 +37,7 @@ import (
 	"time"
 
 	_ "github.com/example/go-api-base/docs/swagger" // swagger docs
+	"gopkg.in/yaml.v3"
 	"github.com/example/go-api-base/internal/cache"
 	"github.com/example/go-api-base/internal/config"
 	"github.com/example/go-api-base/internal/database"
@@ -628,6 +629,12 @@ func runServer() error {
 		slog.Info("Import worker wired to event bus")
 	}
 
+	// Wire EventBus into inbound webhook service
+	if inboundWebhookService := server.InboundWebhookService(); inboundWebhookService != nil {
+		inboundWebhookService.SetEventBus(eventBus)
+		slog.Info("Inbound webhook service wired to event bus")
+	}
+
 	// Wire WebSocket event bridge to event bus
 	if wsHub := server.WsHub(); wsHub != nil {
 		wsEventBridge := domain.NewWsEventBridge(wsHub)
@@ -680,6 +687,12 @@ func runServer() error {
 	if webhookWorker := server.WebhookWorker(); webhookWorker != nil {
 		slog.Info("Starting webhook worker...")
 		webhookWorker.Start()
+	}
+
+	// Start inbound webhook worker in background (if initialized)
+	if inboundWebhookWorker := server.InboundWebhookWorker(); inboundWebhookWorker != nil {
+		slog.Info("Starting inbound webhook worker...")
+		inboundWebhookWorker.Start()
 	}
 
 	// Start export worker in background (if initialized)
@@ -839,6 +852,11 @@ func runServer() error {
 	if webhookWorker := server.WebhookWorker(); webhookWorker != nil {
 		slog.Info("Stopping webhook worker...")
 		webhookWorker.Stop()
+	}
+
+	if inboundWebhookWorker := server.InboundWebhookWorker(); inboundWebhookWorker != nil {
+		slog.Info("Stopping inbound webhook worker...")
+		inboundWebhookWorker.Stop()
 	}
 
 	if exportWorker := server.ExportWorker(); exportWorker != nil {
@@ -1103,10 +1121,14 @@ func runPermissionSync() error {
 	manifestPath := "config/permissions.yaml"
 
 	// Try to read manifest file if it exists
-	if _, err := os.ReadFile(manifestPath); err == nil {
+	if data, err := os.ReadFile(manifestPath); err == nil {
 		slog.Info("Loading permissions from manifest", "path", manifestPath)
-		// Parse YAML (skip for simplicity, use defaults for now)
-		// In production: yaml.Unmarshal(data, manifest)
+		if err := yaml.Unmarshal(data, manifest); err != nil {
+			slog.Warn("Failed to parse manifest, using defaults", "error", err)
+			manifest = DefaultPermissions()
+		} else {
+			slog.Info("Manifest loaded successfully", "permissions", len(manifest.Permissions), "roles", len(manifest.Roles))
+		}
 	}
 
 	slog.Info("Processing permissions", "count", len(manifest.Permissions))

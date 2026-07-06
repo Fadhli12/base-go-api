@@ -78,6 +78,8 @@ type Server struct {
 	importWorker     *service.ImportWorker
 	storageDriver   storage.Driver
 	eventBus       *domain.EventBus
+	inboundWebhookService *service.InboundWebhookService
+	inboundWebhookWorker  *service.InboundWebhookWorker
 }
 
 // ServerConfig holds Echo server configuration.
@@ -338,6 +340,26 @@ func (s *Server) WebhookWorker() *service.WebhookWorker {
 // SetWebhookService sets the webhook service
 func (s *Server) SetWebhookService(webhookService *service.WebhookService) {
 	s.webhookService = webhookService
+}
+
+// SetInboundWebhookService sets the inbound webhook service
+func (s *Server) SetInboundWebhookService(svc *service.InboundWebhookService) {
+	s.inboundWebhookService = svc
+}
+
+// SetInboundWebhookWorker sets the inbound webhook worker
+func (s *Server) SetInboundWebhookWorker(worker *service.InboundWebhookWorker) {
+	s.inboundWebhookWorker = worker
+}
+
+// InboundWebhookWorker returns the inbound webhook worker
+func (s *Server) InboundWebhookWorker() *service.InboundWebhookWorker {
+	return s.inboundWebhookWorker
+}
+
+// InboundWebhookService returns the inbound webhook service
+func (s *Server) InboundWebhookService() *service.InboundWebhookService {
+	return s.inboundWebhookService
 }
 
 // WebhookService returns the webhook service
@@ -711,6 +733,32 @@ func (s *Server) RegisterRoutes() {
 	s.SetWebhookService(webhookService)
 	webhookHandler := handler.NewWebhookHandler(webhookService, s.enforcer, s.logger)
 
+	// Initialize inbound webhook service, worker, handler, and rate limiter
+	inboundWebhookConfigRepo := repository.NewInboundWebhookConfigRepository(s.db)
+	inboundWebhookDeliveryRepo := repository.NewInboundWebhookDeliveryRepository(s.db)
+	inboundWebhookService := service.NewInboundWebhookService(
+		inboundWebhookConfigRepo,
+		inboundWebhookDeliveryRepo,
+		s.AuditService(),
+		&s.config.InboundWebhook,
+		slog.Default(),
+	)
+	inboundWebhookWorker := service.NewInboundWebhookWorker(&s.config.InboundWebhook, inboundWebhookService, inboundWebhookDeliveryRepo)
+	s.SetInboundWebhookService(inboundWebhookService)
+	s.SetInboundWebhookWorker(inboundWebhookWorker)
+
+	// Construct rate limiter for public ingestion endpoint
+	var inboundWebhookRateLimiter *service.InboundWebhookRateLimiter
+	if s.redis != nil {
+		inboundWebhookRateLimiter = service.NewInboundWebhookRateLimiter(
+			s.redis,
+			s.config.InboundWebhook.RateLimit,
+			s.config.InboundWebhook.RateLimitWindow,
+		)
+	}
+
+	inboundWebhookHandler := handler.NewInboundWebhookHandler(inboundWebhookService, inboundWebhookWorker, s.enforcer, inboundWebhookConfigRepo, inboundWebhookRateLimiter)
+
 	// Initialize WebSocket hub and handler
 	wsPresence := service.NewRedisPresence(s.redis, s.logger, s.config.WebSocket)
 	wsRedisPubSub := service.NewRedisPubSub(s.redis, s.logger, s.config.WebSocket)
@@ -984,6 +1032,9 @@ func (s *Server) RegisterRoutes() {
 
 	// Webhook routes
 	s.RegisterWebhookRoutes(v1, webhookHandler)
+
+	// Inbound webhook routes (public ingestion + admin management)
+	inboundWebhookHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 
 	// WebSocket routes
 	wsHandler.RegisterRoutes(v1, s.config.JWT.Secret)
