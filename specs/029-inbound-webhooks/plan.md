@@ -197,7 +197,8 @@ No constitution violations — table not needed.
 - `DeleteConfig(ctx, id) error` — soft-delete
 - `ListDeliveries(ctx, configID, orgID) ([]InboundWebhookDelivery, error)`
 - `ReplayDelivery(ctx, id) error` — reset failed to pending
-- `PublishEvent(ctx, delivery *InboundWebhookDelivery)` — publish `inbound_webhook.received.<provider>`
+- `SetEventBus(eventBus *domain.EventBus)` setter for post-construction injection (matches WebhookService/ActivityService pattern)
+- `PublishEvent(ctx, delivery *InboundWebhookDelivery)` — publish `inbound_webhook.received.<provider>` via EventBus
 - Body buffering via `io.LimitReader(body, maxPayloadSize+1)` (CRIT-3, CRIT-4)
 - Header allowlist for storage (MED-2)
 - Error sanitization via `sanitizeErrorMessage()` (reuse from `detailed_health.go`)
@@ -225,12 +226,12 @@ No constitution violations — table not needed.
 - `NewInboundWebhookWorker(service, deliveryRepo, cfg, log)` constructor
 - `Start(ctx)` — goroutine with processLoop + stuckReaper + retentionReaper
 - `Stop()` — set running=false, wait for goroutines
-- `processLoop(ctx)` — BZPOPMIN from Redis queue, process, update status, publish event
-- `process(ctx, delivery)` — parse payload, extract event type, publish EventBus event, mark completed
+- `processLoop(ctx)` — BZPOPMIN from Redis queue, call `service.Process(delivery)` to handle
+- `process(ctx, delivery)` — worker does NOT publish directly; calls `service.PublishEvent(delivery)` which uses service's EventBus
 - `stuckReaper(ctx)` — ticker, find stuck (processing > 5min), reset to pending
 - `retentionReaper(ctx)` — ticker, find older than retention_days, hard-delete (including orphaned by soft-deleted config)
 - `WorkerHealth` interface: `Name()`, `IsAlive()`, `LastProcessedAt()`, `QueueDepth()` — all implemented
-- `SetEventBus()` not needed (worker consumes, not publishes — service publishes)
+- `SetEventBus()` NOT on worker — service holds EventBus and publishes via `PublishEvent()` (worker delegates)
 
 **Acceptance**:
 - `go build ./...` passes
