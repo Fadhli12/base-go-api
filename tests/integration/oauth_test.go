@@ -33,10 +33,10 @@ func oauthTestSvc(t *testing.T, suite *TestSuite) *service.OAuthProviderService 
 	return service.NewOAuthProviderService(
 		providerRepo,
 		encryptionSvc,
-		nil, // audit service
-		nil, // enforcer (not needed for provider CRUD tests)
+		nil,                                 // audit service
+		nil,                                 // enforcer (not needed for provider CRUD tests)
 		config.OAuthConfig{AllowHTTP: true}, // allow HTTP for tests
-		nil, // logger
+		nil,                                 // logger
 	)
 }
 
@@ -55,10 +55,10 @@ func createOAuthProvider(t *testing.T, suite *TestSuite, name string) *domain.OA
 		ClientID:              "test-client-id-" + name,
 		ClientSecretEncrypted: encryptedSecret,
 		RedirectURL:           "https://example.com/callback/" + name,
-		AdditionalScopes:     datatypes.JSON("[]"),
-		Config:               datatypes.JSON("{}"),
-		IsEnabled:            true,
-		IsSystem:             false,
+		AdditionalScopes:      datatypes.JSON("[]"),
+		Config:                datatypes.JSON("{}"),
+		IsEnabled:             true,
+		IsSystem:              false,
 	}
 
 	require.NoError(t, suite.DB.Create(provider).Error, "creating test oauth provider should succeed")
@@ -81,11 +81,11 @@ func TestOAuthProvider_Create(t *testing.T) {
 		token, _ := helpers.CreateUserWithPermissions(t, suite, server.Enforcer(), []string{"oauth:manage"})
 
 		body := map[string]interface{}{
-			"name":           "google",
-			"display_name":   "Google OAuth",
-			"client_id":      "google-client-id-12345",
-			"client_secret":  "google-client-secret-value-16chars",
-			"redirect_url":   "https://example.com/auth/callback/google",
+			"name":          "google",
+			"display_name":  "Google OAuth",
+			"client_id":     "google-client-id-12345",
+			"client_secret": "google-client-secret-value-16chars",
+			"redirect_url":  "https://example.com/auth/callback/google",
 		}
 
 		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", body, token)
@@ -111,11 +111,11 @@ func TestOAuthProvider_Create(t *testing.T) {
 		token, _ := helpers.CreateUserWithPermissions(t, suite, server.Enforcer(), []string{"oauth:manage"})
 
 		body := map[string]interface{}{
-			"name":           "github",
-			"display_name":   "GitHub OAuth",
-			"client_id":      "github-client-id",
-			"client_secret":  "github-secret-value-16ch",
-			"redirect_url":   "https://example.com/auth/callback/github",
+			"name":          "github",
+			"display_name":  "GitHub OAuth",
+			"client_id":     "github-client-id",
+			"client_secret": "github-secret-value-16ch",
+			"redirect_url":  "https://example.com/auth/callback/github",
 		}
 
 		// Create first provider
@@ -133,11 +133,11 @@ func TestOAuthProvider_Create(t *testing.T) {
 		token, _ := helpers.CreateUserWithPermissions(t, suite, server.Enforcer(), []string{"oauth:manage"})
 
 		body := map[string]interface{}{
-			"name":           "invalid_provider",
-			"display_name":   "Invalid Provider",
-			"client_id":      "invalid-client-id",
-			"client_secret":  "invalid-secret-value-16",
-			"redirect_url":   "https://example.com/callback",
+			"name":          "invalid_provider",
+			"display_name":  "Invalid Provider",
+			"client_id":     "invalid-client-id",
+			"client_secret": "invalid-secret-value-16",
+			"redirect_url":  "https://example.com/callback",
 		}
 
 		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", body, token)
@@ -210,11 +210,11 @@ func TestOAuthProvider_List(t *testing.T) {
 		providerNames := []string{"google", "github"}
 		for _, name := range providerNames {
 			body := map[string]interface{}{
-				"name":           name,
-				"display_name":   name + " OAuth",
-				"client_id":      name + "-client-id",
-				"client_secret":  name + "-secret-value-16c",
-				"redirect_url":   "https://example.com/callback/" + name,
+				"name":          name,
+				"display_name":  name + " OAuth",
+				"client_id":     name + "-client-id",
+				"client_secret": name + "-secret-value-16c",
+				"redirect_url":  "https://example.com/callback/" + name,
 			}
 			rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", body, token)
 			require.Equal(t, http.StatusCreated, rec.Code)
@@ -248,11 +248,11 @@ func TestOAuthProvider_GetByID(t *testing.T) {
 
 		// Create a provider
 		createBody := map[string]interface{}{
-			"name":           "google",
-			"display_name":   "Google OAuth",
-			"client_id":      "google-client-id",
-			"client_secret":  "google-secret-value-16c",
-			"redirect_url":   "https://example.com/callback/google",
+			"name":          "google",
+			"display_name":  "Google OAuth",
+			"client_id":     "google-client-id",
+			"client_secret": "google-secret-value-16c",
+			"redirect_url":  "https://example.com/callback/google",
 		}
 		createRec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", createBody, token)
 		require.Equal(t, http.StatusCreated, createRec.Code)
@@ -307,11 +307,11 @@ func TestOAuthProvider_Update(t *testing.T) {
 
 		// Create a provider
 		createBody := map[string]interface{}{
-			"name":           "microsoft",
-			"display_name":   "Microsoft",
-			"client_id":      "ms-client-id",
-			"client_secret":  "ms-secret-value-16ch",
-			"redirect_url":   "https://example.com/callback/ms",
+			"name":          "microsoft",
+			"display_name":  "Microsoft",
+			"client_id":     "ms-client-id",
+			"client_secret": "ms-secret-value-16ch",
+			"redirect_url":  "https://example.com/callback/ms",
 		}
 		createRec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", createBody, token)
 		require.Equal(t, http.StatusCreated, createRec.Code)
@@ -351,11 +351,11 @@ func TestOAuthProvider_Delete(t *testing.T) {
 
 		// Create a provider
 		createBody := map[string]interface{}{
-			"name":           "github",
-			"display_name":   "GitHub",
-			"client_id":      "gh-client-id",
-			"client_secret":  "gh-secret-value-16ch",
-			"redirect_url":   "https://example.com/callback/gh",
+			"name":          "github",
+			"display_name":  "GitHub",
+			"client_id":     "gh-client-id",
+			"client_secret": "gh-secret-value-16ch",
+			"redirect_url":  "https://example.com/callback/gh",
 		}
 		createRec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", createBody, token)
 		require.Equal(t, http.StatusCreated, createRec.Code)
@@ -432,11 +432,11 @@ func TestOAuthProvider_PublicList(t *testing.T) {
 
 		// Create an enabled provider
 		body := map[string]interface{}{
-			"name":           "google",
-			"display_name":   "Google OAuth",
-			"client_id":      "google-client-id",
-			"client_secret":  "google-secret-value-16c",
-			"redirect_url":   "https://example.com/callback/google",
+			"name":          "google",
+			"display_name":  "Google OAuth",
+			"client_id":     "google-client-id",
+			"client_secret": "google-secret-value-16c",
+			"redirect_url":  "https://example.com/callback/google",
 		}
 		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", body, token)
 		require.Equal(t, http.StatusCreated, rec.Code)
@@ -469,21 +469,21 @@ func TestOAuthProvider_PublicList(t *testing.T) {
 
 		// Create an enabled provider
 		enabledBody := map[string]interface{}{
-			"name":           "google",
-			"display_name":   "Google",
-			"client_id":      "google-client-id",
-			"client_secret":  "google-secret-value-16c",
-			"redirect_url":   "https://example.com/callback/google",
+			"name":          "google",
+			"display_name":  "Google",
+			"client_id":     "google-client-id",
+			"client_secret": "google-secret-value-16c",
+			"redirect_url":  "https://example.com/callback/google",
 		}
 		helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", enabledBody, token)
 
 		// Create a disabled provider
 		disabledBody := map[string]interface{}{
-			"name":           "github",
-			"display_name":   "GitHub",
-			"client_id":      "github-client-id",
-			"client_secret":  "github-secret-value-16",
-			"redirect_url":   "https://example.com/callback/github",
+			"name":          "github",
+			"display_name":  "GitHub",
+			"client_id":     "github-client-id",
+			"client_secret": "github-secret-value-16",
+			"redirect_url":  "https://example.com/callback/github",
 		}
 		createRec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/oauth-providers", disabledBody, token)
 		require.Equal(t, http.StatusCreated, createRec.Code)
@@ -536,7 +536,7 @@ func TestOAuthAccount_Unlink(t *testing.T) {
 			ProviderID:     provider.ID,
 			ProviderUserID: "google-12345",
 			Email:          "user@gmail.com",
-			EmailVerified:   true,
+			EmailVerified:  true,
 			DisplayName:    "Test User",
 		}
 		require.NoError(t, suite.DB.Create(account).Error, "creating oauth account should succeed")
@@ -566,7 +566,7 @@ func TestOAuthAccount_Unlink(t *testing.T) {
 			ProviderID:     provider.ID,
 			ProviderUserID: "github-67890",
 			Email:          "user@github.com",
-			EmailVerified:   true,
+			EmailVerified:  true,
 			DisplayName:    "Test User",
 		}
 		require.NoError(t, suite.DB.Create(account).Error)
@@ -659,7 +659,7 @@ func TestOAuthAccount_ListLinkedAccounts(t *testing.T) {
 			ProviderID:     googleProvider.ID,
 			ProviderUserID: "google-12345",
 			Email:          "user@gmail.com",
-			EmailVerified:   true,
+			EmailVerified:  true,
 			DisplayName:    "Google User",
 			AvatarURL:      "https://google.com/avatar.jpg",
 		}
@@ -770,11 +770,11 @@ func TestOAuthProviderService_Create(t *testing.T) {
 		ctx := context.Background()
 
 		req := &request.CreateOAuthProviderRequest{
-			Name:             "google",
-			DisplayName:     "Google OAuth",
-			ClientID:        "google-client-id-service-test",
-			ClientSecret:    "super-secret-value-at-least-16-chars",
-			RedirectURL:     "https://example.com/auth/callback",
+			Name:         "google",
+			DisplayName:  "Google OAuth",
+			ClientID:     "google-client-id-service-test",
+			ClientSecret: "super-secret-value-at-least-16-chars",
+			RedirectURL:  "https://example.com/auth/callback",
 		}
 
 		resp, err := svc.Create(ctx, nil, req)
@@ -802,11 +802,11 @@ func TestOAuthProviderService_Create(t *testing.T) {
 		ctx := context.Background()
 
 		req := &request.CreateOAuthProviderRequest{
-			Name:            "invalid_provider",
-			DisplayName:    "Invalid",
-			ClientID:       "client-id",
-			ClientSecret:   "secret-value-16-chars-",
-			RedirectURL:    "https://example.com/callback",
+			Name:         "invalid_provider",
+			DisplayName:  "Invalid",
+			ClientID:     "client-id",
+			ClientSecret: "secret-value-16-chars-",
+			RedirectURL:  "https://example.com/callback",
 		}
 
 		resp, err := svc.Create(ctx, nil, req)

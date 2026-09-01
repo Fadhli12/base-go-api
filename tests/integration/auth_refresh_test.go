@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/example/go-api-base/internal/auth"
-	apperrors "github.com/example/go-api-base/pkg/errors"
 	"github.com/example/go-api-base/internal/domain"
 	"github.com/example/go-api-base/internal/http/request"
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
+	apperrors "github.com/example/go-api-base/pkg/errors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -75,7 +75,8 @@ func TestAuthRefresh_ValidToken(t *testing.T) {
 	user, accessToken, refreshToken, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Login should succeed")
 	require.NotNil(t, user, "User should not be nil")
 	require.NotEmpty(t, accessToken, "Access token should not be empty")
@@ -108,7 +109,8 @@ func TestAuthRefresh_OldTokenRevoked(t *testing.T) {
 	_, _, refreshToken, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Login should succeed")
 
 	// First refresh should succeed
@@ -186,7 +188,8 @@ func TestAuthRefresh_RevokedToken(t *testing.T) {
 	_, _, refreshToken, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Login should succeed")
 
 	// Manually revoke the token by marking it in the database
@@ -217,13 +220,15 @@ func TestAuthRefresh_MultipleRefreshTokens(t *testing.T) {
 	_, _, refreshToken1, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "First login should succeed")
 
 	_, _, refreshToken2, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Second login should succeed")
 
 	require.NotEqual(t, refreshToken1, refreshToken2, "Tokens should be different")
@@ -257,7 +262,8 @@ func TestAuthRefresh_NonExistentUser(t *testing.T) {
 	_, _, refreshToken, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Login should succeed")
 
 	// Soft-delete the user so the token exists but the user can't be found

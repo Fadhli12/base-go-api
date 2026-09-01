@@ -29,16 +29,16 @@ func testLogger() *slog.Logger {
 
 func testJobConfig() *config.JobConfig {
 	return &config.JobConfig{
-		WorkerPoolSize:            2,
-		PollerCount:               1,
-		JobTimeoutSeconds:         30,
-		MaxRetries:                3,
-		ResultTTLSeconds:          604800,
-		StuckJobThresholdSeconds:  1,
-		ReaperIntervalSeconds:     1,
-		CallbackTimeoutSeconds:    5,
-		QueueKey:                  "jobs:queue",
-		JobDataKeyPrefix:          "jobs:data:",
+		WorkerPoolSize:           2,
+		PollerCount:              1,
+		JobTimeoutSeconds:        30,
+		MaxRetries:               3,
+		ResultTTLSeconds:         604800,
+		StuckJobThresholdSeconds: 1,
+		ReaperIntervalSeconds:    1,
+		CallbackTimeoutSeconds:   5,
+		QueueKey:                 "jobs:queue",
+		JobDataKeyPrefix:         "jobs:data:",
 	}
 }
 

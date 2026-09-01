@@ -90,8 +90,8 @@ func TestEmailHandler(t *testing.T) {
 
 		// POST /api/v1/emails - send without auth
 		sendBody := map[string]interface{}{
-			"to":       "noauth@example.com",
-			"subject":  "No Auth",
+			"to":           "noauth@example.com",
+			"subject":      "No Auth",
 			"html_content": "<p>test</p>",
 		}
 		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/emails", sendBody, "")
@@ -139,11 +139,11 @@ func TestWebhookHandler(t *testing.T) {
 		server := helpers.NewTestServer(t, suite)
 
 		payload := map[string]interface{}{
-			"email":       "bounced@example.com",
-			"message_id":  "msg-67890",
-			"type":        "hard",
-			"reason":      "550 User unknown",
-			"timestamp":   1700000000,
+			"email":      "bounced@example.com",
+			"message_id": "msg-67890",
+			"type":       "hard",
+			"reason":     "550 User unknown",
+			"timestamp":  1700000000,
 		}
 
 		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/webhooks/sendgrid/bounce", payload, "")

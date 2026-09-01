@@ -237,24 +237,24 @@ func TestAuthHandler_Refresh(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, rec.Code, "missing refresh token should return 400")
 	})
 
- 	t.Run("public route - no JWT required", func(t *testing.T) {
- 		// Get a fresh refresh token (the previous one was consumed by token rotation)
- 		freshLoginPayload := map[string]interface{}{
- 			"email":    email,
- 			"password": helpers.TestPassword,
- 		}
- 		freshLoginRec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/auth/login", freshLoginPayload, "")
- 		freshLoginEnv := helpers.ParseEnvelope(t, freshLoginRec)
- 		freshLoginData := freshLoginEnv.Data.(map[string]interface{})
- 		freshRefreshToken := freshLoginData["refresh_token"].(string)
- 
- 		payload := map[string]interface{}{
- 			"refresh_token": freshRefreshToken,
- 		}
- 
- 		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/auth/refresh", payload, "")
- 		assert.NotEqual(t, http.StatusUnauthorized, rec.Code, "refresh should be public (no JWT required)")
- 	})
+	t.Run("public route - no JWT required", func(t *testing.T) {
+		// Get a fresh refresh token (the previous one was consumed by token rotation)
+		freshLoginPayload := map[string]interface{}{
+			"email":    email,
+			"password": helpers.TestPassword,
+		}
+		freshLoginRec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/auth/login", freshLoginPayload, "")
+		freshLoginEnv := helpers.ParseEnvelope(t, freshLoginRec)
+		freshLoginData := freshLoginEnv.Data.(map[string]interface{})
+		freshRefreshToken := freshLoginData["refresh_token"].(string)
+
+		payload := map[string]interface{}{
+			"refresh_token": freshRefreshToken,
+		}
+
+		rec := helpers.MakeRequest(t, server, http.MethodPost, "/api/v1/auth/refresh", payload, "")
+		assert.NotEqual(t, http.StatusUnauthorized, rec.Code, "refresh should be public (no JWT required)")
+	})
 }
 
 // TestAuthHandler_Logout tests the user logout endpoint.

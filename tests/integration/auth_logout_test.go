@@ -30,7 +30,8 @@ func TestAuthLogout_RevokesAllTokens(t *testing.T) {
 	_, _, refreshToken, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Login should succeed")
 	require.NotEmpty(t, refreshToken, "Refresh token should not be empty")
 
@@ -42,7 +43,8 @@ func TestAuthLogout_RevokesAllTokens(t *testing.T) {
 	_, _, refreshToken, err = authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Second login should succeed")
 
 	// Logout
@@ -72,7 +74,8 @@ func TestAuthLogout_CanLoginAgain(t *testing.T) {
 	_, accessToken1, refreshToken1, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "First login should succeed")
 	require.NotEmpty(t, accessToken1, "Access token should not be empty")
 	require.NotEmpty(t, refreshToken1, "Refresh token should not be empty")
@@ -85,7 +88,8 @@ func TestAuthLogout_CanLoginAgain(t *testing.T) {
 	_, accessToken2, refreshToken2, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Second login should succeed")
 	require.NotEmpty(t, accessToken2, "New access token should not be empty")
 	require.NotEmpty(t, refreshToken2, "New refresh token should not be empty")
@@ -119,13 +123,15 @@ func TestAuthLogout_MultipleSessions(t *testing.T) {
 	_, _, token1, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "First login should succeed")
 
 	_, _, token2, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Second login should succeed")
 
 	// Current behavior: Logout revokes ALL sessions
@@ -175,7 +181,8 @@ func TestAuthLogout_Idempotent(t *testing.T) {
 	_, _, _, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email,
 		Password: password,
-	})
+	}, nil)
+
 	require.NoError(t, err, "Login should succeed")
 
 	// First logout
@@ -212,13 +219,15 @@ func TestAuthLogout_DifferentUsersIndependent(t *testing.T) {
 	_, _, token1, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email1,
 		Password: password1,
-	})
+	}, nil)
+
 	require.NoError(t, err, "User1 login should succeed")
 
 	_, _, token2, err := authSvc.Login(ctx, &request.LoginRequest{
 		Email:    email2,
 		Password: password2,
-	})
+	}, nil)
+
 	require.NoError(t, err, "User2 login should succeed")
 
 	// Logout user1 only

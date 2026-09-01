@@ -705,3 +705,6 @@ func TestEmailService_GetQueueStatus(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func (m *mockEmailProvider) HealthCheck(ctx context.Context) error { return nil }
+

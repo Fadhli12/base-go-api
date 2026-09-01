@@ -20,6 +20,8 @@ type ScheduledTaskRepository interface {
 	Update(ctx context.Context, task *domain.ScheduledTask) error
 	SoftDelete(ctx context.Context, id uuid.UUID) error
 	FindDueTasks(ctx context.Context, limit time.Time) ([]domain.ScheduledTask, error)
+	ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error)
+	RestoreDeleted(ctx context.Context, id uuid.UUID) error
 }
 
 type scheduledTaskRepository struct {
@@ -118,3 +120,38 @@ func isUniqueConstraintViolation(err error) bool {
 		strings.Contains(errStr, "unique constraint") ||
 		strings.Contains(errStr, "23505")
 }
+
+// ListDeleted retrieves softly deleted scheduled tasks
+func (r *scheduledTaskRepository) ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error) {
+	var tasks []domain.ScheduledTask
+	var total int64
+
+	query := r.db.WithContext(ctx).Unscoped().Where("deleted_at IS NOT NULL")
+
+	if err := query.Model(&domain.ScheduledTask{}).Count(&total).Error; err != nil {
+		return nil, 0, errors.WrapInternal(err)
+	}
+
+	if err := query.Limit(limit).Offset(offset).Find(&tasks).Error; err != nil {
+		return nil, 0, errors.WrapInternal(err)
+	}
+
+	return tasks, total, nil
+}
+
+// RestoreDeleted restores a softly deleted scheduled task
+func (r *scheduledTaskRepository) RestoreDeleted(ctx context.Context, id uuid.UUID) error {
+	result := r.db.WithContext(ctx).Unscoped().Model(&domain.ScheduledTask{}).Where("id = ?", id).UpdateColumn("deleted_at", gorm.Expr("NULL"))
+	if result.Error != nil {
+		if isUniqueConstraintViolation(result.Error) {
+			return errors.WrapConflict(result.Error, "Task with this name already exists")
+		}
+		return errors.WrapInternal(result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return errors.ErrNotFound
+	}
+	return nil
+}
+
+

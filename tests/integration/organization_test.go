@@ -222,7 +222,7 @@ func TestOrganizationService_List(t *testing.T) {
 
 	// Create multiple organizations
 	for i := 1; i <= 3; i++ {
-		slug := string(rune('a' + i - 1)) + "-org"
+		slug := string(rune('a'+i-1)) + "-org"
 		_, err := orgService.CreateOrganization(ctx, user.ID, "Org "+string(rune('0'+i)), slug, nil, "127.0.0.1", "test-agent", nil)
 		require.NoError(t, err)
 	}

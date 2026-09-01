@@ -40,10 +40,10 @@ var suiteMu sync.Mutex
 
 // TestSuite holds all dependencies for integration tests.
 type TestSuite struct {
-	DB             *gorm.DB
-	RedisClient    *redis.Client
-	Cleanup        func()
-	migrationsRun  bool
+	DB            *gorm.DB
+	RedisClient   *redis.Client
+	Cleanup       func()
+	migrationsRun bool
 }
 
 // envLoaded tracks whether .env has been loaded to avoid duplicate loading.

@@ -13,10 +13,10 @@ import (
 	"github.com/example/go-api-base/internal/http/request"
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
+	apperrors "github.com/example/go-api-base/pkg/errors"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	apperrors "github.com/example/go-api-base/pkg/errors"
 )
 
 func TestAuthLogin(t *testing.T) {
@@ -71,7 +71,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: password,
 		}
 
-		user, accessToken, refreshToken, err := authService.Login(ctx, req)
+		user, accessToken, refreshToken, err := authService.Login(ctx, req, nil)
 
 		require.NoError(t, err, "Login should succeed")
 		require.NotNil(t, user, "User should not be nil")
@@ -88,7 +88,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: "SomePassword123!",
 		}
 
-		user, accessToken, refreshToken, err := authService.Login(ctx, req)
+		user, accessToken, refreshToken, err := authService.Login(ctx, req, nil)
 
 		require.Error(t, err, "Login should fail with nonexistent email")
 		assert.Nil(t, user, "User should be nil on error")
@@ -112,7 +112,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: "WrongPassword123!",
 		}
 
-		user, accessToken, refreshToken, err := authService.Login(ctx, req)
+		user, accessToken, refreshToken, err := authService.Login(ctx, req, nil)
 
 		require.Error(t, err, "Login should fail with wrong password")
 		assert.Nil(t, user, "User should be nil on error")
@@ -137,7 +137,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: password,
 		}
 
-		user, accessToken, _, err := authService.Login(ctx, req)
+		user, accessToken, _, err := authService.Login(ctx, req, nil)
 		require.NoError(t, err, "Login should succeed")
 
 		// Parse and validate the access token
@@ -181,7 +181,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: password,
 		}
 
-		user, _, refreshToken, err := authService.Login(ctx, req)
+		user, _, refreshToken, err := authService.Login(ctx, req, nil)
 		require.NoError(t, err, "Login should succeed")
 		require.NotEmpty(t, refreshToken, "Refresh token should be returned")
 
@@ -215,7 +215,7 @@ func TestAuthLogin(t *testing.T) {
 				Email:    email,
 				Password: password,
 			}
-			_, _, refreshToken, err := authService.Login(ctx, req)
+			_, _, refreshToken, err := authService.Login(ctx, req, nil)
 			require.NoError(t, err, "Login %d should succeed", i+1)
 			refreshTokens[i] = refreshToken
 		}
@@ -255,7 +255,7 @@ func TestAuthLogin(t *testing.T) {
 			Email:    email,
 			Password: password,
 		}
-		_, _, _, err = authService.Login(ctx, req)
+		_, _, _, err = authService.Login(ctx, req, nil)
 		require.NoError(t, err, "Login should succeed")
 
 		// User should still exist and have same email
@@ -278,7 +278,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: password,
 		}
 
-		_, accessToken, _, err := authService.Login(ctx, req)
+		_, accessToken, _, err := authService.Login(ctx, req, nil)
 		require.NoError(t, err, "Login should succeed")
 
 		claims, err := auth.GetClaims(accessToken, testSecret)
@@ -300,7 +300,7 @@ func TestAuthLogin(t *testing.T) {
 			Password: password,
 		}
 
-		_, _, refreshToken, err := authService.Login(ctx, req)
+		_, _, refreshToken, err := authService.Login(ctx, req, nil)
 		require.NoError(t, err, "Login should succeed")
 
 		tokenHash := auth.HashToken(refreshToken)

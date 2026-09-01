@@ -13,9 +13,9 @@ import (
 	"github.com/example/go-api-base/internal/http/request"
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
+	apperrors "github.com/example/go-api-base/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	apperrors "github.com/example/go-api-base/pkg/errors"
 )
 
 // passwordHasherTestService implements PasswordHasher for testing
@@ -175,8 +175,8 @@ func TestAuthRegister(t *testing.T) {
 		assert.True(t, len(user.PasswordHash) > 20, "Password hash should be reasonably long")
 
 		// Verify it's a valid bcrypt hash
-		assert.True(t, strings.HasPrefix(user.PasswordHash, "$2a$") || 
-			strings.HasPrefix(user.PasswordHash, "$2b$"), 
+		assert.True(t, strings.HasPrefix(user.PasswordHash, "$2a$") ||
+			strings.HasPrefix(user.PasswordHash, "$2b$"),
 			"Password hash should be bcrypt format")
 
 		// Verify the password can be verified

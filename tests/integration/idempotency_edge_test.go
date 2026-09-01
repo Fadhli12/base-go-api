@@ -664,3 +664,6 @@ func TestIdempotencyEdge_ValidKeyFormat(t *testing.T) {
 		})
 	}
 }
+
+func (m *errorCacheDriver) Touch(ctx context.Context, key string, ttlSeconds int) error { return fmt.Errorf("simulated error") }
+

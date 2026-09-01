@@ -7,6 +7,7 @@ import (
 	"github.com/example/go-api-base/pkg/errors"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"strings"
 )
 
 // UserRepository defines the interface for user data access operations
@@ -17,6 +18,8 @@ type UserRepository interface {
 	FindAll(ctx context.Context) ([]domain.User, error)
 	Update(ctx context.Context, user *domain.User) error
 	SoftDelete(ctx context.Context, id uuid.UUID) error
+	ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error)
+	RestoreDeleted(ctx context.Context, id uuid.UUID) error
 }
 
 // userRepository implements UserRepository interface
@@ -91,3 +94,37 @@ func (r *userRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 	}
 	return nil
 }
+
+// ListDeleted retrieves softly deleted users
+func (r *userRepository) ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error) {
+	var users []domain.User
+	var total int64
+
+	query := r.db.WithContext(ctx).Unscoped().Where("deleted_at IS NOT NULL")
+
+	if err := query.Model(&domain.User{}).Count(&total).Error; err != nil {
+		return nil, 0, errors.WrapInternal(err)
+	}
+
+	if err := query.Limit(limit).Offset(offset).Find(&users).Error; err != nil {
+		return nil, 0, errors.WrapInternal(err)
+	}
+
+	return users, total, nil
+}
+
+// RestoreDeleted restores a softly deleted user
+func (r *userRepository) RestoreDeleted(ctx context.Context, id uuid.UUID) error {
+	result := r.db.WithContext(ctx).Unscoped().Model(&domain.User{}).Where("id = ?", id).UpdateColumn("deleted_at", gorm.Expr("NULL"))
+	if result.Error != nil {
+		if result.Error == gorm.ErrDuplicatedKey || strings.Contains(result.Error.Error(), "duplicate key value") || strings.Contains(result.Error.Error(), "23505") {
+			return errors.WrapConflict(result.Error, "User email is already taken")
+		}
+		return errors.WrapInternal(result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return errors.ErrNotFound
+	}
+	return nil
+}
+

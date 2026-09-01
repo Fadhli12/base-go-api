@@ -80,6 +80,7 @@ type Server struct {
 	eventBus              *domain.EventBus
 	inboundWebhookService *service.InboundWebhookService
 	inboundWebhookWorker  *service.InboundWebhookWorker
+	recoveryService       *service.RecoveryService
 }
 
 // ServerConfig holds Echo server configuration.
@@ -350,6 +351,11 @@ func (s *Server) SetInboundWebhookService(svc *service.InboundWebhookService) {
 // SetInboundWebhookWorker sets the inbound webhook worker
 func (s *Server) SetInboundWebhookWorker(worker *service.InboundWebhookWorker) {
 	s.inboundWebhookWorker = worker
+}
+
+// SetRecoveryService sets the recovery service
+func (s *Server) SetRecoveryService(svc *service.RecoveryService) {
+	s.recoveryService = svc
 }
 
 // InboundWebhookWorker returns the inbound webhook worker
@@ -1035,6 +1041,12 @@ func (s *Server) RegisterRoutes() {
 
 	// Inbound webhook routes (public ingestion + admin management)
 	inboundWebhookHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+
+	// Recovery routes
+	if s.recoveryService != nil {
+		recoveryHandler := handler.NewRecoveryHandler(s.recoveryService, s.enforcer)
+		recoveryHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
 
 	// WebSocket routes
 	wsHandler.RegisterRoutes(v1, s.config.JWT.Secret)

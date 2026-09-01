@@ -16,16 +16,16 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-   	"github.com/example/go-api-base/internal/auth"
-   	appcache "github.com/example/go-api-base/internal/cache"
-   	"github.com/example/go-api-base/internal/config"
-   	apphttp "github.com/example/go-api-base/internal/http"
-   	"github.com/example/go-api-base/internal/http/middleware"
-   	"github.com/example/go-api-base/internal/http/response"
-   	"github.com/example/go-api-base/internal/logger"
-   	"github.com/example/go-api-base/internal/permission"
-   	"github.com/example/go-api-base/internal/repository"
-   	"github.com/example/go-api-base/internal/service"
+	"github.com/example/go-api-base/internal/auth"
+	appcache "github.com/example/go-api-base/internal/cache"
+	"github.com/example/go-api-base/internal/config"
+	apphttp "github.com/example/go-api-base/internal/http"
+	"github.com/example/go-api-base/internal/http/middleware"
+	"github.com/example/go-api-base/internal/http/response"
+	"github.com/example/go-api-base/internal/logger"
+	"github.com/example/go-api-base/internal/permission"
+	"github.com/example/go-api-base/internal/repository"
+	"github.com/example/go-api-base/internal/service"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
@@ -246,9 +246,9 @@ func DefaultTestConfig() *config.Config {
 			ThumbnailQuality:   85,
 			ThumbnailWidth:     300,
 			ThumbnailHeight:    300,
-			PreviewQuality:      90,
-			PreviewWidth:        800,
-			PreviewHeight:       600,
+			PreviewQuality:     90,
+			PreviewWidth:       800,
+			PreviewHeight:      600,
 		},
 		Email: config.EmailConfig{
 			Provider:          "smtp",
@@ -260,24 +260,24 @@ func DefaultTestConfig() *config.Config {
 		},
 		Webhook: config.WebhookConfig{
 			WorkerConcurrency:     5,
-			RetryMax:               3,
-			RateLimit:              100,
-			AllowHTTP:               false,
-			DeliveryTimeout:        10 * time.Second,
-			DeliveryRetentionDays:  90,
-			MaxPayloadSize:         1048576,
+			RetryMax:              3,
+			RateLimit:             100,
+			AllowHTTP:             false,
+			DeliveryTimeout:       10 * time.Second,
+			DeliveryRetentionDays: 90,
+			MaxPayloadSize:        1048576,
 		},
 		Job: config.JobConfig{
 			WorkerPoolSize:           5,
 			PollerCount:              5,
 			JobTimeoutSeconds:        30,
-			MaxRetries:                3,
-			ResultTTLSeconds:          604800,
-			StuckJobThresholdSeconds:  300,
-			ReaperIntervalSeconds:      60,
-			CallbackTimeoutSeconds:     5,
-			QueueKey:                   "jobs:queue",
-			JobDataKeyPrefix:           "jobs:data:",
+			MaxRetries:               3,
+			ResultTTLSeconds:         604800,
+			StuckJobThresholdSeconds: 300,
+			ReaperIntervalSeconds:    60,
+			CallbackTimeoutSeconds:   5,
+			QueueKey:                 "jobs:queue",
+			JobDataKeyPrefix:         "jobs:data:",
 		},
 		RateLimitPlan: config.DefaultRateLimitPlanConfig(),
 	}

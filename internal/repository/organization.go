@@ -7,6 +7,7 @@ import (
 	"github.com/example/go-api-base/pkg/errors"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"strings"
 )
 
 // OrganizationRepository defines the interface for organization data access operations
@@ -27,6 +28,8 @@ type OrganizationRepository interface {
 	FindMembers(ctx context.Context, orgID uuid.UUID, limit, offset int) ([]*domain.OrganizationMember, int64, error)
 	GetMemberRole(ctx context.Context, orgID, userID uuid.UUID) (string, error)
 	IsMember(ctx context.Context, orgID, userID uuid.UUID) (bool, error)
+	ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error)
+	RestoreDeleted(ctx context.Context, id uuid.UUID) error
 }
 
 // organizationRepository implements OrganizationRepository interface
@@ -252,3 +255,37 @@ func (r *organizationRepository) IsMember(ctx context.Context, orgID, userID uui
 	}
 	return count > 0, nil
 }
+
+// ListDeleted retrieves softly deleted organizations
+func (r *organizationRepository) ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error) {
+	var orgs []domain.Organization
+	var total int64
+
+	query := r.db.WithContext(ctx).Unscoped().Where("deleted_at IS NOT NULL")
+
+	if err := query.Model(&domain.Organization{}).Count(&total).Error; err != nil {
+		return nil, 0, errors.WrapInternal(err)
+	}
+
+	if err := query.Limit(limit).Offset(offset).Find(&orgs).Error; err != nil {
+		return nil, 0, errors.WrapInternal(err)
+	}
+
+	return orgs, total, nil
+}
+
+// RestoreDeleted restores a softly deleted organization
+func (r *organizationRepository) RestoreDeleted(ctx context.Context, id uuid.UUID) error {
+	result := r.db.WithContext(ctx).Unscoped().Model(&domain.Organization{}).Where("id = ?", id).UpdateColumn("deleted_at", gorm.Expr("NULL"))
+	if result.Error != nil {
+		if result.Error == gorm.ErrDuplicatedKey || strings.Contains(result.Error.Error(), "duplicate key value") || strings.Contains(result.Error.Error(), "23505") {
+			return errors.WrapConflict(result.Error, "Organization slug is already taken")
+		}
+		return errors.WrapInternal(result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return errors.ErrNotFound
+	}
+	return nil
+}
+

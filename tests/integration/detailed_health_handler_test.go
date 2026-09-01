@@ -13,7 +13,6 @@ import (
 
 	"github.com/example/go-api-base/internal/config"
 	"github.com/example/go-api-base/internal/http/handler"
-	"github.com/example/go-api-base/internal/http/response"
 	"github.com/example/go-api-base/internal/permission"
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"

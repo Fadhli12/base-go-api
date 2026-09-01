@@ -43,10 +43,10 @@ func insertTestIdempotencyRecord(t *testing.T, db *gorm.DB, userID uuid.UUID, ke
 		RequestHash:        fmt.Sprintf("%x", uuid.New())[:64], // 64-char hex string
 		Status:             domain.IdempotencyStatusCompleted,
 		ResponseStatusCode: 200,
-		ResponseBody:        `{"ok":true}`,
-		ResponseBodySize:    11,
-		ResponseHeaders:     domain.MapStringString{"Content-Type": "application/json"},
-		ExpiresAt:           time.Now().Add(24 * time.Hour),
+		ResponseBody:       `{"ok":true}`,
+		ResponseBodySize:   11,
+		ResponseHeaders:    domain.MapStringString{"Content-Type": "application/json"},
+		ExpiresAt:          time.Now().Add(24 * time.Hour),
 	}
 	require.NoError(t, db.Create(record).Error, "should insert test idempotency record")
 	return record
@@ -365,9 +365,9 @@ func TestIdempotencyHandler_TriggerCleanup_WithRetentionDays(t *testing.T) {
 		RequestHash:        fmt.Sprintf("%x", uuid.New())[:64],
 		Status:             domain.IdempotencyStatusCompleted,
 		ResponseStatusCode: 200,
-		ResponseBody:        `{"expired":true}`,
-		ResponseBodySize:    16,
-		ExpiresAt:           time.Now().AddDate(0, 0, -60), // 60 days ago = expired
+		ResponseBody:       `{"expired":true}`,
+		ResponseBodySize:   16,
+		ExpiresAt:          time.Now().AddDate(0, 0, -60), // 60 days ago = expired
 	}
 	require.NoError(t, suite.DB.Create(expiredRecord).Error)
 

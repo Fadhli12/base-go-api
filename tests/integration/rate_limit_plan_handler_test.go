@@ -55,7 +55,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 		token := createRateLimitPlanUser(t, suite, server)
 
 		body := map[string]interface{}{
-			"name":               "starter",
+			"name":                "starter",
 			"requests_per_window": 200,
 			"window_seconds":      3600,
 			"is_unlimited":        false,
@@ -84,7 +84,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 			"name":                "enterprise-custom",
 			"requests_per_window": 0,
 			"window_seconds":      0,
-			"is_unlimited":         true,
+			"is_unlimited":        true,
 		}
 
 		rec := createRateLimitPlan(t, server, token, body)
@@ -102,7 +102,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 		token := createRateLimitPlanUser(t, suite, server)
 
 		uniqueBody := map[string]interface{}{
-			"name":               "test-dup-plan",
+			"name":                "test-dup-plan",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -125,7 +125,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 		token := createRateLimitPlanUser(t, suite, server)
 
 		body := map[string]interface{}{
-			"name":               "Invalid Name!",
+			"name":                "Invalid Name!",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -146,7 +146,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 		token := createRateLimitPlanViewOnlyUser(t, suite, server)
 
 		body := map[string]interface{}{
-			"name":               "should-fail",
+			"name":                "should-fail",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -161,7 +161,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 		server := helpers.NewTestServer(t, suite)
 
 		body := map[string]interface{}{
-			"name":               "no-auth",
+			"name":                "no-auth",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -180,7 +180,7 @@ func TestRateLimitPlanHandler_Create(t *testing.T) {
 			"name":                "inconsistent-unlimited",
 			"requests_per_window": 100,
 			"window_seconds":      60,
-			"is_unlimited":         true,
+			"is_unlimited":        true,
 		}
 
 		rec := createRateLimitPlan(t, server, token, body)
@@ -222,7 +222,7 @@ func TestRateLimitPlanHandler_List(t *testing.T) {
 		// Create additional plans
 		for i := 0; i < 5; i++ {
 			body := map[string]interface{}{
-				"name":               fmt.Sprintf("test-plan-%d", i),
+				"name":                fmt.Sprintf("test-plan-%d", i),
 				"requests_per_window": 100 * (i + 1),
 				"window_seconds":      60,
 				"is_unlimited":        false,
@@ -308,7 +308,7 @@ func TestRateLimitPlanHandler_Update(t *testing.T) {
 
 		// Create a plan first
 		createBody := map[string]interface{}{
-			"name":               "updatable-plan",
+			"name":                "updatable-plan",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -321,7 +321,7 @@ func TestRateLimitPlanHandler_Update(t *testing.T) {
 
 		// Update it
 		updateBody := map[string]interface{}{
-			"name":               "updated-plan",
+			"name":                "updated-plan",
 			"requests_per_window": 200,
 			"window_seconds":      120,
 		}
@@ -342,7 +342,7 @@ func TestRateLimitPlanHandler_Update(t *testing.T) {
 
 		// Create a limited plan
 		createBody := map[string]interface{}{
-			"name":               "limited-to-unlimited",
+			"name":                "limited-to-unlimited",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -375,7 +375,7 @@ func TestRateLimitPlanHandler_Update(t *testing.T) {
 
 		// Create two plans
 		body1 := map[string]interface{}{
-			"name":               "plan-a",
+			"name":                "plan-a",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,
@@ -384,7 +384,7 @@ func TestRateLimitPlanHandler_Update(t *testing.T) {
 		require.Equal(t, http.StatusCreated, createRec1.Code)
 
 		body2 := map[string]interface{}{
-			"name":               "plan-b",
+			"name":                "plan-b",
 			"requests_per_window": 200,
 			"window_seconds":      120,
 			"is_unlimited":        false,
@@ -449,7 +449,7 @@ func TestRateLimitPlanHandler_SoftDelete(t *testing.T) {
 
 		// Create a plan first
 		createBody := map[string]interface{}{
-			"name":               "deletable-plan",
+			"name":                "deletable-plan",
 			"requests_per_window": 100,
 			"window_seconds":      60,
 			"is_unlimited":        false,

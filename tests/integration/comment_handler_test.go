@@ -631,14 +631,14 @@ func TestCommentHandler_Unauthorized(t *testing.T) {
 		method string
 		path   string
 	}{
-		{http.MethodPost, fakeTypeID},                   // Create
-		{http.MethodGet, fakeTypeID},                   // ListByCommentable
-		{http.MethodGet, "/api/v1/comments/" + fakeID.String()},          // GetByID
+		{http.MethodPost, fakeTypeID},                                        // Create
+		{http.MethodGet, fakeTypeID},                                         // ListByCommentable
+		{http.MethodGet, "/api/v1/comments/" + fakeID.String()},              // GetByID
 		{http.MethodGet, "/api/v1/comments/" + fakeID.String() + "/replies"}, // ListReplies
-		{http.MethodPut, "/api/v1/comments/" + fakeID.String()},           // Update
-		{http.MethodDelete, "/api/v1/comments/" + fakeID.String()},       // Delete
-		{http.MethodPost, "/api/v1/comments/" + fakeID.String() + "/pin"},   // Pin
-		{http.MethodPost, "/api/v1/comments/" + fakeID.String() + "/unpin"}, // Unpin
+		{http.MethodPut, "/api/v1/comments/" + fakeID.String()},              // Update
+		{http.MethodDelete, "/api/v1/comments/" + fakeID.String()},           // Delete
+		{http.MethodPost, "/api/v1/comments/" + fakeID.String() + "/pin"},    // Pin
+		{http.MethodPost, "/api/v1/comments/" + fakeID.String() + "/unpin"},  // Unpin
 	}
 
 	for _, ep := range endpoints {
@@ -734,4 +734,3 @@ func TestCommentHandler_UserIsolation(t *testing.T) {
 		assert.Equal(t, float64(1), dataB["total"].(float64), "should only see 1 comment for entity B")
 	})
 }
-

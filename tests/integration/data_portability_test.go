@@ -656,12 +656,12 @@ func TestExportJob_ClearFileRefs(t *testing.T) {
 	sig := "sha256=abc"
 
 	job := &domain.ExportJob{
-		Status:         domain.ExportCompleted,
-		EntityTypes:    []string{"users"},
-		Format:         "json",
-		CreatedBy:      userID,
-		FilePath:       &filePath,
-		HmacSignature:  &sig,
+		Status:        domain.ExportCompleted,
+		EntityTypes:   []string{"users"},
+		Format:        "json",
+		CreatedBy:     userID,
+		FilePath:      &filePath,
+		HmacSignature: &sig,
 	}
 	require.NoError(t, exportRepo.Create(ctx, job))
 

@@ -40,8 +40,8 @@ func createTestUserForWebhook(t *testing.T, db *gorm.DB) *domain.User {
 }
 
 // pointer helpers
-func ptrInt(i int) *int     { return &i }
-func ptrBool(b bool) *bool  { return &b }
+func ptrInt(i int) *int       { return &i }
+func ptrBool(b bool) *bool    { return &b }
 func ptrStr(s string) *string { return &s }
 
 // newWebhookService creates a WebhookService with test dependencies.

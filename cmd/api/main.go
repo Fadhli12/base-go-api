@@ -390,6 +390,28 @@ func runServer() error {
 		slog.Warn("TWO_FACTOR_ENCRYPTION_KEY not set, 2FA endpoints will be disabled")
 	}
 
+	// Initialize Recovery service
+	recoveryRegistry := repository.NewRecoveryRegistry()
+	userRepoForRecovery := repository.NewUserRepository(db)
+	orgRepoForRecovery := repository.NewOrganizationRepository(db)
+	scheduledTaskRepoForRecovery := repository.NewScheduledTaskRepository(db)
+	recoveryRegistry.Register("user", userRepoForRecovery)
+	recoveryRegistry.Register("organization", orgRepoForRecovery)
+	recoveryRegistry.Register("scheduled_task", scheduledTaskRepoForRecovery)
+
+	// Temporarily create auditService for Recovery if not present
+	auditServiceForRecovery := service.NewAuditService(
+		repository.NewAuditLogRepository(db),
+		service.DefaultAuditServiceConfig(),
+	)
+
+	recoveryService := service.NewRecoveryService(
+		recoveryRegistry,
+		auditServiceForRecovery,
+	)
+	server.SetRecoveryService(recoveryService)
+	slog.Info("Recovery service initialized")
+
 	// Configure routes
 	server.RegisterRoutes()
 

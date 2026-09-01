@@ -101,6 +101,17 @@ permissions:
     description: "Manually trigger scheduled tasks"
     resource: "scheduler"
     action: "trigger"
+
+  - name: "recovery:view"
+    description: "List deleted resources"
+    resource: "recovery"
+    action: "view"
+
+  - name: "recovery:manage"
+    description: "Restore deleted resources"
+    resource: "recovery"
+    action: "manage"
+
 # Role assignments
 roles:
   - name: "admin"
@@ -110,6 +121,10 @@ roles:
       - "users:manage"
       - "roles:manage"
       - "permissions:manage"
+      
+      # Recovery
+      - "recovery:view"
+      - "recovery:manage"
       
       # Email service
       - "email_templates:manage"

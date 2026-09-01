@@ -51,6 +51,16 @@ func (m *MockUserRepositoryAuth) SoftDelete(ctx context.Context, id uuid.UUID) e
 	return args.Error(0)
 }
 
+func (m *MockUserRepositoryAuth) ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error) {
+	args := m.Called(ctx, limit, offset)
+	return args.Get(0), args.Get(1).(int64), args.Error(2)
+}
+
+func (m *MockUserRepositoryAuth) RestoreDeleted(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
 func (m *MockUserRepositoryAuth) FindAll(ctx context.Context) ([]domain.User, error) {
 	args := m.Called(ctx)
 	if args.Get(0) == nil {

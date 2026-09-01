@@ -385,7 +385,7 @@ func TestWebSocket_Presence_UserOnline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	readWSJSON(t, ctx, conn) // consume ws.connected
+	readWSJSON(t, ctx, conn)           // consume ws.connected
 	time.Sleep(200 * time.Millisecond) // allow presence to propagate
 
 	presenceToken := createTestToken(userID, orgID, wsTestJWTSecret)

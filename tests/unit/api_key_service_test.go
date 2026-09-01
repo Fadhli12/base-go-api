@@ -149,6 +149,16 @@ func (m *MockUserRepositoryForAPIKey) FindAll(ctx context.Context) ([]domain.Use
 	return args.Get(0).([]domain.User), args.Error(1)
 }
 
+func (m *MockUserRepositoryForAPIKey) ListDeleted(ctx context.Context, limit int, offset int) (interface{}, int64, error) {
+	args := m.Called(ctx, limit, offset)
+	return args.Get(0), args.Get(1).(int64), args.Error(2)
+}
+
+func (m *MockUserRepositoryForAPIKey) RestoreDeleted(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
 func newTestAuditServiceForAPIKey() (*MockAuditLogForAudit, *service.AuditService) {
 	repo := new(MockAuditLogForAudit)
 	repo.On("Create", mock.Anything, mock.AnythingOfType("*domain.AuditLog")).Return(nil)

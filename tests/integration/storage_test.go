@@ -182,9 +182,9 @@ func TestNewStorageDriverFactory(t *testing.T) {
 	t.Run("local driver", func(t *testing.T) {
 		tmpDir := t.TempDir()
 		driver, err := storage.NewDriver(storage.Config{
-			Type:     "local",
+			Type:      "local",
 			LocalPath: tmpDir,
-			BaseURL:  "http://localhost:8080/storage",
+			BaseURL:   "http://localhost:8080/storage",
 		})
 		require.NoError(t, err)
 		require.NotNil(t, driver)
