@@ -85,6 +85,22 @@ permissions:
     description: "Create, update, delete inbound webhook configs and replay deliveries"
     resource: "inbound_webhook"
     action: "manage"
+
+  # Scheduled Tasks permissions
+  - name: "scheduler:view"
+    description: "View scheduled tasks"
+    resource: "scheduler"
+    action: "view"
+
+  - name: "scheduler:manage"
+    description: "Create, update, and delete scheduled tasks"
+    resource: "scheduler"
+    action: "manage"
+
+  - name: "scheduler:trigger"
+    description: "Manually trigger scheduled tasks"
+    resource: "scheduler"
+    action: "trigger"
 # Role assignments
 roles:
   - name: "admin"
@@ -184,3 +200,8 @@ roles:
       # Inbound webhooks
       - "inbound_webhook:view"
       - "inbound_webhook:manage"
+      
+      # Scheduled Tasks
+      - "scheduler:view"
+      - "scheduler:manage"
+      - "scheduler:trigger"

@@ -74,18 +74,18 @@ type ServerConfig struct {
 
 // LogConfig holds logging configuration.
 type LogConfig struct {
-	Level       string `mapstructure:"level"`
-	Format      string `mapstructure:"format"`
-	Outputs     string `mapstructure:"outputs"`
-	FilePath    string `mapstructure:"file_path"`
-	MaxSize     int    `mapstructure:"max_size"`
-	MaxBackups  int    `mapstructure:"max_backups"`
-	MaxAge      int    `mapstructure:"max_age"`
-	Compress    bool   `mapstructure:"compress"`
+	Level         string `mapstructure:"level"`
+	Format        string `mapstructure:"format"`
+	Outputs       string `mapstructure:"outputs"`
+	FilePath      string `mapstructure:"file_path"`
+	MaxSize       int    `mapstructure:"max_size"`
+	MaxBackups    int    `mapstructure:"max_backups"`
+	MaxAge        int    `mapstructure:"max_age"`
+	Compress      bool   `mapstructure:"compress"`
 	SyslogNetwork string `mapstructure:"syslog_network"`
 	SyslogAddress string `mapstructure:"syslog_address"`
-	SyslogTag   string `mapstructure:"syslog_tag"`
-	AddSource   bool   `mapstructure:"add_source"`
+	SyslogTag     string `mapstructure:"syslog_tag"`
+	AddSource     bool   `mapstructure:"add_source"`
 }
 
 // CORSConfig holds CORS settings.
@@ -96,36 +96,37 @@ type CORSConfig struct {
 // Config is the top-level application configuration.
 // It aggregates all configuration sections for different components.
 type Config struct {
-	Database      DatabaseConfig      `mapstructure:"database"`
-	Redis         RedisConfig         `mapstructure:"redis"`
-	JWT           JWTConfig           `mapstructure:"jwt"`
-	PasswordReset PasswordResetConfig `mapstructure:"password_reset"`
-	Server        ServerConfig        `mapstructure:"server"`
-	Log           LogConfig           `mapstructure:"log"`
-	CORS          CORSConfig          `mapstructure:"cors"`
-	Storage       StorageConfig       `mapstructure:"storage"`
-	Image         ImageConfig         `mapstructure:"image"`
-	Swagger       SwaggerConfig      `mapstructure:"swagger"`
-	Cache         CacheConfig         `mapstructure:"cache"`
-	Email         EmailConfig         `mapstructure:"email"`
-	Webhook          WebhookConfig          `mapstructure:"webhook"`
-	Job              JobConfig              `mapstructure:"job"`
-	DataPortability  DataPortabilityConfig  `mapstructure:"data_portability"`
-	Activity         ActivityConfig         `mapstructure:"activity"`
-	WebSocket        WsConfig               `mapstructure:"websocket"`
-	Analytics        AnalyticsConfig        `mapstructure:"analytics"`
-	Idempotency      IdempotencyConfig      `mapstructure:"idempotency"`
-	TwoFactor        TwoFactorConfig        `mapstructure:"two_factor"`
-	SSRF             SSRFConfig             `mapstructure:"ssrf"`
-	OAuth            OAuthConfig            `mapstructure:"oauth"`
-	Session          SessionConfig          `mapstructure:"session"`
-	Versioning       VersioningConfig       `mapstructure:"versioning"`
-	RateLimitPlan      RateLimitPlanConfig      `mapstructure:"rate_limit_plan"`
-	GDPRDataExport     GDPRDataExportConfig     `mapstructure:"gdpr_data_export"`
-	CircuitBreaker    CircuitBreakerConfig     `mapstructure:"circuit_breaker"`
-	OTel             OTelConfig               `mapstructure:"telemetry"`
-	DetailedHealth   DetailedHealthConfig     `mapstructure:"detailed_health"`
-	InboundWebhook     InboundWebhookConfig     `mapstructure:"inbound_webhook"`
+	Database        DatabaseConfig        `mapstructure:"database"`
+	Redis           RedisConfig           `mapstructure:"redis"`
+	JWT             JWTConfig             `mapstructure:"jwt"`
+	PasswordReset   PasswordResetConfig   `mapstructure:"password_reset"`
+	Server          ServerConfig          `mapstructure:"server"`
+	Log             LogConfig             `mapstructure:"log"`
+	CORS            CORSConfig            `mapstructure:"cors"`
+	Storage         StorageConfig         `mapstructure:"storage"`
+	Image           ImageConfig           `mapstructure:"image"`
+	Swagger         SwaggerConfig         `mapstructure:"swagger"`
+	Cache           CacheConfig           `mapstructure:"cache"`
+	Email           EmailConfig           `mapstructure:"email"`
+	Webhook         WebhookConfig         `mapstructure:"webhook"`
+	Job             JobConfig             `mapstructure:"job"`
+	DataPortability DataPortabilityConfig `mapstructure:"data_portability"`
+	Activity        ActivityConfig        `mapstructure:"activity"`
+	WebSocket       WsConfig              `mapstructure:"websocket"`
+	Analytics       AnalyticsConfig       `mapstructure:"analytics"`
+	Idempotency     IdempotencyConfig     `mapstructure:"idempotency"`
+	TwoFactor       TwoFactorConfig       `mapstructure:"two_factor"`
+	SSRF            SSRFConfig            `mapstructure:"ssrf"`
+	OAuth           OAuthConfig           `mapstructure:"oauth"`
+	Session         SessionConfig         `mapstructure:"session"`
+	Versioning      VersioningConfig      `mapstructure:"versioning"`
+	RateLimitPlan   RateLimitPlanConfig   `mapstructure:"rate_limit_plan"`
+	GDPRDataExport  GDPRDataExportConfig  `mapstructure:"gdpr_data_export"`
+	CircuitBreaker  CircuitBreakerConfig  `mapstructure:"circuit_breaker"`
+	OTel            OTelConfig            `mapstructure:"telemetry"`
+	DetailedHealth  DetailedHealthConfig  `mapstructure:"detailed_health"`
+	InboundWebhook  InboundWebhookConfig  `mapstructure:"inbound_webhook"`
+	Scheduler       SchedulerConfig       `mapstructure:"scheduler"`
 }
 
 var (
@@ -272,6 +273,10 @@ func loadConfig() (*Config, error) {
 
 	if err := parseInboundWebhookConfig(v, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse inbound webhook config: %w", err)
+	}
+
+	if err := parseSchedulerConfig(v, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse scheduler config: %w", err)
 	}
 
 	// Validate required fields
@@ -476,6 +481,11 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("gdpr_data_export.retention_days", 90)
 	v.SetDefault("gdpr_data_export.default_page_size", 20)
 	v.SetDefault("gdpr_data_export.max_page_size", 100)
+	// Scheduler defaults
+	v.SetDefault("scheduler.enabled", true)
+	v.SetDefault("scheduler.engine_interval", "60s")
+	v.SetDefault("scheduler.default_page_size", 20)
+	v.SetDefault("scheduler.max_page_size", 100)
 }
 
 // loadYAMLConfig attempts to load configuration from YAML files.
@@ -1299,6 +1309,32 @@ func parseInboundWebhookConfig(v *viper.Viper, cfg *Config) error {
 	}
 	if v.IsSet("inbound_webhook.enabled") {
 		cfg.InboundWebhook.Enabled = v.GetBool("inbound_webhook.enabled")
+	}
+
+	return nil
+}
+
+// parseSchedulerConfig parses scheduler configuration from environment
+func parseSchedulerConfig(v *viper.Viper, cfg *Config) error {
+	cfg.Scheduler = DefaultSchedulerConfig()
+
+	if v.IsSet("scheduler.enabled") {
+		cfg.Scheduler.Enabled = v.GetBool("scheduler.enabled")
+	}
+	if v.IsSet("scheduler.default_page_size") {
+		cfg.Scheduler.DefaultPageSize = v.GetInt("scheduler.default_page_size")
+	}
+	if v.IsSet("scheduler.max_page_size") {
+		cfg.Scheduler.MaxPageSize = v.GetInt("scheduler.max_page_size")
+	}
+
+	engineInterval := getEnvOrDefault("SCHEDULER_ENGINE_INTERVAL", v.GetString("scheduler.engine_interval"))
+	if engineInterval != "" {
+		duration, err := time.ParseDuration(engineInterval)
+		if err != nil {
+			return fmt.Errorf("invalid SCHEDULER_ENGINE_INTERVAL: %w", err)
+		}
+		cfg.Scheduler.EngineInterval = duration
 	}
 
 	return nil
