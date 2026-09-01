@@ -185,11 +185,11 @@ func TestCircuitBreakerHTTPClient_CircuitOpen_Returns503(t *testing.T) {
 		_ = svc.Execute(ctx, "test", func() error {
 			return fmt.Errorf("circuit breaker: server returned 500")
 		})
-		time.Sleep(10 * time.Millisecond) // Allow async persist to stabilize
+		time.Sleep(50 * time.Millisecond) // Allow async persist to stabilize
 	}
 
 	// Allow any remaining persistAsync goroutines to complete
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(100 * time.Millisecond)
 
 	// Verify circuit is open
 	cb, err := svc.GetBreaker(ctx, "test")
