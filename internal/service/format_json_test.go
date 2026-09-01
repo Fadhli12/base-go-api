@@ -25,11 +25,11 @@ func (m *mockExportable) GetEntityType() string {
 }
 
 type mockCursor struct {
-	batches  [][]Exportable
-	index    int
-	hasMore  bool
-	closed   bool
-	nextErr  error
+	batches   [][]Exportable
+	index     int
+	hasMore   bool
+	closed    bool
+	nextErr   error
 	batchSize int
 }
 

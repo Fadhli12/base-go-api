@@ -11,12 +11,12 @@ import (
 
 // SystemSettings represents organization-wide system configuration
 type SystemSettings struct {
-	ID             uuid.UUID          `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	OrganizationID uuid.UUID          `gorm:"type:uuid;not null;uniqueIndex" json:"organization_id"`
+	ID             uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	OrganizationID uuid.UUID      `gorm:"type:uuid;not null;uniqueIndex" json:"organization_id"`
 	Settings       datatypes.JSON `gorm:"type:jsonb;not null;default:'{}'" json:"settings"`
-	CreatedAt      time.Time          `json:"created_at"`
-	UpdatedAt      time.Time          `json:"updated_at"`
-	DeletedAt      gorm.DeletedAt     `gorm:"index" json:"deleted_at,omitempty"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
+	DeletedAt      gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
 }
 
 // TableName returns the table name for the SystemSettings model

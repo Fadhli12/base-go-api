@@ -10,14 +10,14 @@ import (
 // NotificationPreference represents a user's delivery preferences for a notification type.
 // Supports soft delete so preference records can be logically removed without data loss.
 type NotificationPreference struct {
-	ID               uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	UserID           uuid.UUID      `gorm:"type:uuid;not null;index" json:"user_id"`
+	ID               uuid.UUID        `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	UserID           uuid.UUID        `gorm:"type:uuid;not null;index" json:"user_id"`
 	NotificationType NotificationType `gorm:"size:30;not null" json:"notification_type"`
-	EmailEnabled     bool           `gorm:"default:true;not null" json:"email_enabled"`
-	PushEnabled      bool           `gorm:"default:true;not null" json:"push_enabled"`
-	CreatedAt        time.Time      `json:"created_at"`
-	UpdatedAt        time.Time      `json:"updated_at"`
-	DeletedAt        gorm.DeletedAt `gorm:"index" json:"-"`
+	EmailEnabled     bool             `gorm:"default:true;not null" json:"email_enabled"`
+	PushEnabled      bool             `gorm:"default:true;not null" json:"push_enabled"`
+	CreatedAt        time.Time        `json:"created_at"`
+	UpdatedAt        time.Time        `json:"updated_at"`
+	DeletedAt        gorm.DeletedAt   `gorm:"index" json:"-"`
 }
 
 // TableName returns the table name for the NotificationPreference model

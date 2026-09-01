@@ -16,11 +16,11 @@ import (
 )
 
 const (
-	importWorkerDefaultConcurrency = 5
-	importWorkerPollInterval       = 2 * time.Second
-	importWorkerStuckTimeout       = 5 * time.Minute
+	importWorkerDefaultConcurrency  = 5
+	importWorkerPollInterval        = 2 * time.Second
+	importWorkerStuckTimeout        = 5 * time.Minute
 	importWorkerStuckReaperInterval = 60 * time.Second
-	importWorkerShutdownTimeout    = 30 * time.Second
+	importWorkerShutdownTimeout     = 30 * time.Second
 )
 
 type ImportWorker struct {

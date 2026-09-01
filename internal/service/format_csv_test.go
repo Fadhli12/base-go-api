@@ -190,9 +190,9 @@ func TestCSVEncoder_Encode_CursorError(t *testing.T) {
 	enc := NewCSVEncoder(registry)
 
 	cursor := &mockCursor{
-		batches:  [][]Exportable{},
-		hasMore:  true,
-		nextErr:  fmt.Errorf("db connection lost"),
+		batches: [][]Exportable{},
+		hasMore: true,
+		nextErr: fmt.Errorf("db connection lost"),
 	}
 
 	var buf bytes.Buffer

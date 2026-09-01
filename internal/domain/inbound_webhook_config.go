@@ -127,8 +127,8 @@ type CreateInboundWebhookConfigDTO struct {
 
 // UpdateInboundWebhookConfigDTO is the DTO for updating a config
 type UpdateInboundWebhookConfigDTO struct {
-	Name            *string    `json:"name,omitempty" validate:"omitempty,min=1,max=255"`
-	Events          *[]string  `json:"events,omitempty"`
-	Active          *bool      `json:"active,omitempty"`
-	SignatureHeader *string    `json:"signature_header,omitempty"`
+	Name            *string   `json:"name,omitempty" validate:"omitempty,min=1,max=255"`
+	Events          *[]string `json:"events,omitempty"`
+	Active          *bool     `json:"active,omitempty"`
+	SignatureHeader *string   `json:"signature_header,omitempty"`
 }

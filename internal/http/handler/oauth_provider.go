@@ -222,9 +222,9 @@ func (h *OAuthProviderHandler) List(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, response.SuccessWithContext(c, map[string]interface{}{
 		"providers": providers,
-		"total":    total,
-		"limit":    pagination.Limit,
-		"offset":   pagination.Offset,
+		"total":     total,
+		"limit":     pagination.Limit,
+		"offset":    pagination.Offset,
 	}))
 }
 

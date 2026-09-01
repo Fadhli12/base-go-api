@@ -52,7 +52,7 @@ const (
 //
 // Fail-open: all Redis errors are logged but do not block the request.
 type IdempotencyMiddleware struct {
-	cache   cache.Driver       // Cache driver for Redis operations (nil → fail-open)
+	cache   cache.Driver // Cache driver for Redis operations (nil → fail-open)
 	idemSvc *service.IdempotencyService
 	config  config.IdempotencyConfig
 	logger  *slog.Logger
@@ -179,7 +179,7 @@ func (im *IdempotencyMiddleware) Middleware() echo.MiddlewareFunc {
 			}
 
 			lockData := map[string]string{
-				"status":      domain.IdempotencyStatusProcessing,
+				"status":       domain.IdempotencyStatusProcessing,
 				"request_hash": bodyHash,
 			}
 			lockJSON, _ := json.Marshal(lockData)
@@ -410,7 +410,7 @@ func (im *IdempotencyMiddleware) storeResult(
 		Status:             domain.IdempotencyStatusProcessing,
 		ResponseStatusCode: statusCode,
 		ResponseBody:       string(body),
-		ResponseBodySize:    len(body),
+		ResponseBodySize:   len(body),
 		ResponseHeaders:    domain.MapStringString(headers),
 		ExpiresAt:          time.Now().Add(im.config.DefaultTTL),
 	}

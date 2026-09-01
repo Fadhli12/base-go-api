@@ -3,8 +3,8 @@ package invoice
 import (
 	"context"
 
-	"github.com/google/uuid"
 	apperrors "github.com/example/go-api-base/pkg/errors"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 

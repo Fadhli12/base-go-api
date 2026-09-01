@@ -172,7 +172,7 @@ func (c Config) Validate() error {
 		if !containsString(validOutputs, output) {
 			return fmt.Errorf("invalid LOG_OUTPUTS value: %q (must be one of: %s)",
 				output, strings.Join(validOutputs, ", "))
-			}
+		}
 	}
 
 	// Validate file path if file output is enabled

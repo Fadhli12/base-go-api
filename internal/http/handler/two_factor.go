@@ -67,8 +67,8 @@ type UseRecoveryCodeRequest struct {
 
 // TwoFALoginResponse represents the response after successful 2FA login
 type TwoFALoginResponse struct {
-	AccessToken  string       `json:"access_token"`
-	RefreshToken string       `json:"refresh_token"`
+	AccessToken  string        `json:"access_token"`
+	RefreshToken string        `json:"refresh_token"`
 	User         *UserResponse `json:"user"`
 }
 

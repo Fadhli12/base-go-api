@@ -41,24 +41,24 @@ func (h *GDPRDataExportHandler) RegisterRoutes(api *echo.Group, jwtSecret string
 	meExportRequest := meExport.Group("")
 	meExportRequest.Use(middleware.RequirePermission(h.enforcer, "data_export", "request"))
 
-	meExportRequest.POST("", h.RequestExport)                            // Request a new export
-	meExportRequest.DELETE("/:id", h.CancelExport)                       // Cancel own export
+	meExportRequest.POST("", h.RequestExport)      // Request a new export
+	meExportRequest.DELETE("/:id", h.CancelExport) // Cancel own export
 
 	// View and download require data_export:download permission
 	meExportDownload := meExport.Group("")
 	meExportDownload.Use(middleware.RequirePermission(h.enforcer, "data_export", "download"))
 
-	meExportDownload.GET("", h.ListExports)                              // List own exports
-	meExportDownload.GET("/:id", h.GetExport)                            // Get export status
-	meExportDownload.GET("/:id/download", h.DownloadExport)              // Download completed export
+	meExportDownload.GET("", h.ListExports)                 // List own exports
+	meExportDownload.GET("/:id", h.GetExport)               // Get export status
+	meExportDownload.GET("/:id/download", h.DownloadExport) // Download completed export
 
 	// Admin routes: /data-export/admin
 	adminExport := api.Group("/data-export/admin")
 	adminExport.Use(middleware.JWT(middleware.JWTConfig{Secret: jwtSecret, ContextKey: "user"}))
 	adminExport.Use(middleware.RequirePermission(h.enforcer, "data_export", "manage"))
 
-	adminExport.GET("/requests", h.ListAllExports)                      // List all exports (admin)
-	adminExport.POST("/cleanup", h.TriggerCleanup)                       // Trigger cleanup (admin)
+	adminExport.GET("/requests", h.ListAllExports) // List all exports (admin)
+	adminExport.POST("/cleanup", h.TriggerCleanup) // Trigger cleanup (admin)
 }
 
 // RequestExport handles POST /me/data-export — create a GDPR data export request.

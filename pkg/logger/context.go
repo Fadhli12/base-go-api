@@ -10,10 +10,10 @@ import (
 type contextKey string
 
 const (
-	requestIDKey  contextKey = "request_id"
-	userIDKey     contextKey = "user_id"
-	orgIDKey      contextKey = "org_id"
-	startTimeKey  contextKey = "request_start"
+	requestIDKey contextKey = "request_id"
+	userIDKey    contextKey = "user_id"
+	orgIDKey     contextKey = "org_id"
+	startTimeKey contextKey = "request_start"
 )
 
 // WithRequestID stores request_id in context, generates one if empty

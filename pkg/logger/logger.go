@@ -74,8 +74,8 @@ func WithLoggerContext(ctx context.Context, log *Logger) context.Context {
 }
 
 var (
-	defaultLogger     *Logger
-	loggerContextKey  contextKey = "logger"
+	defaultLogger    *Logger
+	loggerContextKey contextKey = "logger"
 )
 
 // Init initializes the default logger - call this once at startup

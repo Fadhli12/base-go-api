@@ -17,13 +17,13 @@ import (
 // It processes completed periods (never the current incomplete period) and
 // uses the calculated_at watermark to resume from where it left off.
 type AggregationWorker struct {
-	metricEventRepo  repository.MetricEventRepository
+	metricEventRepo repository.MetricEventRepository
 	dashboardRepo   repository.DashboardMetricRepository
 	config          config.AnalyticsConfig
-	log            *slog.Logger
-	ctx            context.Context
-	cancel         context.CancelFunc
-	wg             sync.WaitGroup
+	log             *slog.Logger
+	ctx             context.Context
+	cancel          context.CancelFunc
+	wg              sync.WaitGroup
 
 	// WorkerHealth: liveness tracking (race-free atomic access)
 	running                 atomic.Bool
@@ -39,9 +39,9 @@ func NewAggregationWorker(
 ) *AggregationWorker {
 	return &AggregationWorker{
 		metricEventRepo: metricEventRepo,
-		dashboardRepo:  dashboardRepo,
-		config:         config,
-		log:            log,
+		dashboardRepo:   dashboardRepo,
+		config:          config,
+		log:             log,
 	}
 }
 
@@ -201,7 +201,7 @@ func (w *AggregationWorker) aggregateForOrg(
 			domain.MetricEventTypeFileVersioned,
 		},
 		domain.MetricCategoryEngagementMetrics: {domain.MetricEventTypeCommentCreated},
-		domain.MetricCategorySystemMetrics: {domain.MetricEventTypeLoginSuccess, domain.MetricEventTypeLoginFailed},
+		domain.MetricCategorySystemMetrics:     {domain.MetricEventTypeLoginSuccess, domain.MetricEventTypeLoginFailed},
 	}
 
 	now := time.Now()
@@ -287,10 +287,10 @@ func (w *AggregationWorker) aggregateForOrg(
 			MetricType:     metricType,
 			PeriodType:     periodType,
 			PeriodStart:    periodStart,
-			PeriodEnd:     periodEnd,
-			Value:         totalValue,
+			PeriodEnd:      periodEnd,
+			Value:          totalValue,
 			OrganizationID: orgIDPtr,
-			CalculatedAt:  now,
+			CalculatedAt:   now,
 		}
 
 		if err := w.dashboardRepo.Upsert(ctx, metric); err != nil {

@@ -62,8 +62,8 @@ func (s *EmailService) Send(ctx context.Context, to, subject, body, providerName
 	// Create email queue entry for tracking
 	email := &domain.EmailQueue{
 		ToAddress:   to,
-		Subject:    subject,
-		Status:     domain.EmailStatusProcessing,
+		Subject:     subject,
+		Status:      domain.EmailStatusProcessing,
 		MaxAttempts: s.config.RetryMax,
 	}
 
@@ -102,12 +102,12 @@ func (s *EmailService) Send(ctx context.Context, to, subject, body, providerName
 
 // EmailRequest represents a request to send an email
 type EmailRequest struct {
-	To          string                 // Recipient email address
-	Subject     string                 // Email subject (required for direct send)
-	Template    string                 // Template name (optional)
-	Data        map[string]any         // Template variables
-	HTMLContent string                 // Direct HTML content (optional)
-	TextContent string                 // Direct text content (optional)
+	To          string         // Recipient email address
+	Subject     string         // Email subject (required for direct send)
+	Template    string         // Template name (optional)
+	Data        map[string]any // Template variables
+	HTMLContent string         // Direct HTML content (optional)
+	TextContent string         // Direct text content (optional)
 }
 
 // QueueEmail queues an email for async delivery
@@ -136,11 +136,11 @@ func (s *EmailService) QueueEmail(ctx context.Context, req *EmailRequest) error 
 
 	// Create queue entry
 	email := &domain.EmailQueue{
-		ToAddress:    req.To,
-		Subject:      req.Subject,
-		Template:     req.Template,
-		Status:       domain.EmailStatusQueued,
-		MaxAttempts:  s.config.RetryMax,
+		ToAddress:   req.To,
+		Subject:     req.Subject,
+		Template:    req.Template,
+		Status:      domain.EmailStatusQueued,
+		MaxAttempts: s.config.RetryMax,
 	}
 
 	// Note: Data field handling will be implemented when JSON marshaling is added
@@ -174,11 +174,11 @@ func (s *EmailService) SendTransactional(ctx context.Context, to, template strin
 
 	// Create queue entry for tracking
 	email := &domain.EmailQueue{
-		ToAddress:    to,
-		Subject:      tmpl.Subject,
-		Template:     template,
-		Status:       domain.EmailStatusProcessing,
-		MaxAttempts:  s.config.RetryMax,
+		ToAddress:   to,
+		Subject:     tmpl.Subject,
+		Template:    template,
+		Status:      domain.EmailStatusProcessing,
+		MaxAttempts: s.config.RetryMax,
 	}
 
 	if err := s.queueRepo.Create(ctx, email); err != nil {

@@ -10,10 +10,10 @@ import (
 )
 
 const (
-	DefaultMaxFileSize     int64 = 52428800
-	DefaultMaxEntityCount  int   = 10000
-	DefaultMaxRecordCount  int64 = 50000
-	maxContentRatio              = 10.0
+	DefaultMaxFileSize    int64 = 52428800
+	DefaultMaxEntityCount int   = 10000
+	DefaultMaxRecordCount int64 = 50000
+	maxContentRatio             = 10.0
 )
 
 var allowedFormats = map[string]bool{

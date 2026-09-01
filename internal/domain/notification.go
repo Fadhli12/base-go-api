@@ -40,16 +40,16 @@ func IsValidNotificationType(t string) bool {
 // IMPORTANT: This table has NO soft delete - records are retained permanently
 // for audit trail. Use archived_at to hide notifications from the active view.
 type Notification struct {
-	ID         uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	UserID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"user_id"`
+	ID         uuid.UUID        `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	UserID     uuid.UUID        `gorm:"type:uuid;not null;index" json:"user_id"`
 	Type       NotificationType `gorm:"size:30;not null;index" json:"type"`
-	Title      string     `gorm:"size:255;not null" json:"title"`
-	Message    string     `gorm:"type:text;not null" json:"message"`
-	ActionURL  string     `gorm:"size:500" json:"action_url,omitempty"`
-	ReadAt     *time.Time `json:"read_at,omitempty"`
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	Title      string           `gorm:"size:255;not null" json:"title"`
+	Message    string           `gorm:"type:text;not null" json:"message"`
+	ActionURL  string           `gorm:"size:500" json:"action_url,omitempty"`
+	ReadAt     *time.Time       `json:"read_at,omitempty"`
+	ArchivedAt *time.Time       `json:"archived_at,omitempty"`
+	CreatedAt  time.Time        `json:"created_at"`
+	UpdatedAt  time.Time        `json:"updated_at"`
 }
 
 // TableName returns the table name for the Notification model
@@ -59,16 +59,16 @@ func (Notification) TableName() string {
 
 // NotificationResponse represents a notification in API responses
 type NotificationResponse struct {
-	ID         string     `json:"id"`
-	UserID     string     `json:"user_id"`
-	Type       string     `json:"type"`
-	Title      string     `json:"title"`
-	Message    string     `json:"message"`
-	ActionURL  string     `json:"action_url,omitempty"`
-	ReadAt     *string    `json:"read_at,omitempty"`
-	ArchivedAt *string    `json:"archived_at,omitempty"`
-	CreatedAt  string     `json:"created_at"`
-	UpdatedAt  string     `json:"updated_at"`
+	ID         string  `json:"id"`
+	UserID     string  `json:"user_id"`
+	Type       string  `json:"type"`
+	Title      string  `json:"title"`
+	Message    string  `json:"message"`
+	ActionURL  string  `json:"action_url,omitempty"`
+	ReadAt     *string `json:"read_at,omitempty"`
+	ArchivedAt *string `json:"archived_at,omitempty"`
+	CreatedAt  string  `json:"created_at"`
+	UpdatedAt  string  `json:"updated_at"`
 }
 
 // ToResponse converts a Notification to NotificationResponse

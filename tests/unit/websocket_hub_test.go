@@ -25,8 +25,8 @@ import (
 // ──────────────────────────────────────────────────────────────────
 
 type mockPresenceService struct {
-	mu            sync.Mutex
-	onlineUsers   map[string]bool
+	mu               sync.Mutex
+	onlineUsers      map[string]bool
 	markOnlineCalls  []markOnlineCall
 	markOfflineCalls []markOfflineCall
 }
@@ -147,8 +147,8 @@ func newTestHub(t *testing.T) (*service.Hub, *mockPresenceService, *mockRedisSub
 	cfg := config.WsConfig{
 		MaxRoomsPerClient: 50,
 		SendChannelBuffer: 256,
-		WriteTimeout:       10 * time.Second,
-		ReadTimeout:        60 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		ReadTimeout:       60 * time.Second,
 	}
 
 	hub := service.NewHub(presence, redis, log, cfg)

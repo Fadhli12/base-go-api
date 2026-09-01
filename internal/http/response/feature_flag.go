@@ -4,7 +4,7 @@ import "encoding/json"
 
 type FeatureFlagListResponse struct {
 	Flags []json.RawMessage `json:"flags"`
-	Total int64              `json:"total"`
+	Total int64             `json:"total"`
 }
 
 type FeatureFlagEvaluateResponse struct {

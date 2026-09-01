@@ -670,9 +670,9 @@ func TestGetVersionSignedURL_Success(t *testing.T) {
 	mockMediaRepo.On("FindByID", ctx, mediaID).Return(media, nil)
 
 	v2 := &domain.MediaVersion{
-		ID:      uuid.New(),
-		MediaID: mediaID,
-		Version: 2,
+		ID:       uuid.New(),
+		MediaID:  mediaID,
+		Version:  2,
 		FilePath: "/test/versioned-file.pdf",
 	}
 	mockVersionRepo.On("FindByMediaIDAndVersion", ctx, mediaID, 2).Return(v2, nil)
@@ -700,9 +700,9 @@ func TestGetVersionSignedURL_DefaultExpiry(t *testing.T) {
 	mockMediaRepo.On("FindByID", ctx, mediaID).Return(media, nil)
 
 	v2 := &domain.MediaVersion{
-		ID:      uuid.New(),
-		MediaID: mediaID,
-		Version: 2,
+		ID:       uuid.New(),
+		MediaID:  mediaID,
+		Version:  2,
 		FilePath: "/test/versioned-file.pdf",
 	}
 	mockVersionRepo.On("FindByMediaIDAndVersion", ctx, mediaID, 2).Return(v2, nil)

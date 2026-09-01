@@ -19,22 +19,22 @@ const (
 // Redis is used for fast lookup (TTL-based expiration), while PostgreSQL provides
 // durability and audit capability. The reaper soft-deletes expired records.
 type IdempotencyRecord struct {
-	ID               uuid.UUID       `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	IdempotencyKey   string          `gorm:"type:varchar(128);not null" json:"idempotency_key"`
-	UserID           uuid.UUID       `gorm:"type:uuid;not null;index" json:"user_id"`
-	OrganizationID   *uuid.UUID      `gorm:"type:uuid;index" json:"organization_id"`
-	HTTPMethod       string          `gorm:"type:varchar(10);not null" json:"http_method"`
-	RequestPath      string          `gorm:"type:varchar(500);not null" json:"request_path"`
-	RequestHash      string          `gorm:"type:varchar(64);not null" json:"request_hash"` // SHA-256 hex
-	Status           string          `gorm:"type:varchar(20);not null;default:'processing'" json:"status"`
-	ResponseStatusCode int           `gorm:"integer" json:"response_status_code"`
-	ResponseBody     string          `gorm:"type:text" json:"response_body,omitempty"`
-	ResponseBodySize int             `gorm:"integer;not null;default:0" json:"response_body_size"`
-	ResponseHeaders  MapStringString `gorm:"type:jsonb" json:"response_headers,omitempty"` // Selected headers for replay
-	ExpiresAt        time.Time       `gorm:"not null;index" json:"expires_at"`
-	CreatedAt        time.Time       `json:"created_at"`
-	UpdatedAt        time.Time       `json:"updated_at"`
-	DeletedAt        gorm.DeletedAt `gorm:"index" json:"-"`
+	ID                 uuid.UUID       `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	IdempotencyKey     string          `gorm:"type:varchar(128);not null" json:"idempotency_key"`
+	UserID             uuid.UUID       `gorm:"type:uuid;not null;index" json:"user_id"`
+	OrganizationID     *uuid.UUID      `gorm:"type:uuid;index" json:"organization_id"`
+	HTTPMethod         string          `gorm:"type:varchar(10);not null" json:"http_method"`
+	RequestPath        string          `gorm:"type:varchar(500);not null" json:"request_path"`
+	RequestHash        string          `gorm:"type:varchar(64);not null" json:"request_hash"` // SHA-256 hex
+	Status             string          `gorm:"type:varchar(20);not null;default:'processing'" json:"status"`
+	ResponseStatusCode int             `gorm:"integer" json:"response_status_code"`
+	ResponseBody       string          `gorm:"type:text" json:"response_body,omitempty"`
+	ResponseBodySize   int             `gorm:"integer;not null;default:0" json:"response_body_size"`
+	ResponseHeaders    MapStringString `gorm:"type:jsonb" json:"response_headers,omitempty"` // Selected headers for replay
+	ExpiresAt          time.Time       `gorm:"not null;index" json:"expires_at"`
+	CreatedAt          time.Time       `json:"created_at"`
+	UpdatedAt          time.Time       `json:"updated_at"`
+	DeletedAt          gorm.DeletedAt  `gorm:"index" json:"-"`
 }
 
 // TableName specifies the table name for IdempotencyRecord.
@@ -47,17 +47,17 @@ type MapStringString map[string]string
 
 // IdempotencyRecordResponse is the DTO for returning idempotency records in API responses.
 type IdempotencyRecordResponse struct {
-	ID               uuid.UUID `json:"id"`
-	IdempotencyKey   string    `json:"idempotency_key"`
-	UserID           uuid.UUID `json:"user_id"`
-	OrganizationID   *string   `json:"organization_id,omitempty"`
-	HTTPMethod       string    `json:"http_method"`
-	RequestPath      string    `json:"request_path"`
-	Status           string    `json:"status"`
-	ResponseStatusCode int     `json:"response_status_code"`
-	ResponseBodySize  int      `json:"response_body_size"`
-	ExpiresAt        time.Time `json:"expires_at"`
-	CreatedAt        time.Time `json:"created_at"`
+	ID                 uuid.UUID `json:"id"`
+	IdempotencyKey     string    `json:"idempotency_key"`
+	UserID             uuid.UUID `json:"user_id"`
+	OrganizationID     *string   `json:"organization_id,omitempty"`
+	HTTPMethod         string    `json:"http_method"`
+	RequestPath        string    `json:"request_path"`
+	Status             string    `json:"status"`
+	ResponseStatusCode int       `json:"response_status_code"`
+	ResponseBodySize   int       `json:"response_body_size"`
+	ExpiresAt          time.Time `json:"expires_at"`
+	CreatedAt          time.Time `json:"created_at"`
 }
 
 // ToResponse converts an IdempotencyRecord to its response DTO.
@@ -76,7 +76,7 @@ func (r *IdempotencyRecord) ToResponse() *IdempotencyRecordResponse {
 		RequestPath:        r.RequestPath,
 		Status:             r.Status,
 		ResponseStatusCode: r.ResponseStatusCode,
-		ResponseBodySize:    r.ResponseBodySize,
+		ResponseBodySize:   r.ResponseBodySize,
 		ExpiresAt:          r.ExpiresAt,
 		CreatedAt:          r.CreatedAt,
 	}

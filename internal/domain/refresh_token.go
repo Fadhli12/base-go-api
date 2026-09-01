@@ -12,24 +12,24 @@ import (
 // MED-005: Added session management metadata
 // 022: Added AccessTokenJTI, LastActiveAt, Browser, OS, DeletedAt for session management
 type RefreshToken struct {
-	ID         uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	UserID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"user_id"`
-	TokenHash  string     `gorm:"size:255;uniqueIndex;not null" json:"-"`
-	FamilyID   uuid.UUID  `gorm:"type:uuid;not null;index" json:"family_id"` // MED-004: Token family for rotation detection
-	ExpiresAt  time.Time  `gorm:"not null" json:"expires_at"`
-	RevokedAt  *time.Time `json:"revoked_at,omitempty"`
-	CreatedAt  time.Time  `json:"created_at"`
+	ID        uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	UserID    uuid.UUID  `gorm:"type:uuid;not null;index" json:"user_id"`
+	TokenHash string     `gorm:"size:255;uniqueIndex;not null" json:"-"`
+	FamilyID  uuid.UUID  `gorm:"type:uuid;not null;index" json:"family_id"` // MED-004: Token family for rotation detection
+	ExpiresAt time.Time  `gorm:"not null" json:"expires_at"`
+	RevokedAt *time.Time `json:"revoked_at,omitempty"`
+	CreatedAt time.Time  `json:"created_at"`
 	// MED-005: Session management metadata
-	UserAgent  string `gorm:"size:500" json:"user_agent,omitempty"`  // Browser/client info
-	IPAddress  string `gorm:"size:45" json:"ip_address,omitempty"`   // Login IP address
-	DeviceName    string `gorm:"size:255" json:"device_name,omitempty"` // User-friendly device name
-	Is2FAPending  bool   `gorm:"column:is_2fa_pending;default:false"`
+	UserAgent    string `gorm:"size:500" json:"user_agent,omitempty"`  // Browser/client info
+	IPAddress    string `gorm:"size:45" json:"ip_address,omitempty"`   // Login IP address
+	DeviceName   string `gorm:"size:255" json:"device_name,omitempty"` // User-friendly device name
+	Is2FAPending bool   `gorm:"column:is_2fa_pending;default:false"`
 	// 022: Session management fields
-	AccessTokenJTI string     `gorm:"size:36;index" json:"-"`                      // Links to JWT jti for IsCurrent comparison
-	LastActiveAt   *time.Time `json:"last_active_at,omitempty"`                     // Updated on token refresh
-	Browser        string     `gorm:"size:100" json:"browser,omitempty"`            // Parsed browser name/version
-	OS             string     `gorm:"size:100" json:"os,omitempty"`                 // Parsed OS name/version
-	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`                          // Soft delete (reaper)
+	AccessTokenJTI string         `gorm:"size:36;index" json:"-"`            // Links to JWT jti for IsCurrent comparison
+	LastActiveAt   *time.Time     `json:"last_active_at,omitempty"`          // Updated on token refresh
+	Browser        string         `gorm:"size:100" json:"browser,omitempty"` // Parsed browser name/version
+	OS             string         `gorm:"size:100" json:"os,omitempty"`      // Parsed OS name/version
+	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`                    // Soft delete (reaper)
 
 	// BelongsTo relationship
 	User User `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE" json:"user,omitempty"`
@@ -90,16 +90,16 @@ func (rt *RefreshToken) ToSessionResponse(isCurrent bool) SessionResponse {
 	}
 
 	return SessionResponse{
-		ID:          rt.ID,
-		DeviceName:  deviceName,
-		UserAgent:   rt.UserAgent,
-		IPAddress:   rt.IPAddress,
-		Browser:     browser,
-		OS:          os,
-		CreatedAt:   rt.CreatedAt,
+		ID:           rt.ID,
+		DeviceName:   deviceName,
+		UserAgent:    rt.UserAgent,
+		IPAddress:    rt.IPAddress,
+		Browser:      browser,
+		OS:           os,
+		CreatedAt:    rt.CreatedAt,
 		LastActiveAt: lastActive,
-		ExpiresAt:   rt.ExpiresAt,
-		IsCurrent:   isCurrent,
+		ExpiresAt:    rt.ExpiresAt,
+		IsCurrent:    isCurrent,
 	}
 }
 

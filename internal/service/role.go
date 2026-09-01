@@ -12,9 +12,9 @@ import (
 
 // RoleService handles role-related business logic
 type RoleService struct {
-	roleRepo             repository.RoleRepository
-	rolePermissionRepo   repository.RolePermissionRepository
-	permissionRepo       repository.PermissionRepository
+	roleRepo           repository.RoleRepository
+	rolePermissionRepo repository.RolePermissionRepository
+	permissionRepo     repository.PermissionRepository
 }
 
 // NewRoleService creates a new RoleService instance

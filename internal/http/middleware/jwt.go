@@ -25,7 +25,7 @@ type JWTConfig struct {
 func DefaultJWTConfig() JWTConfig {
 	return JWTConfig{
 		ContextKey: "user",
-		Skipper:     nil,
+		Skipper:    nil,
 	}
 }
 
@@ -166,4 +166,3 @@ func GetTokenID(c echo.Context) (uuid.UUID, bool) {
 	}
 	return id, true
 }
-

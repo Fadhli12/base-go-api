@@ -207,13 +207,13 @@ func TestMediaService_Upload_Validation(t *testing.T) {
 	modelID := uuid.New()
 
 	tests := []struct {
-		name        string
-		filename    string
-		size        int64
-		data        []byte
-		wantErr     bool
-		errCode     string
-		setupMock   func()
+		name      string
+		filename  string
+		size      int64
+		data      []byte
+		wantErr   bool
+		errCode   string
+		setupMock func()
 	}{
 		{
 			name:     "valid image upload",
@@ -227,21 +227,21 @@ func TestMediaService_Upload_Validation(t *testing.T) {
 			},
 		},
 		{
-			name:     "blocked extension",
-			filename: "malicious.exe",
-			size:     1024,
-			data:     []byte("test data"),
-			wantErr:  true,
-			errCode:  "VALIDATION_ERROR",
+			name:      "blocked extension",
+			filename:  "malicious.exe",
+			size:      1024,
+			data:      []byte("test data"),
+			wantErr:   true,
+			errCode:   "VALIDATION_ERROR",
 			setupMock: func() {},
 		},
 		{
-			name:     "file too large",
-			filename: "huge.jpg",
-			size:     service.MaxFileSize + 1,
-			data:     []byte("test"),
-			wantErr:  true,
-			errCode:  "VALIDATION_ERROR",
+			name:      "file too large",
+			filename:  "huge.jpg",
+			size:      service.MaxFileSize + 1,
+			data:      []byte("test"),
+			wantErr:   true,
+			errCode:   "VALIDATION_ERROR",
 			setupMock: func() {},
 		},
 	}

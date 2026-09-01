@@ -314,5 +314,3 @@ func (w *InboundWebhookWorker) retentionCleanup() {
 		}
 	}
 }
-
-

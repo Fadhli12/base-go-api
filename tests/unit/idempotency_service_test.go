@@ -94,7 +94,7 @@ func newTestIdempotencyConfig() config.IdempotencyConfig {
 	return config.IdempotencyConfig{
 		Enabled:         true,
 		MaxKeyLength:    128,
-		KeyPattern:     `^[a-zA-Z0-9_-]+$`,
+		KeyPattern:      `^[a-zA-Z0-9_-]+$`,
 		DefaultTTL:      24 * time.Hour,
 		MinTTL:          1 * time.Hour,
 		MaxTTL:          72 * time.Hour,

@@ -17,8 +17,6 @@ import (
 	"log/slog"
 )
 
-
-
 // InboundWebhookService handles inbound webhook business logic.
 // MED-3: Service does NOT hold enforcer - permission checks via middleware.
 type InboundWebhookService struct {
@@ -72,13 +70,13 @@ type UpdateInboundWebhookConfigDTO struct {
 
 // InboundWebhookVerifyResult holds the result of signature verification (passed from middleware to service).
 type InboundWebhookVerifyResult struct {
-	Config       *domain.InboundWebhookConfig
-	Body         []byte
-	Signature    string
-	Timestamp    string
-	Provider     string
-	EventType    string
-	Headers      map[string]string
+	Config    *domain.InboundWebhookConfig
+	Body      []byte
+	Signature string
+	Timestamp string
+	Provider  string
+	EventType string
+	Headers   map[string]string
 }
 
 // Ingest processes an inbound webhook payload that has already been verified by middleware.
@@ -174,13 +172,13 @@ func (s *InboundWebhookService) CreateConfig(ctx context.Context, orgID *uuid.UU
 	}
 
 	config := &domain.InboundWebhookConfig{
-		OrganizationID:  orgID,
-		Name:            name,
-		Provider:        dto.Provider,
-		Secret:          secret,
-		Events:          eventsJSON,
-		Active:          active,
-		EndpointPath:    endpointPath,
+		OrganizationID: orgID,
+		Name:           name,
+		Provider:       dto.Provider,
+		Secret:         secret,
+		Events:         eventsJSON,
+		Active:         active,
+		EndpointPath:   endpointPath,
 	}
 	if dto.SignatureHeader != nil {
 		config.SignatureHeader = dto.SignatureHeader

@@ -30,10 +30,10 @@ func NewHandler(service *Service, enforcer *permission.Enforcer) *Handler {
 
 // InvoiceListResponse represents the response for list endpoints
 type InvoiceListResponse struct {
-	Data       []InvoiceResponse `json:"data"`
-	Total      int64             `json:"total"`
-	Limit      int               `json:"limit"`
-	Offset     int               `json:"offset"`
+	Data   []InvoiceResponse `json:"data"`
+	Total  int64             `json:"total"`
+	Limit  int               `json:"limit"`
+	Offset int               `json:"offset"`
 }
 
 // Create handles POST /api/v1/invoices

@@ -428,4 +428,3 @@ func (s *TagService) ListEntityTags(ctx context.Context, hasOrgID bool, orgID uu
 		Tags:       tagResponses,
 	}, nil
 }
-

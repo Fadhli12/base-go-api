@@ -44,11 +44,11 @@ type SignedURLResponse struct {
 
 // MediaStatsResponse represents storage statistics
 type MediaStatsResponse struct {
-	TotalFiles     int64                    `json:"total_files"`
-	TotalSize      int64                    `json:"total_size"`
-	ByModelType    []ModelTypeStats         `json:"by_model_type"`
-	ByMimeType     []MimeTypeStats          `json:"by_mime_type"`
-	ByDisk         []DiskStats              `json:"by_disk"`
+	TotalFiles  int64            `json:"total_files"`
+	TotalSize   int64            `json:"total_size"`
+	ByModelType []ModelTypeStats `json:"by_model_type"`
+	ByMimeType  []MimeTypeStats  `json:"by_mime_type"`
+	ByDisk      []DiskStats      `json:"by_disk"`
 }
 
 // ModelTypeStats represents media counts by model type
@@ -74,10 +74,10 @@ type DiskStats struct {
 
 // CleanupResponse represents orphan cleanup result
 type CleanupResponse struct {
-	OrphansFound    int      `json:"orphans_found"`
-	DeletedCount    int      `json:"deleted_count"`
-	Errors          []string `json:"errors,omitempty"`
-	Message         string   `json:"message"`
+	OrphansFound int      `json:"orphans_found"`
+	DeletedCount int      `json:"deleted_count"`
+	Errors       []string `json:"errors,omitempty"`
+	Message      string   `json:"message"`
 }
 
 // MediaHandler handles media-related HTTP endpoints
@@ -111,10 +111,10 @@ func (h *MediaHandler) RegisterRoutes(g *echo.Group, jwtSecret string) {
 
 	// Media-specific routes
 	media := g.Group("/media/:media_id")
-	
+
 	// Download route (public - can use signed URL or auth)
 	g.GET("/media/:media_id/download", h.Download)
-	
+
 	// Protected media routes
 	media.Use(middleware.JWT(middleware.JWTConfig{
 		Secret:     jwtSecret,
@@ -783,9 +783,9 @@ func (h *MediaHandler) AdminCleanup(c echo.Context) error {
 				"",
 				nil,
 				map[string]interface{}{
-					"action":        "orphan_cleanup",
-					"cutoff_hours":  cutoffHours,
-					"triggered_by":  "admin",
+					"action":       "orphan_cleanup",
+					"cutoff_hours": cutoffHours,
+					"triggered_by": "admin",
 				},
 				c.RealIP(),
 				c.Request().UserAgent(),
@@ -858,11 +858,11 @@ func (h *MediaHandler) logUploadAudit(c echo.Context, userID uuid.UUID, media *d
 	go func() {
 		ctx := c.Request().Context()
 		beforeJSON, _ := json.Marshal(map[string]interface{}{
-			"file_size":      media.Size,
-			"mime_type":      media.MimeType,
-			"model_type":     media.ModelType,
-			"model_id":       media.ModelID.String(),
-			"original_name":  media.OriginalFilename,
+			"file_size":     media.Size,
+			"mime_type":     media.MimeType,
+			"model_type":    media.ModelType,
+			"model_id":      media.ModelID.String(),
+			"original_name": media.OriginalFilename,
 		})
 
 		_ = h.auditSvc.LogAction(

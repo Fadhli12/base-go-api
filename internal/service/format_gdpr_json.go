@@ -21,8 +21,8 @@ type ExportMetadata struct {
 // Unlike the existing NDJSON encoder, this produces a single structured JSON file
 // organized by resource type: {"users": [...], "invoices": [...], ...}.
 type GDPRExportData struct {
-	ExportMetadata ExportMetadata     `json:"export_metadata"`
-	Records        map[string][]any  `json:"-"`
+	ExportMetadata ExportMetadata   `json:"export_metadata"`
+	Records        map[string][]any `json:"-"`
 }
 
 // GDPRJSONEncoder produces a single structured JSON file for GDPR data exports.
@@ -106,10 +106,10 @@ func (d *GDPRExportData) AddRecords(entityType string, records []any) {
 // LimitWriter wraps an io.Writer and tracks the number of bytes written.
 // Returns ErrFileSizeExceeded when the limit is exceeded.
 type LimitWriter struct {
-	w         io.Writer
-	written   int64
-	limit     int64
-	exceeded  bool
+	w        io.Writer
+	written  int64
+	limit    int64
+	exceeded bool
 }
 
 // ErrFileSizeExceeded is returned when the export file size exceeds the configured maximum.

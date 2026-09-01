@@ -46,25 +46,25 @@ const (
 var (
 	// AllowedImageTypes are allowed image MIME types
 	AllowedImageTypes = map[string]bool{
-		"image/jpeg": true,
-		"image/png":  true,
-		"image/webp": true,
-		"image/gif":  true,
+		"image/jpeg":    true,
+		"image/png":     true,
+		"image/webp":    true,
+		"image/gif":     true,
 		"image/svg+xml": true,
 	}
 
 	// AllowedDocumentTypes are allowed document MIME types
 	AllowedDocumentTypes = map[string]bool{
-		"application/pdf":                                                         true,
-		"application/msword":                                                      true,
+		"application/pdf":    true,
+		"application/msword": true,
 		"application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
-		"text/plain":  true,
-		"text/csv":    true,
+		"text/plain": true,
+		"text/csv":   true,
 	}
 
 	// AllowedArchiveTypes are allowed archive MIME types
 	AllowedArchiveTypes = map[string]bool{
-		"application/zip":               true,
+		"application/zip":              true,
 		"application/x-rar-compressed": true,
 		"application/x-7z-compressed":  true,
 	}
@@ -119,11 +119,11 @@ type MediaService interface {
 
 // UploadRequest contains parameters for media upload
 type UploadRequest struct {
-	File            multipart.File
-	FileHeader      *multipart.FileHeader
-	ModelType       string
-	ModelID         uuid.UUID
-	Collection      string
+	File             multipart.File
+	FileHeader       *multipart.FileHeader
+	ModelType        string
+	ModelID          uuid.UUID
+	Collection       string
 	CustomProperties map[string]interface{}
 }
 
@@ -138,10 +138,10 @@ type ListFilter struct {
 
 // mediaService implements MediaService
 type mediaService struct {
-	repo            repository.MediaRepository
-	enforcer        *permission.Enforcer
-	storageDriver   storage.Driver
-	signingSecret   string
+	repo             repository.MediaRepository
+	enforcer         *permission.Enforcer
+	storageDriver    storage.Driver
+	signingSecret    string
 	conversionWorker *conversion.Worker
 }
 
@@ -153,10 +153,10 @@ func NewMediaService(
 	signingSecret string,
 ) MediaService {
 	return &mediaService{
-		repo:            repo,
-		enforcer:        enforcer,
-		storageDriver:   storageDriver,
-		signingSecret:   signingSecret,
+		repo:          repo,
+		enforcer:      enforcer,
+		storageDriver: storageDriver,
+		signingSecret: signingSecret,
 	}
 }
 
@@ -181,8 +181,8 @@ func NewMediaServiceWithConversion(
 func (s *mediaService) Upload(ctx context.Context, userID uuid.UUID, req UploadRequest) (*domain.Media, error) {
 	// Validate file size
 	if req.FileHeader.Size > MaxFileSize {
-		return nil, errors.NewAppError("VALIDATION_ERROR", 
-			fmt.Sprintf("File size exceeds maximum allowed size of %d bytes", MaxFileSize), 
+		return nil, errors.NewAppError("VALIDATION_ERROR",
+			fmt.Sprintf("File size exceeds maximum allowed size of %d bytes", MaxFileSize),
 			http.StatusBadRequest)
 	}
 
@@ -216,7 +216,7 @@ func (s *mediaService) Upload(ctx context.Context, userID uuid.UUID, req UploadR
 
 	// Generate UUID filename for storage
 	storageFilename := fmt.Sprintf("%s%s", uuid.New().String(), ext)
-	
+
 	// Build storage path: {model_type}/{model_id}/{filename}
 	storagePath := fmt.Sprintf("%s/%s/%s", req.ModelType, req.ModelID.String(), storageFilename)
 
@@ -246,17 +246,17 @@ func (s *mediaService) Upload(ctx context.Context, userID uuid.UUID, req UploadR
 	// Create media record
 	media := &domain.Media{
 		ModelType:        req.ModelType,
-		ModelID:         req.ModelID,
-		CollectionName:  collection,
-		Disk:            DiskLocal,
-		Filename:        storageFilename,
+		ModelID:          req.ModelID,
+		CollectionName:   collection,
+		Disk:             DiskLocal,
+		Filename:         storageFilename,
 		OriginalFilename: sanitizedFilename,
-		MimeType:        mimeType,
-		Size:            fileSize,
-		Path:            storagePath,
-		Metadata:        metadata,
+		MimeType:         mimeType,
+		Size:             fileSize,
+		Path:             storagePath,
+		Metadata:         metadata,
 		CustomProperties: req.CustomProperties,
-		UploadedByID:    userID,
+		UploadedByID:     userID,
 	}
 
 	// Save to database
@@ -393,7 +393,7 @@ func (s *mediaService) GetSignedURL(ctx context.Context, mediaID uuid.UUID, conv
 
 	// Use storage signer
 	signer := storage.NewSigner(s.signingSecret)
-	
+
 	var signedURL *storage.SignedURL
 	if conversionName != "" {
 		// Find conversion path
@@ -408,7 +408,7 @@ func (s *mediaService) GetSignedURL(ctx context.Context, mediaID uuid.UUID, conv
 	} else {
 		signedURL, err = signer.Generate(mediaID.String(), media.Path, expiry)
 	}
-	
+
 	if err != nil {
 		return "", time.Time{}, err
 	}
@@ -453,18 +453,18 @@ type AdminListFilter struct {
 func sanitizeFilename(filename string) string {
 	// Get base filename (remove path)
 	base := filepath.Base(filename)
-	
+
 	// Remove any null bytes
 	base = strings.ReplaceAll(base, "\x00", "")
-	
+
 	// Trim spaces
 	base = strings.TrimSpace(base)
-	
+
 	// Ensure filename is not empty
 	if base == "" || base == "." || base == ".." {
 		base = "unnamed"
 	}
-	
+
 	return base
 }
 
@@ -480,7 +480,7 @@ func detectMimeType(file multipart.File) (string, error) {
 
 	// Detect MIME type from magic bytes
 	mimeType := http.DetectContentType(buffer)
-	
+
 	return mimeType, nil
 }
 
@@ -502,5 +502,3 @@ func isAllowedMimeType(mimeType string) bool {
 func isImageMimeType(mimeType string) bool {
 	return len(mimeType) > 6 && mimeType[:6] == "image/"
 }
-
-

@@ -31,9 +31,9 @@ func TestDataPortabilityRateLimiter_Allow_UnderLimit(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name   string
-		userID string
-		action string
+		name    string
+		userID  string
+		action  string
 		allowed bool
 	}{
 		{"export under limit", "user1", ActionExport, true},

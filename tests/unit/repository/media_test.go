@@ -301,20 +301,20 @@ func TestMockMediaRepository_FindOrphaned(t *testing.T) {
 
 	expectedMedia := []*domain.Media{
 		{
-			ID:               uuid.New(),
-			ModelType:        "news",
-			ModelID:          uuid.New(),
-			Filename:         "orphaned1.jpg",
-			OrphanedAt:       &orphanedTime,
-			UploadedByID:     uuid.New(),
+			ID:           uuid.New(),
+			ModelType:    "news",
+			ModelID:      uuid.New(),
+			Filename:     "orphaned1.jpg",
+			OrphanedAt:   &orphanedTime,
+			UploadedByID: uuid.New(),
 		},
 		{
-			ID:               uuid.New(),
-			ModelType:        "invoice",
-			ModelID:          uuid.New(),
-			Filename:         "orphaned2.pdf",
-			OrphanedAt:       &orphanedTime,
-			UploadedByID:     uuid.New(),
+			ID:           uuid.New(),
+			ModelType:    "invoice",
+			ModelID:      uuid.New(),
+			Filename:     "orphaned2.pdf",
+			OrphanedAt:   &orphanedTime,
+			UploadedByID: uuid.New(),
 		},
 	}
 
@@ -346,11 +346,11 @@ func TestMockMediaRepository_CreateConversion(t *testing.T) {
 
 	mediaID := uuid.New()
 	conversion := &domain.MediaConversion{
-		MediaID:  mediaID,
-		Name:     "thumbnail",
-		Disk:     "local",
-		Path:     "news/model/thumbnail.jpg",
-		Size:     512,
+		MediaID: mediaID,
+		Name:    "thumbnail",
+		Disk:    "local",
+		Path:    "news/model/thumbnail.jpg",
+		Size:    512,
 	}
 
 	mockRepo.On("CreateConversion", ctx, conversion).Return(nil)

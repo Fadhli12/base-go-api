@@ -37,13 +37,13 @@ func TestImportJob_ToResponse(t *testing.T) {
 			CreatedBy:           createdBy,
 			ConflictStrategy:    "skip",
 			DryRun:              false,
-			SourceFilePath:     &sourcePath,
-			IdempotencyKey:     &idempotencyKey,
-			Result:             result,
-			ErrorMessage:       &errMsg,
+			SourceFilePath:      &sourcePath,
+			IdempotencyKey:      &idempotencyKey,
+			Result:              result,
+			ErrorMessage:        &errMsg,
 			ProcessingStartedAt: &startedAt,
-			CreatedAt:          now,
-			UpdatedAt:          now,
+			CreatedAt:           now,
+			UpdatedAt:           now,
 		}
 
 		resp := job.ToResponse()
@@ -187,7 +187,7 @@ func TestImportPreviewResponse_Type(t *testing.T) {
 			{EntityType: "roles", RowCount: 10},
 		},
 		TotalRows: 110,
-		Warnings: []string{"duplicate email found"},
+		Warnings:  []string{"duplicate email found"},
 	}
 	assert.Len(t, resp.EntityTypes, 2)
 	assert.Equal(t, 110, resp.TotalRows)

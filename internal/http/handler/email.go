@@ -36,7 +36,7 @@ type EmailQueueResponse struct {
 	Template     string `json:"template,omitempty"`
 	Status       string `json:"status"`
 	Provider     string `json:"provider,omitempty"`
-	MessageID     string `json:"message_id,omitempty"`
+	MessageID    string `json:"message_id,omitempty"`
 	Attempts     int    `json:"attempts"`
 	LastError    string `json:"last_error,omitempty"`
 	SentAt       string `json:"sent_at,omitempty"`
@@ -53,12 +53,12 @@ func mapEmailQueueToResponse(e domain.EmailQueue) EmailQueueResponse {
 		ToAddress: e.ToAddress,
 		Subject:   e.Subject,
 		Template:  e.Template,
-		Status:     string(e.Status),
-		Provider:   e.Provider,
-		MessageID:  e.MessageID,
-		Attempts:   e.Attempts,
-		LastError:  e.LastError,
-		CreatedAt:  e.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		Status:    string(e.Status),
+		Provider:  e.Provider,
+		MessageID: e.MessageID,
+		Attempts:  e.Attempts,
+		LastError: e.LastError,
+		CreatedAt: e.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 
 	if e.SentAt != nil {
@@ -207,10 +207,10 @@ func (h *EmailHandler) WebhookBounce(c echo.Context) error {
 
 	// Parse webhook payload based on provider
 	var payload struct {
-		Email    string `json:"email"`
+		Email     string `json:"email"`
 		MessageID string `json:"message_id"`
-		Type     string `json:"type"` // hard, soft, spam
-		Reason   string `json:"reason"`
+		Type      string `json:"type"` // hard, soft, spam
+		Reason    string `json:"reason"`
 		Timestamp int64  `json:"timestamp"`
 	}
 

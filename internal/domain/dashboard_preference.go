@@ -33,25 +33,25 @@ func (d *DashboardPreference) ToResponse() DashboardPreferenceResponse {
 	return DashboardPreferenceResponse{
 		OrganizationID:   d.OrganizationID.String(),
 		MetricCategories: categories,
-		UpdatedByUserID: d.UpdatedByUserID.String(),
-		CreatedAt:       d.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:       d.UpdatedAt.Format(time.RFC3339),
+		UpdatedByUserID:  d.UpdatedByUserID.String(),
+		CreatedAt:        d.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:        d.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
 // DashboardPreferenceResponse represents a dashboard preference in API responses.
 type DashboardPreferenceResponse struct {
-	OrganizationID   string         `json:"organization_id"`
+	OrganizationID   string          `json:"organization_id"`
 	MetricCategories map[string]bool `json:"metric_categories"`
-	UpdatedByUserID string         `json:"updated_by_user_id"`
-	CreatedAt       string         `json:"created_at"`
-	UpdatedAt       string         `json:"updated_at"`
+	UpdatedByUserID  string          `json:"updated_by_user_id"`
+	CreatedAt        string          `json:"created_at"`
+	UpdatedAt        string          `json:"updated_at"`
 }
 
 // DefaultMetricCategories returns the default category visibility (all visible).
 func DefaultMetricCategories() map[string]bool {
 	return map[string]bool{
-		"user_activity":       true,
+		"user_activity":      true,
 		"content_metrics":    true,
 		"engagement_metrics": true,
 		"system_metrics":     true,

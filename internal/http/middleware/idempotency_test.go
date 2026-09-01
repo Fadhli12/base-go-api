@@ -884,4 +884,3 @@ func TestIdempotencyMiddleware_ExpiredKeyWithNilLockValue(t *testing.T) {
 	assert.True(t, called, "should process request when lock key not found in Redis")
 	assert.Equal(t, http.StatusOK, rec.Code)
 }
-

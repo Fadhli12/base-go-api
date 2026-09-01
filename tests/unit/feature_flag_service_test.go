@@ -174,8 +174,8 @@ func grantView(t *testing.T, enforcer *permission.Enforcer, userID, orgID uuid.U
 	require.NoError(t, enforcer.AddRoleForUser(userID.String(), "viewer", domain))
 }
 
-func boolPtr(b bool) *bool    { return &b }
-func ffIntPtr(i int) *int     { return &i }
+func boolPtr(b bool) *bool      { return &b }
+func ffIntPtr(i int) *int       { return &i }
 func ffStrPtr(s string) *string { return &s }
 
 func makeFlag(key string, enabled bool, rollout int) *domain.FeatureFlag {
@@ -192,11 +192,11 @@ func makeFlag(key string, enabled bool, rollout int) *domain.FeatureFlag {
 
 func makeCreateRequest(key, name string, enabled *bool, rollout int, conditions map[string]interface{}) request.CreateFeatureFlagRequest {
 	return request.CreateFeatureFlagRequest{
-		Key:         key,
-		Name:        name,
-		Enabled:     enabled,
-		Rollout:     rollout,
-		Conditions:  conditions,
+		Key:        key,
+		Name:       name,
+		Enabled:    enabled,
+		Rollout:    rollout,
+		Conditions: conditions,
 	}
 }
 
@@ -783,7 +783,7 @@ func TestFeatureFlagService_IsEnabled_RolloutMatch(t *testing.T) {
 	repo.On("FindByKey", mock.Anything, "rollout_flag").Return(flag, nil)
 
 	result := svc.IsEnabled(context.Background(), "rollout_flag", userID)
-	hash := fnvHash(userID.String() + "rollout_flag") % 100
+	hash := fnvHash(userID.String()+"rollout_flag") % 100
 	expected := hash < uint32(50)
 	assert.Equal(t, expected, result)
 }

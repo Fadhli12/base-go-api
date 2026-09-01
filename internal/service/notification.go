@@ -21,9 +21,9 @@ const (
 // defaultEmailEnabled maps notification types to their default email-enabled state.
 // Types not in this map default to false.
 var defaultEmailEnabled = map[domain.NotificationType]bool{
-	domain.NotificationTypeSystem:          true,
-	domain.NotificationTypeAssignment:      true,
-	domain.NotificationTypeMention:         true,
+	domain.NotificationTypeSystem:         true,
+	domain.NotificationTypeAssignment:     true,
+	domain.NotificationTypeMention:        true,
 	domain.NotificationTypeInvoiceCreated: false,
 	domain.NotificationTypeNewsPublished:  false,
 }

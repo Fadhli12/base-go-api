@@ -12,8 +12,8 @@ type TwoFactorRecoveryCode struct {
 	ID        uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
 	UserID    uuid.UUID      `gorm:"type:uuid;not null;index" json:"user_id"`
 	CodeHash  string         `gorm:"size:255;not null" json:"-"` // Hidden from JSON
-	UsedAt    *time.Time    `gorm:"index" json:"used_at,omitempty"`
-	CreatedAt time.Time     `json:"created_at"`
+	UsedAt    *time.Time     `gorm:"index" json:"used_at,omitempty"`
+	CreatedAt time.Time      `json:"created_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 

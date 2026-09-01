@@ -14,21 +14,21 @@ import (
 // AuthRateLimiter provides stricter rate limiting for authentication endpoints
 // to prevent brute force attacks, credential stuffing, and account enumeration.
 type AuthRateLimiter struct {
-	driver            cache.Driver
-	loginLimit        int // Max login attempts per window per IP+email
-	loginWindow        int // Window in seconds for login attempts
-	registerLimit      int // Max registrations per window per IP
-	registerWindow     int // Window in seconds for registrations
-	passwordResetLimit int // Max password reset requests per window per email
+	driver              cache.Driver
+	loginLimit          int // Max login attempts per window per IP+email
+	loginWindow         int // Window in seconds for login attempts
+	registerLimit       int // Max registrations per window per IP
+	registerWindow      int // Window in seconds for registrations
+	passwordResetLimit  int // Max password reset requests per window per email
 	passwordResetWindow int // Window in seconds for password resets
 }
 
 // AuthRateLimiterConfig holds configuration for auth-specific rate limiting
 type AuthRateLimiterConfig struct {
-	LoginAttemptsPerWindow      int // Default: 5 attempts per 15 min per IP+email
-	LoginWindowSeconds          int // Default: 900 (15 min)
-	RegisterAttemptsPerWindow   int // Default: 5 per hour per IP
-	RegisterWindowSeconds       int // Default: 3600 (1 hour)
+	LoginAttemptsPerWindow         int // Default: 5 attempts per 15 min per IP+email
+	LoginWindowSeconds             int // Default: 900 (15 min)
+	RegisterAttemptsPerWindow      int // Default: 5 per hour per IP
+	RegisterWindowSeconds          int // Default: 3600 (1 hour)
 	PasswordResetAttemptsPerWindow int // Default: 3 per hour per email
 	PasswordResetWindowSeconds     int // Default: 3600 (1 hour)
 }
@@ -36,11 +36,11 @@ type AuthRateLimiterConfig struct {
 // DefaultAuthRateLimiterConfig returns sensible defaults for auth rate limiting
 func DefaultAuthRateLimiterConfig() AuthRateLimiterConfig {
 	return AuthRateLimiterConfig{
-		LoginAttemptsPerWindow:      5,    // 5 attempts
-		LoginWindowSeconds:         900,  // per 15 minutes
-		RegisterAttemptsPerWindow:   5,    // 5 registrations
-		RegisterWindowSeconds:      3600, // per hour
-		PasswordResetAttemptsPerWindow: 3, // 3 resets
+		LoginAttemptsPerWindow:         5,    // 5 attempts
+		LoginWindowSeconds:             900,  // per 15 minutes
+		RegisterAttemptsPerWindow:      5,    // 5 registrations
+		RegisterWindowSeconds:          3600, // per hour
+		PasswordResetAttemptsPerWindow: 3,    // 3 resets
 		PasswordResetWindowSeconds:     3600, // per hour
 	}
 }
@@ -48,12 +48,12 @@ func DefaultAuthRateLimiterConfig() AuthRateLimiterConfig {
 // NewAuthRateLimiter creates a new auth rate limiter
 func NewAuthRateLimiter(driver cache.Driver, config AuthRateLimiterConfig) *AuthRateLimiter {
 	return &AuthRateLimiter{
-		driver:            driver,
-		loginLimit:        config.LoginAttemptsPerWindow,
-		loginWindow:       config.LoginWindowSeconds,
-		registerLimit:     config.RegisterAttemptsPerWindow,
-		registerWindow:    config.RegisterWindowSeconds,
-		passwordResetLimit: config.PasswordResetAttemptsPerWindow,
+		driver:              driver,
+		loginLimit:          config.LoginAttemptsPerWindow,
+		loginWindow:         config.LoginWindowSeconds,
+		registerLimit:       config.RegisterAttemptsPerWindow,
+		registerWindow:      config.RegisterWindowSeconds,
+		passwordResetLimit:  config.PasswordResetAttemptsPerWindow,
 		passwordResetWindow: config.PasswordResetWindowSeconds,
 	}
 }
@@ -206,7 +206,7 @@ func (rl *AuthRateLimiter) rateLimitByEmail(endpoint string, limit int, windowSe
 // incrementCounter increments the counter for a key and returns the new count
 func (rl *AuthRateLimiter) incrementCounter(ctx context.Context, key string, windowSeconds int) (int, error) {
 	var count int
-	
+
 	val, err := rl.driver.Get(ctx, key)
 	if err != nil {
 		// Key doesn't exist, start fresh
@@ -239,7 +239,7 @@ func (rl *AuthRateLimiter) CheckEmailRateLimit(ctx context.Context, endpoint, em
 	}
 
 	key := fmt.Sprintf("auth_rate_limit:%s:email:%s", endpoint, email)
-	
+
 	val, err := rl.driver.Get(ctx, key)
 	if err != nil {
 		// Key doesn't exist, allow
@@ -265,7 +265,7 @@ func (rl *AuthRateLimiter) IncrementEmailRateLimit(ctx context.Context, endpoint
 	}
 
 	key := fmt.Sprintf("auth_rate_limit:%s:email:%s", endpoint, email)
-	
+
 	var count int
 	val, err := rl.driver.Get(ctx, key)
 	if err != nil || val == nil {

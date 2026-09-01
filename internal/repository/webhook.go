@@ -157,7 +157,7 @@ type ListDeliveriesQuery struct {
 	Limit  int
 	Offset int
 	Status *domain.WebhookDeliveryStatus // nil = no filter
-	Event  string                          // empty = no filter
+	Event  string                        // empty = no filter
 }
 
 // webhookDeliveryRepository implements WebhookDeliveryRepository interface.

@@ -12,7 +12,7 @@ import (
 // JobCallbackPayload is the JSON payload sent to the webhook URL.
 type JobCallbackPayload struct {
 	JobID        string    `json:"job_id"`
-	Status       string    `json:"status"`         // "completed" or "failed"
+	Status       string    `json:"status"` // "completed" or "failed"
 	Result       []byte    `json:"result,omitempty"`
 	Error        string    `json:"error,omitempty"`
 	AttemptCount int       `json:"attempt_count"`

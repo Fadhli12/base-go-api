@@ -187,22 +187,22 @@ func (w *Webhook) IsGlobal() bool {
 // IMPORTANT: This table has NO soft delete - records are retained permanently
 // for audit trail and compliance.
 type WebhookDelivery struct {
-	ID                    uuid.UUID             `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	WebhookID             uuid.UUID             `gorm:"type:uuid;not null;index" json:"webhook_id"`
-	Webhook               *Webhook              `gorm:"foreignKey:WebhookID" json:"-"`
-	Event                 string                `gorm:"size:100;not null" json:"event"`
-	Payload               datatypes.JSON        `gorm:"type:jsonb" json:"payload,omitempty"`
-	Status                WebhookDeliveryStatus `gorm:"size:20;not null;default:'queued';index" json:"status"`
-	ResponseCode          *int                  `json:"response_code,omitempty"`
-	ResponseBody          string                `gorm:"type:text" json:"response_body,omitempty"`
-	DurationMs            *int64                `json:"duration_ms,omitempty"`
-	AttemptNumber         int                   `gorm:"default:1" json:"attempt_number"`
-	MaxAttempts           int                   `gorm:"default:3" json:"max_attempts"`
-	LastError             string                `gorm:"type:text" json:"last_error,omitempty"`
-	NextRetryAt           *time.Time            `gorm:"index" json:"next_retry_at,omitempty"`
-	ProcessingStartedAt   *time.Time            `json:"processing_started_at,omitempty"`
-	DeliveredAt           *time.Time            `json:"delivered_at,omitempty"`
-	CreatedAt             time.Time             `json:"created_at"`
+	ID                  uuid.UUID             `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	WebhookID           uuid.UUID             `gorm:"type:uuid;not null;index" json:"webhook_id"`
+	Webhook             *Webhook              `gorm:"foreignKey:WebhookID" json:"-"`
+	Event               string                `gorm:"size:100;not null" json:"event"`
+	Payload             datatypes.JSON        `gorm:"type:jsonb" json:"payload,omitempty"`
+	Status              WebhookDeliveryStatus `gorm:"size:20;not null;default:'queued';index" json:"status"`
+	ResponseCode        *int                  `json:"response_code,omitempty"`
+	ResponseBody        string                `gorm:"type:text" json:"response_body,omitempty"`
+	DurationMs          *int64                `json:"duration_ms,omitempty"`
+	AttemptNumber       int                   `gorm:"default:1" json:"attempt_number"`
+	MaxAttempts         int                   `gorm:"default:3" json:"max_attempts"`
+	LastError           string                `gorm:"type:text" json:"last_error,omitempty"`
+	NextRetryAt         *time.Time            `gorm:"index" json:"next_retry_at,omitempty"`
+	ProcessingStartedAt *time.Time            `json:"processing_started_at,omitempty"`
+	DeliveredAt         *time.Time            `json:"delivered_at,omitempty"`
+	CreatedAt           time.Time             `json:"created_at"`
 }
 
 // TableName returns the table name for WebhookDelivery.
@@ -215,7 +215,7 @@ type WebhookDeliveryResponse struct {
 	ID                  string                `json:"id"`
 	WebhookID           string                `json:"webhook_id"`
 	Event               string                `json:"event"`
-	Payload             json.RawMessage      `json:"payload,omitempty"`
+	Payload             json.RawMessage       `json:"payload,omitempty"`
 	Status              WebhookDeliveryStatus `json:"status"`
 	ResponseCode        *int                  `json:"response_code,omitempty"`
 	ResponseBody        string                `json:"response_body,omitempty"`

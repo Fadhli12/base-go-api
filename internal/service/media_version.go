@@ -472,8 +472,8 @@ func (s *versionService) RestoreVersion(ctx context.Context, userID uuid.UUID, m
 			"current_version": previousVersion,
 		})
 		afterSnapshot, _ := json.Marshal(map[string]interface{}{
-			"current_version":      version,
-			"restored_version_id":  mediaVersion.ID.String(),
+			"current_version":     version,
+			"restored_version_id": mediaVersion.ID.String(),
 		})
 		_ = s.auditSvc.LogAction(ctx, userID, "version_restore", "media_version",
 			mediaVersion.ID.String(), beforeSnapshot, afterSnapshot, ipAddress, userAgent)
@@ -530,11 +530,11 @@ func (s *versionService) DeleteVersion(ctx context.Context, userID uuid.UUID, me
 
 	if s.auditSvc != nil {
 		beforeSnapshot, _ := json.Marshal(map[string]interface{}{
-			"version":       mediaVersion.Version,
-			"filename":      mediaVersion.Filename,
-			"mime_type":     mediaVersion.MimeType,
-			"size":          mediaVersion.Size,
-			"file_path":     mediaVersion.FilePath,
+			"version":   mediaVersion.Version,
+			"filename":  mediaVersion.Filename,
+			"mime_type": mediaVersion.MimeType,
+			"size":      mediaVersion.Size,
+			"file_path": mediaVersion.FilePath,
 		})
 		_ = s.auditSvc.LogAction(ctx, userID, "version_delete", "media_version",
 			mediaVersion.ID.String(), beforeSnapshot, nil, ipAddress, userAgent)
@@ -554,12 +554,12 @@ func (s *versionService) logVersionUploadAudit(ctx context.Context, userID, vers
 		"current_version": fromVersion,
 	})
 	afterSnapshot, _ := json.Marshal(map[string]interface{}{
-		"current_version":      toVersion,
-		"version_id":           versionID.String(),
-		"filename":             version.Filename,
-		"mime_type":            version.MimeType,
-		"size":                 version.Size,
-		"checksum":             version.Checksum,
+		"current_version": toVersion,
+		"version_id":      versionID.String(),
+		"filename":        version.Filename,
+		"mime_type":       version.MimeType,
+		"size":            version.Size,
+		"checksum":        version.Checksum,
 	})
 	_ = s.auditSvc.LogAction(ctx, userID, "version_upload", "media_version", versionID.String(),
 		beforeSnapshot, afterSnapshot, ipAddress, userAgent)

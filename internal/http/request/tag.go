@@ -3,8 +3,8 @@ package request
 import (
 	"regexp"
 
-	"github.com/google/uuid"
 	apperrors "github.com/example/go-api-base/pkg/errors"
+	"github.com/google/uuid"
 )
 
 var hexColorRegex = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)

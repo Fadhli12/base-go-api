@@ -75,8 +75,8 @@ func (mv *MediaVersion) ToResponse(currentVersion int) *MediaVersionResponse {
 
 // VersionHistoryResponse represents the version history listing
 type VersionHistoryResponse struct {
-	MediaID        uuid.UUID              `json:"media_id"`
-	CurrentVersion int                    `json:"current_version"`
+	MediaID        uuid.UUID               `json:"media_id"`
+	CurrentVersion int                     `json:"current_version"`
 	Versions       []*MediaVersionResponse `json:"versions"`
 	Total          int64                   `json:"total"`
 }

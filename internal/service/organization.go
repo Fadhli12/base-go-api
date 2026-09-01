@@ -20,8 +20,8 @@ type OrganizationService struct {
 	userRepo     repository.UserRepository // Added to resolve member emails
 	enforcer     *permission.Enforcer
 	audit        *AuditService
-	emailService *EmailService           // Email service for invitation emails
-	cache        cache.Driver            // Cache for rate limit plan invalidation
+	emailService *EmailService // Email service for invitation emails
+	cache        cache.Driver  // Cache for rate limit plan invalidation
 	log          *slog.Logger
 }
 
@@ -84,10 +84,10 @@ func (s *OrganizationService) CreateOrganization(
 
 	// 4. Create organization
 	org := &domain.Organization{
-		Name:      name,
-		Slug:      slug,
-		OwnerID:   userID,
-		Settings:  settingsJSON,
+		Name:     name,
+		Slug:     slug,
+		OwnerID:  userID,
+		Settings: settingsJSON,
 	}
 
 	// Set rate limit plan if provided
@@ -446,12 +446,12 @@ func (s *OrganizationService) AddMember(
 					To:       memberUser.Email, // Resolved from user repository
 					Template: "org-invitation",
 					Data: map[string]any{
-						"OrgID":      orgID.String(),
-						"OrgName":    org.Name,
-						"OrgSlug":    org.Slug,
-						"Role":       role,
-						"InviterID":  userID.String(),
-						"MemberID":   newMemberID.String(),
+						"OrgID":     orgID.String(),
+						"OrgName":   org.Name,
+						"OrgSlug":   org.Slug,
+						"Role":      role,
+						"InviterID": userID.String(),
+						"MemberID":  newMemberID.String(),
 					},
 				})
 				if err != nil {

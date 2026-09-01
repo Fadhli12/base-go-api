@@ -41,7 +41,7 @@ func jsonErrorResponse(c echo.Context, statusCode int, code, message string) err
 		},
 		"meta": map[string]string{
 			"request_id": c.Response().Header().Get(echo.HeaderXRequestID),
-			"timestamp":   time.Now().UTC().Format(time.RFC3339),
+			"timestamp":  time.Now().UTC().Format(time.RFC3339),
 		},
 	})
 }

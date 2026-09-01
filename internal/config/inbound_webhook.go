@@ -8,16 +8,16 @@ import (
 
 // InboundWebhookConfig holds configuration for inbound webhook processing
 type InboundWebhookConfig struct {
-	MaxPayloadSize     int           `mapstructure:"max_payload_size"`      // Maximum payload size in bytes (default: 1MB)
-	RetryMax           int           `mapstructure:"retry_max"`             // Maximum retry attempts (default: 3)
-	RateLimit          int           `mapstructure:"rate_limit"`            // Max requests per minute per IP (default: 100)
-	RateLimitWindow    time.Duration `mapstructure:"rate_limit_window"`     // Rate limit window (default: 1 minute)
-	RetentionDays      int           `mapstructure:"retention_days"`        // Days to retain deliveries (default: 90)
-	StuckTimeout       time.Duration `mapstructure:"stuck_timeout"`         // Timeout before stuck reaper resets (default: 5 minutes)
-	ReplayTolerance    time.Duration `mapstructure:"replay_tolerance"`      // Timestamp tolerance for replay protection (default: 5 minutes)
-	GracePeriod        time.Duration `mapstructure:"grace_period"`          // Secret rotation grace period (default: 24 hours)
-	WorkerConcurrency  int           `mapstructure:"worker_concurrency"`    // Number of concurrent workers (default: 5)
-	Enabled            bool          `mapstructure:"enabled"`               // Enable/disable inbound webhook processing
+	MaxPayloadSize    int           `mapstructure:"max_payload_size"`   // Maximum payload size in bytes (default: 1MB)
+	RetryMax          int           `mapstructure:"retry_max"`          // Maximum retry attempts (default: 3)
+	RateLimit         int           `mapstructure:"rate_limit"`         // Max requests per minute per IP (default: 100)
+	RateLimitWindow   time.Duration `mapstructure:"rate_limit_window"`  // Rate limit window (default: 1 minute)
+	RetentionDays     int           `mapstructure:"retention_days"`     // Days to retain deliveries (default: 90)
+	StuckTimeout      time.Duration `mapstructure:"stuck_timeout"`      // Timeout before stuck reaper resets (default: 5 minutes)
+	ReplayTolerance   time.Duration `mapstructure:"replay_tolerance"`   // Timestamp tolerance for replay protection (default: 5 minutes)
+	GracePeriod       time.Duration `mapstructure:"grace_period"`       // Secret rotation grace period (default: 24 hours)
+	WorkerConcurrency int           `mapstructure:"worker_concurrency"` // Number of concurrent workers (default: 5)
+	Enabled           bool          `mapstructure:"enabled"`            // Enable/disable inbound webhook processing
 }
 
 // DefaultInboundWebhookConfig returns the default inbound webhook configuration

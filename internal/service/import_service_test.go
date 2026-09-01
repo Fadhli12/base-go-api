@@ -18,15 +18,15 @@ import (
 )
 
 type mockImportJobRepository struct {
-	createFn                  func(ctx context.Context, job *domain.ImportJob) error
-	findByIDFn                func(ctx context.Context, id uuid.UUID) (*domain.ImportJob, error)
-	findByIdempotencyKeyFn    func(ctx context.Context, key string) (*domain.ImportJob, error)
-	updateStatusFn            func(ctx context.Context, id uuid.UUID, status string, errorMessage *string) error
-	claimJobFn                func(ctx context.Context, id uuid.UUID, fromStatus, toStatus string) (bool, error)
-	updateResultFn            func(ctx context.Context, id uuid.UUID, result domain.ImportResult) error
-	listFn                    func(ctx context.Context, orgID *uuid.UUID, page, pageSize int) ([]*domain.ImportJob, int64, error)
-	findQueuedFn              func(ctx context.Context, limit int) ([]*domain.ImportJob, error)
-	findStuckProcessingFn     func(ctx context.Context, timeout interface{}) ([]*domain.ImportJob, error)
+	createFn                    func(ctx context.Context, job *domain.ImportJob) error
+	findByIDFn                  func(ctx context.Context, id uuid.UUID) (*domain.ImportJob, error)
+	findByIdempotencyKeyFn      func(ctx context.Context, key string) (*domain.ImportJob, error)
+	updateStatusFn              func(ctx context.Context, id uuid.UUID, status string, errorMessage *string) error
+	claimJobFn                  func(ctx context.Context, id uuid.UUID, fromStatus, toStatus string) (bool, error)
+	updateResultFn              func(ctx context.Context, id uuid.UUID, result domain.ImportResult) error
+	listFn                      func(ctx context.Context, orgID *uuid.UUID, page, pageSize int) ([]*domain.ImportJob, int64, error)
+	findQueuedFn                func(ctx context.Context, limit int) ([]*domain.ImportJob, error)
+	findStuckProcessingFn       func(ctx context.Context, timeout interface{}) ([]*domain.ImportJob, error)
 	updateProcessingStartedAtFn func(ctx context.Context, id uuid.UUID, startedAt interface{}) error
 }
 

@@ -11,14 +11,14 @@ import (
 // Templates support variable substitution using Go template syntax.
 type EmailTemplate struct {
 	ID          uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	Name        string         `gorm:"size:100;not null;uniqueIndex" json:"name"`                  // Template identifier (welcome, password-reset, invitation)
-	Subject     string         `gorm:"size:255;not null" json:"subject"`                          // Email subject with template variables
-	HTMLContent string         `gorm:"type:text;not null" json:"html_content"`                     // HTML email body
-	TextContent string         `gorm:"type:text" json:"text_content"`                              // Plain text email body (optional)
-	Category    string         `gorm:"size:50;not null;index" json:"category"`                     // Template category (auth, notification, marketing)
-	IsActive    bool          `gorm:"default:true;index" json:"is_active"`                        // Whether template is active for use
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	Name        string         `gorm:"size:100;not null;uniqueIndex" json:"name"` // Template identifier (welcome, password-reset, invitation)
+	Subject     string         `gorm:"size:255;not null" json:"subject"`          // Email subject with template variables
+	HTMLContent string         `gorm:"type:text;not null" json:"html_content"`    // HTML email body
+	TextContent string         `gorm:"type:text" json:"text_content"`             // Plain text email body (optional)
+	Category    string         `gorm:"size:50;not null;index" json:"category"`    // Template category (auth, notification, marketing)
+	IsActive    bool           `gorm:"default:true;index" json:"is_active"`       // Whether template is active for use
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"` // Soft delete for template management
 }
 
@@ -35,7 +35,7 @@ type EmailTemplateResponse struct {
 	HTMLContent string    `json:"html_content"`
 	TextContent string    `json:"text_content,omitempty"`
 	Category    string    `json:"category"`
-	IsActive    bool     `json:"is_active"`
+	IsActive    bool      `json:"is_active"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
@@ -59,5 +59,5 @@ func (t *EmailTemplate) ToResponse() EmailTemplateResponse {
 const (
 	TemplateCategoryAuth         = "auth"         // Authentication emails (welcome, password-reset)
 	TemplateCategoryNotification = "notification" // System notifications (alerts, updates)
-	TemplateCategoryMarketing   = "marketing"   // Marketing emails (newsletters, promotions)
+	TemplateCategoryMarketing    = "marketing"    // Marketing emails (newsletters, promotions)
 )

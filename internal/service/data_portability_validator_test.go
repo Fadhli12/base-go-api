@@ -134,10 +134,10 @@ func TestValidateImportFile(t *testing.T) {
 
 func TestValidateFileContent(t *testing.T) {
 	tests := []struct {
-		name      string
-		content   []byte
-		wantErr   bool
-		errCode   string
+		name    string
+		content []byte
+		wantErr bool
+		errCode string
 	}{
 		{
 			name:    "valid json content",

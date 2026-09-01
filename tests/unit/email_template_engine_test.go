@@ -175,37 +175,37 @@ func TestTemplateEngine_ValidateTemplate(t *testing.T) {
 		{
 			name:        "valid HTML content",
 			htmlContent: "<p>Hello {{.Name}}</p>",
-			textContent:  "",
+			textContent: "",
 			expectError: false,
 		},
 		{
 			name:        "valid text content",
 			htmlContent: "",
-			textContent:  "Hello {{.Name}}",
+			textContent: "Hello {{.Name}}",
 			expectError: false,
 		},
 		{
 			name:        "valid both formats",
 			htmlContent: "<p>Hello</p>",
-			textContent:  "Hello",
+			textContent: "Hello",
 			expectError: false,
 		},
 		{
 			name:        "empty both",
 			htmlContent: "",
-			textContent:  "",
+			textContent: "",
 			expectError: true,
 		},
 		{
 			name:        "invalid HTML template",
 			htmlContent: "<p>{{.Name}</p>",
-			textContent:  "",
+			textContent: "",
 			expectError: true,
 		},
 		{
 			name:        "invalid text template",
 			htmlContent: "",
-			textContent:  "Hello {{.Name",
+			textContent: "Hello {{.Name",
 			expectError: true,
 		},
 	}

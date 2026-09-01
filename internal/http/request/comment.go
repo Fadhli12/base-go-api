@@ -1,8 +1,8 @@
 package request
 
 import (
-	"github.com/google/uuid"
 	apperrors "github.com/example/go-api-base/pkg/errors"
+	"github.com/google/uuid"
 )
 
 // CreateCommentRequest represents a request to create a new comment.

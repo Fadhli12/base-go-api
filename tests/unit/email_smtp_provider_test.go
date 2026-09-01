@@ -21,50 +21,50 @@ func TestSMTPProvider_Name(t *testing.T) {
 func TestSMTPProvider_BuildMIMEMessage(t *testing.T) {
 	cfg := &config.EmailConfig{
 		SMTPHost:        "localhost",
-		SMTPPort:         587,
-		SMTPFromAddress:  "noreply@example.com",
-		SMTPFromName:     "Test App",
+		SMTPPort:        587,
+		SMTPFromAddress: "noreply@example.com",
+		SMTPFromName:    "Test App",
 	}
 	provider := service.NewSMTPProvider(cfg)
 
 	tests := []struct {
-		name        string
-		from        string
-		to          string
-		subject     string
-		htmlBody    string
-		textBody    string
-		messageID   string
-		expectMIME  bool
+		name       string
+		from       string
+		to         string
+		subject    string
+		htmlBody   string
+		textBody   string
+		messageID  string
+		expectMIME bool
 	}{
 		{
-			name:      "HTML only",
-			from:      "sender@example.com",
-			to:        "recipient@example.com",
-			subject:   "Test Subject",
-			htmlBody:  "<p>Hello World</p>",
-			textBody:  "",
-			messageID: "test-123@localhost",
+			name:       "HTML only",
+			from:       "sender@example.com",
+			to:         "recipient@example.com",
+			subject:    "Test Subject",
+			htmlBody:   "<p>Hello World</p>",
+			textBody:   "",
+			messageID:  "test-123@localhost",
 			expectMIME: false,
 		},
 		{
-			name:      "Text only",
-			from:      "sender@example.com",
-			to:        "recipient@example.com",
-			subject:   "Test Subject",
-			htmlBody:  "",
-			textBody:  "Hello World",
-			messageID: "test-456@localhost",
+			name:       "Text only",
+			from:       "sender@example.com",
+			to:         "recipient@example.com",
+			subject:    "Test Subject",
+			htmlBody:   "",
+			textBody:   "Hello World",
+			messageID:  "test-456@localhost",
 			expectMIME: false,
 		},
 		{
-			name:      "Both HTML and text",
-			from:      "sender@example.com",
-			to:        "recipient@example.com",
-			subject:   "Test Subject",
-			htmlBody:  "<p>Hello World</p>",
-			textBody:  "Hello World",
-			messageID: "test-789@localhost",
+			name:       "Both HTML and text",
+			from:       "sender@example.com",
+			to:         "recipient@example.com",
+			subject:    "Test Subject",
+			htmlBody:   "<p>Hello World</p>",
+			textBody:   "Hello World",
+			messageID:  "test-789@localhost",
 			expectMIME: true,
 		},
 	}

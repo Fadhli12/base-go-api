@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	EventExportCreated  = "export.created"
+	EventExportCreated   = "export.created"
 	EventExportCompleted = "export.completed"
 	EventExportFailed    = "export.failed"
 	EventImportCreated   = "import.created"
@@ -16,12 +16,12 @@ const (
 )
 
 type DataPortabilityEvent struct {
-	Type         string
-	JobID        uuid.UUID
-	OrgID        *uuid.UUID
-	EntityTypes  []string
-	Status       string
-	Timestamp    time.Time
+	Type        string
+	JobID       uuid.UUID
+	OrgID       *uuid.UUID
+	EntityTypes []string
+	Status      string
+	Timestamp   time.Time
 }
 
 func NewExportCreatedEvent(jobID uuid.UUID, orgID *uuid.UUID, entityTypes []string) *DataPortabilityEvent {

@@ -81,9 +81,9 @@ func (r *tagRepository) FindByOrg(ctx context.Context, orgID uuid.UUID, limit, o
 	}
 
 	allowedSorts := map[string]string{
-		"name":       "name",
+		"name":        "name",
 		"usage_count": "usage_count",
-		"created_at": "created_at",
+		"created_at":  "created_at",
 	}
 	sortCol, ok := allowedSorts[sort]
 	if !ok {

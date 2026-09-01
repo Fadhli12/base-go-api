@@ -32,7 +32,7 @@ func TestImageConfigParsing(t *testing.T) {
 func TestInvalidQuality(t *testing.T) {
 	cfg := ImageConfig{
 		CompressionEnabled: true,
-		ThumbnailQuality:  150, // invalid
+		ThumbnailQuality:   150, // invalid
 	}
 	err := validateImage(&Config{Image: cfg})
 	if err == nil {

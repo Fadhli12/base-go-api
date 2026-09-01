@@ -12,12 +12,15 @@ import (
 
 // MockEmailProvider implements EmailProvider for testing
 type MockEmailProvider struct {
-	SendFunc    func(ctx context.Context, email *service.EmailMessage) (string, error)
-	NameFunc    func() string
-	sendCalled  bool
-	nameCalled  bool
-	messageID   string
-	sendError   error
+	SendFunc        func(ctx context.Context, email *service.EmailMessage) (string, error)
+	NameFunc        func() string
+	HealthCheckFunc func(ctx context.Context) error
+	sendCalled      bool
+	nameCalled      bool
+	healthCalled    bool
+	messageID       string
+	sendError       error
+	healthError     error
 }
 
 func (m *MockEmailProvider) Send(ctx context.Context, email *service.EmailMessage) (string, error) {
@@ -34,6 +37,14 @@ func (m *MockEmailProvider) Name() string {
 		return m.NameFunc()
 	}
 	return "mock"
+}
+
+func (m *MockEmailProvider) HealthCheck(ctx context.Context) error {
+	m.healthCalled = true
+	if m.HealthCheckFunc != nil {
+		return m.HealthCheckFunc(ctx)
+	}
+	return m.healthError
 }
 
 // TestEmailMessage_Validation tests EmailMessage structure

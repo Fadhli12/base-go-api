@@ -17,9 +17,9 @@ import (
 
 const (
 	wsRedisChannelPrefix = "ws:msg:"
-	wsReconnectBaseDelay  = 1 * time.Second
-	wsReconnectMaxDelay   = 30 * time.Second
-	wsReconnectJitter     = 500 * time.Millisecond
+	wsReconnectBaseDelay = 1 * time.Second
+	wsReconnectMaxDelay  = 30 * time.Second
+	wsReconnectJitter    = 500 * time.Millisecond
 )
 
 // RedisSubscriber defines the interface for WebSocket cross-instance pub/sub via Redis.

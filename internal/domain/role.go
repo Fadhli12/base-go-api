@@ -11,9 +11,9 @@ import (
 // Roles provide a way to group permissions and simplify access control management.
 type Role struct {
 	ID          uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	Name        string         `gorm:"uniqueIndex;size:50;not null" json:"name"`         // e.g., "admin"
+	Name        string         `gorm:"uniqueIndex;size:50;not null" json:"name"` // e.g., "admin"
 	Description string         `gorm:"size:255" json:"description"`
-	IsSystem    bool           `gorm:"default:false" json:"is_system"`                    // Cannot be deleted
+	IsSystem    bool           `gorm:"default:false" json:"is_system"` // Cannot be deleted
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`

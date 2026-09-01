@@ -873,4 +873,3 @@ func TestActivityService_HandleEvent_MetadataConstruction(t *testing.T) {
 	assert.Equal(t, userID, capturedActivity.ActorID)
 	assert.NotNil(t, capturedActivity.Metadata)
 }
-

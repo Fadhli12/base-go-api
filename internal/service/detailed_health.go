@@ -26,18 +26,18 @@ const (
 )
 
 type ComponentCheckResult struct {
-	Name      string            `json:"name"`
-	Status    ComponentStatus   `json:"status"`
-	LatencyMs int64             `json:"latency_ms"`
-	Error     string            `json:"error,omitempty"`
-	Metadata  map[string]any    `json:"metadata,omitempty"`
+	Name      string          `json:"name"`
+	Status    ComponentStatus `json:"status"`
+	LatencyMs int64           `json:"latency_ms"`
+	Error     string          `json:"error,omitempty"`
+	Metadata  map[string]any  `json:"metadata,omitempty"`
 }
 
 type DetailedHealthReport struct {
-	Status     ComponentStatus                `json:"status"`
-	Timestamp  string                         `json:"timestamp"`
+	Status     ComponentStatus                 `json:"status"`
+	Timestamp  string                          `json:"timestamp"`
 	Components map[string]ComponentCheckResult `json:"components"`
-	Version    string                         `json:"version,omitempty"`
+	Version    string                          `json:"version,omitempty"`
 }
 
 type componentCheck func(ctx context.Context) ComponentCheckResult
@@ -289,10 +289,10 @@ func (s *DetailedHealthService) checkWorkers(ctx context.Context) ComponentCheck
 		}
 
 		workerDetails[w.Name()] = map[string]any{
-			"alive":              alive,
-			"queue_depth":        queueDepth,
-			"last_processed_at":  lastProcessed.UTC().Format(time.RFC3339),
-			"status":             string(workerStatus),
+			"alive":             alive,
+			"queue_depth":       queueDepth,
+			"last_processed_at": lastProcessed.UTC().Format(time.RFC3339),
+			"status":            string(workerStatus),
 		}
 	}
 

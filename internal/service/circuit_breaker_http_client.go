@@ -66,4 +66,3 @@ func (t *circuitBreakerRoundTripper) RoundTrip(req *http.Request) (*http.Respons
 
 	return resp, nil
 }
-

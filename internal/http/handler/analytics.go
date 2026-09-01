@@ -25,7 +25,7 @@ type AggregationTrigger interface {
 // AnalyticsHandler handles analytics HTTP endpoints.
 type AnalyticsHandler struct {
 	analyticsService  *service.AnalyticsService
-	enforcer         *permission.Enforcer
+	enforcer          *permission.Enforcer
 	aggregationWorker AggregationTrigger
 }
 
@@ -33,7 +33,7 @@ type AnalyticsHandler struct {
 func NewAnalyticsHandler(analyticsService *service.AnalyticsService, enforcer *permission.Enforcer, aggregationWorker AggregationTrigger) *AnalyticsHandler {
 	return &AnalyticsHandler{
 		analyticsService:  analyticsService,
-		enforcer:         enforcer,
+		enforcer:          enforcer,
 		aggregationWorker: aggregationWorker,
 	}
 }

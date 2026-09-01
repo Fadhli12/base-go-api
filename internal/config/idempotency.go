@@ -5,8 +5,8 @@ import "time"
 
 // IdempotencyConfig holds idempotency key system configuration.
 type IdempotencyConfig struct {
-	Enabled                bool          `mapstructure:"enabled"`
-	MaxKeyLength           int           `mapstructure:"max_key_length"`
+	Enabled               bool          `mapstructure:"enabled"`
+	MaxKeyLength          int           `mapstructure:"max_key_length"`
 	KeyPattern            string        `mapstructure:"key_pattern"`
 	DefaultTTL            time.Duration `mapstructure:"default_ttl"`
 	MinTTL                time.Duration `mapstructure:"min_ttl"`
@@ -16,14 +16,14 @@ type IdempotencyConfig struct {
 	ReaperInterval        time.Duration `mapstructure:"reaper_interval"`
 	RetentionDays         int           `mapstructure:"retention_days"`
 	DefaultPageSize       int           `mapstructure:"default_page_size"`
-	MaxPageSize            int           `mapstructure:"max_page_size"`
+	MaxPageSize           int           `mapstructure:"max_page_size"`
 }
 
 // DefaultIdempotencyConfig returns an IdempotencyConfig with sensible defaults.
 func DefaultIdempotencyConfig() IdempotencyConfig {
 	return IdempotencyConfig{
-		Enabled:                true,
-		MaxKeyLength:           128,
+		Enabled:               true,
+		MaxKeyLength:          128,
 		KeyPattern:            `^[a-zA-Z0-9_-]+$`,
 		DefaultTTL:            24 * time.Hour,
 		MinTTL:                1 * time.Hour,
@@ -31,8 +31,8 @@ func DefaultIdempotencyConfig() IdempotencyConfig {
 		GuardTTL:              5 * time.Minute,
 		MaxCachedResponseSize: 4096, // 4KB
 		ReaperInterval:        60 * time.Second,
-		RetentionDays:        30,
-		DefaultPageSize:      20,
-		MaxPageSize:          100,
+		RetentionDays:         30,
+		DefaultPageSize:       20,
+		MaxPageSize:           100,
 	}
 }

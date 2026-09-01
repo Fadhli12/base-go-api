@@ -24,9 +24,9 @@ func getRequestID(c echo.Context) string {
 
 // Envelope is the standard response envelope for all API responses
 type Envelope struct {
-	Data  interface{}   `json:"data,omitempty"`
-	Error *ErrorDetail  `json:"error,omitempty"`
-	Meta  *Meta         `json:"meta,omitempty"`
+	Data  interface{}  `json:"data,omitempty"`
+	Error *ErrorDetail `json:"error,omitempty"`
+	Meta  *Meta        `json:"meta,omitempty"`
 }
 
 // ErrorDetail contains error information

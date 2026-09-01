@@ -17,7 +17,7 @@ type DashboardMetric struct {
 	PeriodEnd      time.Time      `gorm:"not null"`
 	Value          float64        `gorm:"not null"`
 	Metadata       datatypes.JSON `gorm:"type:jsonb"`
-	OrganizationID *uuid.UUID    `gorm:"type:uuid"`
+	OrganizationID *uuid.UUID     `gorm:"type:uuid"`
 	CalculatedAt   time.Time      `gorm:"not null"`
 	CreatedAt      time.Time      `gorm:"autoCreateTime"`
 	UpdatedAt      time.Time      `gorm:"autoUpdateTime"`

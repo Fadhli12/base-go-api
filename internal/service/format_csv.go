@@ -147,9 +147,9 @@ func (d *CSVDecoder) CanValidate() bool {
 
 func (d *CSVDecoder) Validate(ctx context.Context, r io.Reader) (*ImportPreview, error) {
 	preview := &ImportPreview{
-		RecordsByType:   make(map[string]int),
+		RecordsByType:    make(map[string]int),
 		ValidationErrors: []string{},
-		Warnings:        []string{},
+		Warnings:         []string{},
 	}
 
 	csvReader := csv.NewReader(r)
@@ -392,4 +392,3 @@ func formatCSVValue(v interface{}) string {
 		return fmt.Sprintf("%v", val)
 	}
 }
-

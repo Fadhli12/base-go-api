@@ -4,7 +4,7 @@ type SearchRequest struct {
 	Query    string            `json:"query" validate:"omitempty"`
 	Filters  map[string]string `json:"filters" validate:"omitempty"`
 	Page     int               `json:"page" validate:"omitempty,min=1"`
-	PageSize int              `json:"page_size" validate:"omitempty,min=1,max=100"`
+	PageSize int               `json:"page_size" validate:"omitempty,min=1,max=100"`
 	SortBy   string            `json:"sort_by" validate:"omitempty"`
 	SortDir  string            `json:"sort_dir" validate:"omitempty,oneof=asc desc"`
 }

@@ -106,7 +106,7 @@ func (r *gdprDataExportRepository) ResetStuckJob(ctx context.Context, id uuid.UU
 	result := r.db.WithContext(ctx).Model(&domain.ExportJob{}).
 		Where("id = ? AND status = ?", id, domain.ExportProcessing).
 		Updates(map[string]interface{}{
-			"status":               domain.ExportQueued,
+			"status":                domain.ExportQueued,
 			"processing_started_at": nil,
 		})
 	if result.Error != nil {

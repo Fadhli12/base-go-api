@@ -23,33 +23,33 @@ import (
 	"github.com/example/go-api-base/internal/storage"
 	"github.com/example/go-api-base/internal/telemetry"
 	apperrors "github.com/example/go-api-base/pkg/errors"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
 	echoSwagger "github.com/swaggo/echo-swagger"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"gorm.io/gorm"
 )
 
 // Server wraps Echo server with dependencies
 type Server struct {
-	echo           *echo.Echo
-	config         *config.Config
-	db             *gorm.DB
-	redis          *redis.Client
-	cache          cache.Driver
-	logger         logger.Logger
-	enforcer       *permission.Enforcer
-	permCache      *permission.Cache
-	invalidator    *permission.Invalidator
-	auditSvc       *service.AuditService
-	emailWorker    *service.EmailWorker
-	webhookWorker  *service.WebhookWorker
-	webhookService  *service.WebhookService
-	activityService *service.ActivityService
-	activityReaper  *service.ActivityReaper
-	wsHub          *service.Hub
-	wsHandler      *handler.WebSocketHandler
+	echo                  *echo.Echo
+	config                *config.Config
+	db                    *gorm.DB
+	redis                 *redis.Client
+	cache                 cache.Driver
+	logger                logger.Logger
+	enforcer              *permission.Enforcer
+	permCache             *permission.Cache
+	invalidator           *permission.Invalidator
+	auditSvc              *service.AuditService
+	emailWorker           *service.EmailWorker
+	webhookWorker         *service.WebhookWorker
+	webhookService        *service.WebhookService
+	activityService       *service.ActivityService
+	activityReaper        *service.ActivityReaper
+	wsHub                 *service.Hub
+	wsHandler             *handler.WebSocketHandler
 	analyticsService      *service.AnalyticsService
 	analyticsReaper       *service.AnalyticsReaper
 	aggregationWorker     *service.AggregationWorker
@@ -64,20 +64,20 @@ type Server struct {
 	circuitBreakerService *service.CircuitBreakerService
 	detailedHealthService *service.DetailedHealthService
 	emailProvider         service.EmailProvider
-	tracerProvider      *sdktrace.TracerProvider
-	meterProvider       *sdkmetric.MeterProvider
-	httpMetricsRecorder *telemetry.HTTPMetricsRecorder
-	userService    *service.UserService
-	invoiceService *invoice.Service
-	newsService    *service.NewsService
-	jobService     *service.JobService
-	twoFactorSvc   *service.TwoFactorService
-	exportService   service.ExportService
-	importService   service.ImportService
-	exportWorker     *service.ExportWorker
-	importWorker     *service.ImportWorker
-	storageDriver   storage.Driver
-	eventBus       *domain.EventBus
+	tracerProvider        *sdktrace.TracerProvider
+	meterProvider         *sdkmetric.MeterProvider
+	httpMetricsRecorder   *telemetry.HTTPMetricsRecorder
+	userService           *service.UserService
+	invoiceService        *invoice.Service
+	newsService           *service.NewsService
+	jobService            *service.JobService
+	twoFactorSvc          *service.TwoFactorService
+	exportService         service.ExportService
+	importService         service.ImportService
+	exportWorker          *service.ExportWorker
+	importWorker          *service.ImportWorker
+	storageDriver         storage.Driver
+	eventBus              *domain.EventBus
 	inboundWebhookService *service.InboundWebhookService
 	inboundWebhookWorker  *service.InboundWebhookWorker
 }
@@ -906,10 +906,10 @@ func (s *Server) RegisterRoutes() {
 	// Add RFC 8594 deprecation headers if v1 is deprecated
 	if s.config.Versioning.IsDeprecated("v1") {
 		v1.Use(middleware.DeprecationHeaders(middleware.DeprecationConfig{
-			Version:       "v1",
-			DeprecatedAt:  s.config.Versioning.GetDeprecatedAt("v1"),
-			SunsetDate:    s.config.Versioning.SunsetDate,
-			MigrationURL:  s.config.Versioning.MigrationURL,
+			Version:      "v1",
+			DeprecatedAt: s.config.Versioning.GetDeprecatedAt("v1"),
+			SunsetDate:   s.config.Versioning.SunsetDate,
+			MigrationURL: s.config.Versioning.MigrationURL,
 		}))
 	}
 
@@ -917,7 +917,7 @@ func (s *Server) RegisterRoutes() {
 	if s.config.Versioning.SunsetEnforce && !s.config.Versioning.SunsetDate.IsZero() {
 		v1.Use(middleware.SunsetEnforcement(middleware.SunsetConfig{
 			SunsetDate:    s.config.Versioning.SunsetDate,
-			MigrationURL: s.config.Versioning.MigrationURL,
+			MigrationURL:  s.config.Versioning.MigrationURL,
 			EnableEnforce: s.config.Versioning.SunsetEnforce,
 		}))
 	}

@@ -304,4 +304,3 @@ func TestActivityFollowService_IsFollowing_RepoError(t *testing.T) {
 	assert.False(t, following)
 	require.Error(t, err)
 }
-

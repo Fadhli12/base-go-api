@@ -396,4 +396,3 @@ func TestAuditLog_Constants(t *testing.T) {
 		assert.Equal(t, "auth", domain.AuditResourceAuth)
 	})
 }
-

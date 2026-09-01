@@ -220,8 +220,8 @@ func TestSSRFConfigAllowedCIDRsOverride(t *testing.T) {
 		// regardless of AllowedCIDRs. AllowedCIDRs only override explicit BlockedCIDRs.
 		cfg := SSRFConfig{
 			AllowPrivateIPs: false,
-			BlockedCIDRs:    []string{"203.0.113.0/24"},         // TEST-NET-1 (not Go IsPrivate)
-			AllowedCIDRs:    []string{"203.0.113.128/25"},       // Override half of it
+			BlockedCIDRs:    []string{"203.0.113.0/24"},   // TEST-NET-1 (not Go IsPrivate)
+			AllowedCIDRs:    []string{"203.0.113.128/25"}, // Override half of it
 		}
 		if err := cfg.parseCIDRs(); err != nil {
 			t.Fatalf("unexpected error: %v", err)

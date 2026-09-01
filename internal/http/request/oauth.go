@@ -10,14 +10,14 @@ import (
 
 // CreateOAuthProviderRequest represents the request body for creating an OAuth provider.
 type CreateOAuthProviderRequest struct {
-	Name              string          `json:"name" validate:"required,oneof=google github microsoft"`
-	DisplayName       string          `json:"display_name" validate:"required,max=100"`
-	ClientID          string          `json:"client_id" validate:"required,max=500"`
-	ClientSecret      string          `json:"client_secret" validate:"required,min=16,max=500"`
-	RedirectURL       string          `json:"redirect_url" validate:"required,url,max=500"`
-	AdditionalScopes  []string        `json:"additional_scopes" validate:"max=10,dive,max=50"`
-	Config            json.RawMessage `json:"config,omitempty" validate:"omitempty"`
-	OrganizationID    *uuid.UUID     `json:"organization_id,omitempty"`
+	Name             string          `json:"name" validate:"required,oneof=google github microsoft"`
+	DisplayName      string          `json:"display_name" validate:"required,max=100"`
+	ClientID         string          `json:"client_id" validate:"required,max=500"`
+	ClientSecret     string          `json:"client_secret" validate:"required,min=16,max=500"`
+	RedirectURL      string          `json:"redirect_url" validate:"required,url,max=500"`
+	AdditionalScopes []string        `json:"additional_scopes" validate:"max=10,dive,max=50"`
+	Config           json.RawMessage `json:"config,omitempty" validate:"omitempty"`
+	OrganizationID   *uuid.UUID      `json:"organization_id,omitempty"`
 }
 
 // UpdateOAuthProviderRequest represents the request body for updating an OAuth provider.
@@ -44,8 +44,8 @@ func (r *UpdateOAuthProviderRequest) Validate() error {
 
 // ListOAuthProvidersQuery represents query parameters for listing OAuth providers.
 type ListOAuthProvidersQuery struct {
-	Limit  int  `query:"limit" validate:"omitempty,min=1,max=100"`
-	Offset int  `query:"offset" validate:"omitempty,min=0"`
+	Limit  int `query:"limit" validate:"omitempty,min=1,max=100"`
+	Offset int `query:"offset" validate:"omitempty,min=0"`
 }
 
 // Validate validates the ListOAuthProvidersQuery and applies defaults.

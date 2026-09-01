@@ -215,7 +215,7 @@ func (s *TwoFactorService) GetStatus(ctx context.Context, userID uuid.UUID) (*do
 		Secret:    secret,
 		QRCodeURL: qrCodeURL,
 		Enabled:   user.TwoFactorEnabled,
-		Status:     string(user.TwoFactorStatus),
+		Status:    string(user.TwoFactorStatus),
 	}, nil
 }
 

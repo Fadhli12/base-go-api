@@ -18,7 +18,7 @@ type ActivityFilters struct {
 	ResourceID    string
 	UnreadOnly    bool
 	FollowingOnly bool
-	UserID        uuid.UUID // for unread/following filters
+	UserID        uuid.UUID  // for unread/following filters
 	Since         *time.Time // for archived activities
 }
 

@@ -123,11 +123,11 @@ func (s *CommentService) Create(
 	mentionedUserIDsJSON := s.buildMentionedUserIDsJSON(mentionedIDs)
 
 	comment := &domain.Comment{
-		ParentID:          parentID,
-		AuthorID:          userID,
+		ParentID:         parentID,
+		AuthorID:         userID,
 		OrganizationID:   orgID,
 		CommentableType:  commentableType,
-		CommentableID:   commentableID,
+		CommentableID:    commentableID,
 		Content:          req.Content,
 		MentionedUserIDs: mentionedUserIDsJSON,
 	}
@@ -571,13 +571,13 @@ func (s *CommentService) buildCommentResponse(ctx context.Context, comment *doma
 	}
 
 	return &domain.CommentResponse{
-		ID:                comment.ID,
-		ParentID:          comment.ParentID,
-		AuthorID:          comment.AuthorID,
-		AuthorName:        authorName,
+		ID:               comment.ID,
+		ParentID:         comment.ParentID,
+		AuthorID:         comment.AuthorID,
+		AuthorName:       authorName,
 		OrganizationID:   comment.OrganizationID,
 		CommentableType:  comment.CommentableType,
-		CommentableID:   comment.CommentableID,
+		CommentableID:    comment.CommentableID,
 		Content:          comment.Content,
 		MentionedUserIDs: json.RawMessage(comment.MentionedUserIDs),
 		IsPinned:         comment.IsPinned,

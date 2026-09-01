@@ -13,10 +13,10 @@ const (
 
 // GDPR export event types (separate from existing export.* events).
 const (
-	EventDataExportRequested  = "data_export.requested"
-	EventDataExportCompleted  = "data_export.completed"
-	EventDataExportFailed     = "data_export.failed"
-	EventDataExportCancelled  = "data_export.cancelled"
+	EventDataExportRequested = "data_export.requested"
+	EventDataExportCompleted = "data_export.completed"
+	EventDataExportFailed    = "data_export.failed"
+	EventDataExportCancelled = "data_export.cancelled"
 )
 
 // GDPR entity types for structured JSON export.
@@ -62,12 +62,12 @@ type DataExportListResponse struct {
 
 // DataExportEvent represents a GDPR data export event for EventBus publishing.
 type DataExportEvent struct {
-	Type        string    `json:"type"`
-	ExportID    uuid.UUID `json:"export_id"`
-	UserID      uuid.UUID `json:"user_id"`
+	Type        string     `json:"type"`
+	ExportID    uuid.UUID  `json:"export_id"`
+	UserID      uuid.UUID  `json:"user_id"`
 	OrgID       *uuid.UUID `json:"org_id,omitempty"`
-	EntityTypes []string  `json:"entity_types"`
-	Timestamp   time.Time `json:"timestamp"`
+	EntityTypes []string   `json:"entity_types"`
+	Timestamp   time.Time  `json:"timestamp"`
 }
 
 // ToWebhookEvent converts a DataExportEvent to a WebhookEvent for EventBus compatibility.

@@ -12,8 +12,8 @@ import (
 
 // WebhookEvent represents an event that can trigger webhook deliveries.
 type WebhookEvent struct {
-	Type    string    // e.g., "user.created", "invoice.paid"
-	Payload any       // Event payload data
+	Type    string     // e.g., "user.created", "invoice.paid"
+	Payload any        // Event payload data
 	OrgID   *uuid.UUID // Optional: organization context for org-scoped webhook matching
 }
 

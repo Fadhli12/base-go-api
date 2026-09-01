@@ -17,18 +17,18 @@ import (
 // --- Mocks ---
 
 type mockExportJobRepository struct {
-	createFn         func(ctx context.Context, job *domain.ExportJob) error
-	findByIDFn       func(ctx context.Context, id uuid.UUID) (*domain.ExportJob, error)
-	findByStatusFn   func(ctx context.Context, status string, page, pageSize int) ([]*domain.ExportJob, int64, error)
-	findByOrgIDFn    func(ctx context.Context, orgID uuid.UUID, page, pageSize int) ([]*domain.ExportJob, int64, error)
+	createFn          func(ctx context.Context, job *domain.ExportJob) error
+	findByIDFn        func(ctx context.Context, id uuid.UUID) (*domain.ExportJob, error)
+	findByStatusFn    func(ctx context.Context, status string, page, pageSize int) ([]*domain.ExportJob, int64, error)
+	findByOrgIDFn     func(ctx context.Context, orgID uuid.UUID, page, pageSize int) ([]*domain.ExportJob, int64, error)
 	findByCreatedByFn func(ctx context.Context, userID uuid.UUID, page, pageSize int) ([]*domain.ExportJob, int64, error)
-	updateStatusFn   func(ctx context.Context, id uuid.UUID, status string, errorMessage *string) error
-	claimJobFn       func(ctx context.Context, id uuid.UUID, fromStatus, toStatus string) (bool, error)
-	updateFilePathFn func(ctx context.Context, id uuid.UUID, filePath string, recordCount int, hmacSignature string) error
-	softDeleteFn     func(ctx context.Context, id uuid.UUID) error
-	listFn           func(ctx context.Context, orgID *uuid.UUID, page, pageSize int) ([]*domain.ExportJob, int64, error)
-	findExpiredFn    func(ctx context.Context) ([]*domain.ExportJob, error)
-	clearFileRefsFn  func(ctx context.Context, id uuid.UUID) error
+	updateStatusFn    func(ctx context.Context, id uuid.UUID, status string, errorMessage *string) error
+	claimJobFn        func(ctx context.Context, id uuid.UUID, fromStatus, toStatus string) (bool, error)
+	updateFilePathFn  func(ctx context.Context, id uuid.UUID, filePath string, recordCount int, hmacSignature string) error
+	softDeleteFn      func(ctx context.Context, id uuid.UUID) error
+	listFn            func(ctx context.Context, orgID *uuid.UUID, page, pageSize int) ([]*domain.ExportJob, int64, error)
+	findExpiredFn     func(ctx context.Context) ([]*domain.ExportJob, error)
+	clearFileRefsFn   func(ctx context.Context, id uuid.UUID) error
 }
 
 func (m *mockExportJobRepository) Create(ctx context.Context, job *domain.ExportJob) error {

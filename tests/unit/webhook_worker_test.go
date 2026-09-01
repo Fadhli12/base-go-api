@@ -23,14 +23,14 @@ import (
 // ──────────────────────────────────────────────────────────────────
 
 type mockWebhookQueue struct {
-	dequeueCalled           atomic.Int64
-	dequeueFunc             func(ctx context.Context) (*service.WebhookQueueMessage, error)
-	enqueueFunc             func(ctx context.Context, deliveryID string) error
-	enqueueRetryFunc        func(ctx context.Context, deliveryID string, retryAt time.Time) error
+	dequeueCalled            atomic.Int64
+	dequeueFunc              func(ctx context.Context) (*service.WebhookQueueMessage, error)
+	enqueueFunc              func(ctx context.Context, deliveryID string) error
+	enqueueRetryFunc         func(ctx context.Context, deliveryID string, retryAt time.Time) error
 	removeFromProcessingFunc func(ctx context.Context, deliveryID string) error
-	mu                      sync.Mutex
-	enqueueRetryCalls       []enqueueRetryCall
-	removeProcessingCalls   []string
+	mu                       sync.Mutex
+	enqueueRetryCalls        []enqueueRetryCall
+	removeProcessingCalls    []string
 }
 
 type enqueueRetryCall struct {
@@ -143,9 +143,13 @@ type mockWebhookRepository struct {
 	findByIDFunc func(ctx context.Context, id uuid.UUID) (*domain.Webhook, error)
 }
 
-func (m *mockWebhookRepository) Create(ctx context.Context, webhook *domain.Webhook) error            { return nil }
-func (m *mockWebhookRepository) Update(ctx context.Context, webhook *domain.Webhook) error            { return nil }
-func (m *mockWebhookRepository) SoftDelete(ctx context.Context, id uuid.UUID) error                   { return nil }
+func (m *mockWebhookRepository) Create(ctx context.Context, webhook *domain.Webhook) error {
+	return nil
+}
+func (m *mockWebhookRepository) Update(ctx context.Context, webhook *domain.Webhook) error {
+	return nil
+}
+func (m *mockWebhookRepository) SoftDelete(ctx context.Context, id uuid.UUID) error { return nil }
 func (m *mockWebhookRepository) FindByOrgID(ctx context.Context, orgID *uuid.UUID, limit, offset int) ([]*domain.Webhook, int64, error) {
 	return nil, 0, nil
 }
@@ -634,5 +638,5 @@ func TestWebhook_ToCreateResponse(t *testing.T) {
 // Helpers
 // ──────────────────────────────────────────────────────────────────
 
-func intPtr(v int) *int       { return &v }
+func intPtr(v int) *int              { return &v }
 func timePtr(v time.Time) *time.Time { return &v }

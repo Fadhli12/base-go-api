@@ -8,16 +8,16 @@ import (
 )
 
 var userSettingsAllowedKeys = map[string]string{
-	"theme":                  "string",
-	"language":               "string",
-	"timezone":               "string",
-	"notifications_enabled":  "bool",
-	"email_digest_enabled":   "bool",
-	"compact_mode":           "bool",
-	"sidebar_collapsed":      "bool",
-	"default_project_id":     "string",
-	"date_format":            "string",
-	"time_format":            "string",
+	"theme":                 "string",
+	"language":              "string",
+	"timezone":              "string",
+	"notifications_enabled": "bool",
+	"email_digest_enabled":  "bool",
+	"compact_mode":          "bool",
+	"sidebar_collapsed":     "bool",
+	"default_project_id":    "string",
+	"date_format":           "string",
+	"time_format":           "string",
 }
 
 var systemSettingsAllowedKeys = map[string]string{

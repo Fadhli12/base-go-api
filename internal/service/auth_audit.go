@@ -22,7 +22,7 @@ func (s *AuthService) AuditAuth(ctx context.Context, actorID uuid.UUID, action, 
 			actorID,
 			action,
 			domain.AuditResourceAuth,
-			"", // No resource ID for auth operations
+			"",  // No resource ID for auth operations
 			nil, // No before state
 			metadata,
 			ipAddress,
@@ -43,9 +43,9 @@ func (s *AuthService) AuditLoginSuccess(ctx context.Context, userID uuid.UUID, e
 // Note: actorID is uuid.Nil for failed logins (user ID unknown)
 func (s *AuthService) AuditLoginFailure(ctx context.Context, email, ipAddress, userAgent, reason string) {
 	s.AuditAuth(ctx, uuid.Nil, domain.AuditActionLoginFailed, ipAddress, userAgent, map[string]interface{}{
-		"email":   email,
-		"status":  "failed",
-		"reason":  reason,
+		"email":  email,
+		"status": "failed",
+		"reason": reason,
 	})
 }
 
@@ -71,8 +71,8 @@ func (s *AuthService) AuditPasswordResetComplete(ctx context.Context, userID uui
 func (s *AuthService) AuditPotentialTokenReuse(ctx context.Context, userID, familyID uuid.UUID) {
 	s.AuditAuth(ctx, userID, domain.AuditActionTokenReuse, "", "", map[string]interface{}{
 		"user_id":   userID.String(),
-		"family_id":  familyID.String(),
-		"status":     "revoked_family",
-		"threat":     "potential_token_reuse_attack",
+		"family_id": familyID.String(),
+		"status":    "revoked_family",
+		"threat":    "potential_token_reuse_attack",
 	})
 }

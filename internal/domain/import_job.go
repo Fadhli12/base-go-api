@@ -68,8 +68,8 @@ type CreateImportRequest struct {
 }
 
 type ImportPreviewRequest struct {
-	Format           string         `json:"format" validate:"required,oneof=json csv"`
-	ConflictStrategy string         `json:"conflict_strategy" validate:"required,oneof=skip overwrite fail"`
+	Format           string `json:"format" validate:"required,oneof=json csv"`
+	ConflictStrategy string `json:"conflict_strategy" validate:"required,oneof=skip overwrite fail"`
 }
 
 type ImportJobResponse struct {
@@ -91,8 +91,8 @@ type ImportJobResponse struct {
 
 type ImportPreviewResponse struct {
 	EntityTypes []ImportPreviewEntityType `json:"entity_types"`
-	TotalRows  int                        `json:"total_rows"`
-	Warnings   []string                   `json:"warnings,omitempty"`
+	TotalRows   int                       `json:"total_rows"`
+	Warnings    []string                  `json:"warnings,omitempty"`
 }
 
 type ImportPreviewEntityType struct {
@@ -101,11 +101,11 @@ type ImportPreviewEntityType struct {
 }
 
 type ImportResult struct {
-	EntityTypes     map[string]EntityTypeResult `json:"entity_types"`
-	TotalCreated    int                         `json:"total_created"`
-	TotalSkipped    int                         `json:"total_skipped"`
-	TotalFailed     int                         `json:"total_failed"`
-	TotalOverwritten int                        `json:"total_overwritten"`
+	EntityTypes      map[string]EntityTypeResult `json:"entity_types"`
+	TotalCreated     int                         `json:"total_created"`
+	TotalSkipped     int                         `json:"total_skipped"`
+	TotalFailed      int                         `json:"total_failed"`
+	TotalOverwritten int                         `json:"total_overwritten"`
 }
 
 type EntityTypeResult struct {

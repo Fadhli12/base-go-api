@@ -34,16 +34,16 @@ const TaskTypeImport = "import:process"
 
 // Import configuration constants.
 const (
-	ImportBatchSize    = 500
-	ImportMaxFileSize  = 50 * 1024 * 1024 // 50MB
-	ImportMaxEntities  = 10000
+	ImportBatchSize   = 500
+	ImportMaxFileSize = 50 * 1024 * 1024 // 50MB
+	ImportMaxEntities = 10000
 )
 
 // ImportConfig holds import service configuration.
 type ImportConfig struct {
-	BatchSize    int `mapstructure:"import_batch_size"`
-	MaxFileSize  int64 `mapstructure:"import_max_file_size"`
-	MaxEntities  int `mapstructure:"import_max_entity_count"`
+	BatchSize   int   `mapstructure:"import_batch_size"`
+	MaxFileSize int64 `mapstructure:"import_max_file_size"`
+	MaxEntities int   `mapstructure:"import_max_entity_count"`
 }
 
 // DefaultImportConfig returns an ImportConfig with sensible defaults.

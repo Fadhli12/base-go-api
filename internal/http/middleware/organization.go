@@ -4,9 +4,9 @@ package middleware
 import (
 	"net/http"
 
+	"github.com/example/go-api-base/internal/http/response"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
-	"github.com/example/go-api-base/internal/http/response"
 )
 
 // OrganizationIDHeader is the header key for organization ID

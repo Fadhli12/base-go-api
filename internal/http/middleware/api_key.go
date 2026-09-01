@@ -25,9 +25,9 @@ type APIKeyConfig struct {
 // DefaultAPIKeyConfig returns the default API key middleware configuration
 func DefaultAPIKeyConfig() APIKeyConfig {
 	return APIKeyConfig{
-		HeaderName:  "X-API-Key",
-		ContextKey:  "user_id",
-		Skipper:      nil,
+		HeaderName: "X-API-Key",
+		ContextKey: "user_id",
+		Skipper:    nil,
 	}
 }
 

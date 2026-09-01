@@ -37,7 +37,6 @@ import (
 	"time"
 
 	_ "github.com/example/go-api-base/docs/swagger" // swagger docs
-	"gopkg.in/yaml.v3"
 	"github.com/example/go-api-base/internal/cache"
 	"github.com/example/go-api-base/internal/config"
 	"github.com/example/go-api-base/internal/database"
@@ -50,11 +49,12 @@ import (
 	"github.com/example/go-api-base/internal/service"
 	"github.com/example/go-api-base/internal/ssrf"
 	"github.com/example/go-api-base/internal/telemetry"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/cobra"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"gopkg.in/yaml.v3"
 	"gorm.io/gorm"
 )
 
@@ -1030,47 +1030,47 @@ func DefaultPermissions() *PermissionManifest {
 			{Name: "email_queue:read", Description: "View email queue status", Resource: "email_queue", Action: "read"},
 			{Name: "email_queue:manage", Description: "Manage email queue", Resource: "email_queue", Action: "manage"},
 			{Name: "email_bounces:read", Description: "View bounce history", Resource: "email_bounces", Action: "read"},
-		{Name: "settings:view_user", Description: "View user settings", Resource: "settings", Action: "view_user"},
-		{Name: "settings:manage_user", Description: "Update user settings", Resource: "settings", Action: "manage_user"},
-		{Name: "settings:view_system", Description: "View system settings", Resource: "settings", Action: "view_system"},
-		{Name: "settings:manage_system", Description: "Update system settings", Resource: "settings", Action: "manage_system"},
-		{Name: "webhooks:view", Description: "View webhooks and delivery history", Resource: "webhooks", Action: "view"},
-		{Name: "webhooks:manage", Description: "Manage webhooks and replay deliveries", Resource: "webhooks", Action: "manage"},
-		{Name: "media_version:upload", Description: "Upload new media versions", Resource: "media_version", Action: "upload"},
-		{Name: "media_version:view", Description: "View media version history", Resource: "media_version", Action: "view"},
-		{Name: "media_version:download", Description: "Download specific media versions", Resource: "media_version", Action: "download"},
-		{Name: "media_version:restore", Description: "Restore previous media versions", Resource: "media_version", Action: "restore"},
-		{Name: "media_version:delete", Description: "Delete specific media versions (admin only)", Resource: "media_version", Action: "delete"},
-		{Name: "data_portability:export_create", Description: "Create data export jobs", Resource: "data_portability", Action: "export:create"},
-		{Name: "data_portability:export_download", Description: "Download export files", Resource: "data_portability", Action: "export:download"},
-		{Name: "data_portability:import_create", Description: "Create data import jobs", Resource: "data_portability", Action: "import:create"},
-		{Name: "data_portability:import_view", Description: "View import job status and results", Resource: "data_portability", Action: "import:view"},
-		{Name: "data_portability:import_cancel", Description: "Cancel import and export jobs", Resource: "data_portability", Action: "import:cancel"},
-		{Name: "feature_flag:view", Description: "View feature flags", Resource: "feature_flag", Action: "view"},
-		{Name: "feature_flag:manage", Description: "Create, update, and delete feature flags", Resource: "feature_flag", Action: "manage"},
-		{Name: "comment:view", Description: "View comments", Resource: "comment", Action: "view"},
-		{Name: "comment:create", Description: "Create and edit own comments", Resource: "comment", Action: "create"},
-		{Name: "comment:delete", Description: "Delete own comments", Resource: "comment", Action: "delete"},
-		{Name: "comment:delete_any", Description: "Delete any comment (admin)", Resource: "comment", Action: "delete_any"},
-		{Name: "comment:manage", Description: "Pin, unpin, and manage comments", Resource: "comment", Action: "manage"},
-		{Name: "activity:view", Description: "View activity feed and history", Resource: "activity", Action: "view"},
-		{Name: "activity:manage", Description: "Manage activities (delete, admin)", Resource: "activity", Action: "manage"},
-		{Name: "tag:view", Description: "View tags", Resource: "tag", Action: "view"},
-		{Name: "tag:create", Description: "Create tags", Resource: "tag", Action: "create"},
-		{Name: "tag:update", Description: "Update tags", Resource: "tag", Action: "update"},
-		{Name: "tag:delete", Description: "Delete tags", Resource: "tag", Action: "delete"},
-		{Name: "tag:manage", Description: "Attach and detach tags to entities", Resource: "tag", Action: "manage"},
-		{Name: "websocket:connect", Description: "Connect to WebSocket endpoints", Resource: "websocket", Action: "connect"},
-		{Name: "websocket:view_presence", Description: "View online presence for organizations", Resource: "websocket", Action: "view_presence"},
-		{Name: "websocket:view_rooms", Description: "View available WebSocket rooms", Resource: "websocket", Action: "view_rooms"},
-		{Name: "analytics:view", Description: "View analytics dashboard and metrics", Resource: "analytics", Action: "view"},
-		{Name: "analytics:manage", Description: "Manage analytics preferences and trigger aggregation", Resource: "analytics", Action: "manage"},
-		{Name: "idempotency:view", Description: "View idempotency key records", Resource: "idempotency", Action: "view"},
-		{Name: "idempotency:manage", Description: "Manage idempotency configuration and trigger cleanup", Resource: "idempotency", Action: "manage"},
-		{Name: "session:view", Description: "View active sessions and session count", Resource: "session", Action: "view"},
-		{Name: "session:manage", Description: "Revoke sessions and manage session settings", Resource: "session", Action: "manage"},
-		{Name: "session:revoke_all", Description: "Revoke all sessions for any user (admin)", Resource: "session", Action: "revoke_all"},
-	},
+			{Name: "settings:view_user", Description: "View user settings", Resource: "settings", Action: "view_user"},
+			{Name: "settings:manage_user", Description: "Update user settings", Resource: "settings", Action: "manage_user"},
+			{Name: "settings:view_system", Description: "View system settings", Resource: "settings", Action: "view_system"},
+			{Name: "settings:manage_system", Description: "Update system settings", Resource: "settings", Action: "manage_system"},
+			{Name: "webhooks:view", Description: "View webhooks and delivery history", Resource: "webhooks", Action: "view"},
+			{Name: "webhooks:manage", Description: "Manage webhooks and replay deliveries", Resource: "webhooks", Action: "manage"},
+			{Name: "media_version:upload", Description: "Upload new media versions", Resource: "media_version", Action: "upload"},
+			{Name: "media_version:view", Description: "View media version history", Resource: "media_version", Action: "view"},
+			{Name: "media_version:download", Description: "Download specific media versions", Resource: "media_version", Action: "download"},
+			{Name: "media_version:restore", Description: "Restore previous media versions", Resource: "media_version", Action: "restore"},
+			{Name: "media_version:delete", Description: "Delete specific media versions (admin only)", Resource: "media_version", Action: "delete"},
+			{Name: "data_portability:export_create", Description: "Create data export jobs", Resource: "data_portability", Action: "export:create"},
+			{Name: "data_portability:export_download", Description: "Download export files", Resource: "data_portability", Action: "export:download"},
+			{Name: "data_portability:import_create", Description: "Create data import jobs", Resource: "data_portability", Action: "import:create"},
+			{Name: "data_portability:import_view", Description: "View import job status and results", Resource: "data_portability", Action: "import:view"},
+			{Name: "data_portability:import_cancel", Description: "Cancel import and export jobs", Resource: "data_portability", Action: "import:cancel"},
+			{Name: "feature_flag:view", Description: "View feature flags", Resource: "feature_flag", Action: "view"},
+			{Name: "feature_flag:manage", Description: "Create, update, and delete feature flags", Resource: "feature_flag", Action: "manage"},
+			{Name: "comment:view", Description: "View comments", Resource: "comment", Action: "view"},
+			{Name: "comment:create", Description: "Create and edit own comments", Resource: "comment", Action: "create"},
+			{Name: "comment:delete", Description: "Delete own comments", Resource: "comment", Action: "delete"},
+			{Name: "comment:delete_any", Description: "Delete any comment (admin)", Resource: "comment", Action: "delete_any"},
+			{Name: "comment:manage", Description: "Pin, unpin, and manage comments", Resource: "comment", Action: "manage"},
+			{Name: "activity:view", Description: "View activity feed and history", Resource: "activity", Action: "view"},
+			{Name: "activity:manage", Description: "Manage activities (delete, admin)", Resource: "activity", Action: "manage"},
+			{Name: "tag:view", Description: "View tags", Resource: "tag", Action: "view"},
+			{Name: "tag:create", Description: "Create tags", Resource: "tag", Action: "create"},
+			{Name: "tag:update", Description: "Update tags", Resource: "tag", Action: "update"},
+			{Name: "tag:delete", Description: "Delete tags", Resource: "tag", Action: "delete"},
+			{Name: "tag:manage", Description: "Attach and detach tags to entities", Resource: "tag", Action: "manage"},
+			{Name: "websocket:connect", Description: "Connect to WebSocket endpoints", Resource: "websocket", Action: "connect"},
+			{Name: "websocket:view_presence", Description: "View online presence for organizations", Resource: "websocket", Action: "view_presence"},
+			{Name: "websocket:view_rooms", Description: "View available WebSocket rooms", Resource: "websocket", Action: "view_rooms"},
+			{Name: "analytics:view", Description: "View analytics dashboard and metrics", Resource: "analytics", Action: "view"},
+			{Name: "analytics:manage", Description: "Manage analytics preferences and trigger aggregation", Resource: "analytics", Action: "manage"},
+			{Name: "idempotency:view", Description: "View idempotency key records", Resource: "idempotency", Action: "view"},
+			{Name: "idempotency:manage", Description: "Manage idempotency configuration and trigger cleanup", Resource: "idempotency", Action: "manage"},
+			{Name: "session:view", Description: "View active sessions and session count", Resource: "session", Action: "view"},
+			{Name: "session:manage", Description: "Revoke sessions and manage session settings", Resource: "session", Action: "manage"},
+			{Name: "session:revoke_all", Description: "Revoke all sessions for any user (admin)", Resource: "session", Action: "revoke_all"},
+		},
 		Roles: []RoleEntry{
 			{
 				Name:        "admin",

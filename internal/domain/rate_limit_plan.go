@@ -86,8 +86,8 @@ type RateLimitPlanListResponse struct {
 // UsageResponse represents a user's current rate limit usage and remaining quota.
 type UsageResponse struct {
 	Plan          RateLimitPlanResponse `json:"plan"`
-	Limit         interface{}           `json:"limit"`          // int or "unlimited"
-	Remaining     interface{}           `json:"remaining"`      // int or "unlimited"
+	Limit         interface{}           `json:"limit"`           // int or "unlimited"
+	Remaining     interface{}           `json:"remaining"`       // int or "unlimited"
 	WindowResetAt *string               `json:"window_reset_at"` // RFC3339 or null
 }
 

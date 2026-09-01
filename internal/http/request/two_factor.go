@@ -17,7 +17,7 @@ type DisableRequest struct {
 // Verify2FALoginRequest represents verifying 2FA code during login
 type Verify2FALoginRequest struct {
 	PendingToken string `json:"pending_token" validate:"required"`
-	TOTPCode    string `json:"totp_code" validate:"required,len=6,number"`
+	TOTPCode     string `json:"totp_code" validate:"required,len=6,number"`
 }
 
 // RecoveryLoginRequest represents using a recovery code to bypass 2FA

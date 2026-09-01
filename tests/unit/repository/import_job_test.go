@@ -156,7 +156,7 @@ func TestMockImportJobRepository_FindByIdempotencyKey(t *testing.T) {
 
 	key := "unique-key-123"
 	expectedJob := &domain.ImportJob{
-		ID:              uuid.New(),
+		ID:             uuid.New(),
 		IdempotencyKey: &key,
 	}
 
@@ -214,9 +214,9 @@ func TestMockImportJobRepository_UpdateResult(t *testing.T) {
 	id := uuid.New()
 	result := domain.ImportResult{
 		TotalCreated:     10,
-		TotalSkipped:      2,
-		TotalFailed:       1,
-		TotalOverwritten:  3,
+		TotalSkipped:     2,
+		TotalFailed:      1,
+		TotalOverwritten: 3,
 		EntityTypes: map[string]domain.EntityTypeResult{
 			"organizations": {Created: 5, Skipped: 1, Failed: 0, Overwritten: 2},
 			"users":         {Created: 5, Skipped: 1, Failed: 1, Overwritten: 1},

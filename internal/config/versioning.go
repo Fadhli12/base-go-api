@@ -12,19 +12,19 @@ import (
 type VersioningConfig struct {
 	CurrentVersion      string    `mapstructure:"api_current_version"`
 	DeprecatedVersions  []string  `mapstructure:"api_deprecated_versions"`
-	SunsetDate         time.Time `mapstructure:"api_sunset_date"`
-	SunsetEnforce      bool      `mapstructure:"api_sunset_enforce"`
-	MigrationURL       string    `mapstructure:"api_migration_url"`
-	EnableVersionHeader bool     `mapstructure:"api_version_header"`
+	SunsetDate          time.Time `mapstructure:"api_sunset_date"`
+	SunsetEnforce       bool      `mapstructure:"api_sunset_enforce"`
+	MigrationURL        string    `mapstructure:"api_migration_url"`
+	EnableVersionHeader bool      `mapstructure:"api_version_header"`
 }
 
 // DefaultVersioningConfig returns a VersioningConfig with sensible defaults.
 func DefaultVersioningConfig() VersioningConfig {
 	return VersioningConfig{
-		CurrentVersion:       "v1",
-		DeprecatedVersions:   []string{},
+		CurrentVersion:      "v1",
+		DeprecatedVersions:  []string{},
 		SunsetEnforce:       false,
-		EnableVersionHeader:  true,
+		EnableVersionHeader: true,
 	}
 }
 

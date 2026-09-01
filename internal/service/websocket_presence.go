@@ -48,7 +48,7 @@ type PresenceService interface {
 
 // RedisPresence implements PresenceService using Redis data structures.
 type RedisPresence struct {
-	redis *redis.Client
+	redis  *redis.Client
 	config config.WsConfig
 	logger logger.Logger
 }

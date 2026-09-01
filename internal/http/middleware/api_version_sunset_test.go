@@ -14,8 +14,8 @@ import (
 // envelope mirrors response.Envelope for JSON deserialization in tests.
 type envelope struct {
 	Data  interface{}  `json:"data,omitempty"`
-	Error *errorDetail  `json:"error,omitempty"`
-	Meta  *metaDetail   `json:"meta,omitempty"`
+	Error *errorDetail `json:"error,omitempty"`
+	Meta  *metaDetail  `json:"meta,omitempty"`
 }
 
 type errorDetail struct {

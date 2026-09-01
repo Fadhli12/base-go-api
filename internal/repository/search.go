@@ -13,19 +13,19 @@ import (
 type SearchParams struct {
 	Query    string                 // Full-text search query
 	Filters  map[string]interface{} // Field-specific filters
-	Page     int                   // Page number (1-based)
-	PageSize int                   // Items per page
-	SortBy   string                // Field to sort by
-	SortDir  string                // Sort direction (asc/desc)
+	Page     int                    // Page number (1-based)
+	PageSize int                    // Items per page
+	SortBy   string                 // Field to sort by
+	SortDir  string                 // Sort direction (asc/desc)
 }
 
 // SearchResult contains search results with optional highlights
 type SearchResult[T any] struct {
-	Items      []T                  // Result items
-	Total      int64                // Total matching count
-	Page       int                  // Current page
-	PageSize   int                  // Items per page
-	Highlights map[string][]string  // Field highlights from full-text search
+	Items      []T                 // Result items
+	Total      int64               // Total matching count
+	Page       int                 // Current page
+	PageSize   int                 // Items per page
+	Highlights map[string][]string // Field highlights from full-text search
 }
 
 // SearchRepository defines the interface for full-text search operations

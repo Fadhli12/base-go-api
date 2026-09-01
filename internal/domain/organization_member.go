@@ -61,8 +61,8 @@ func (om *OrganizationMember) IsAdmin(orgOwnerID uuid.UUID) bool {
 
 // OrganizationRole constants
 const (
-	RoleOwner = "owner"
-	RoleAdmin = "admin"
+	RoleOwner  = "owner"
+	RoleAdmin  = "admin"
 	RoleMember = "member"
 )
 

@@ -6,8 +6,8 @@ import (
 
 // MetricCategory constants for dashboard metric grouping.
 const (
-	MetricCategoryUserActivity     = "user_activity"
-	MetricCategoryContentMetrics   = "content_metrics"
+	MetricCategoryUserActivity      = "user_activity"
+	MetricCategoryContentMetrics    = "content_metrics"
 	MetricCategoryEngagementMetrics = "engagement_metrics"
 	MetricCategorySystemMetrics     = "system_metrics"
 )
@@ -17,7 +17,7 @@ type AnalyticsMapping struct {
 	MetricCategory    string
 	ResourceType      string
 	ExtractResourceID func(payload map[string]interface{}) string
-	ExtractActorID   func(payload map[string]interface{}) (uuid.UUID, bool)
+	ExtractActorID    func(payload map[string]interface{}) (uuid.UUID, bool)
 }
 
 // extractPayloadID extracts "id" from an event payload.
@@ -62,67 +62,67 @@ var analyticsEventMapping = map[string]AnalyticsMapping{
 		MetricCategory:    MetricCategoryUserActivity,
 		ResourceType:      MetricResourceUser,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"user.deleted": {
 		MetricCategory:    MetricCategoryUserActivity,
 		ResourceType:      MetricResourceUser,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"invoice.created": {
 		MetricCategory:    MetricCategoryContentMetrics,
 		ResourceType:      MetricResourceInvoice,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"invoice.paid": {
 		MetricCategory:    MetricCategoryContentMetrics,
 		ResourceType:      MetricResourceInvoice,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"news.published": {
 		MetricCategory:    MetricCategoryContentMetrics,
 		ResourceType:      MetricResourceNews,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"news.deleted": {
 		MetricCategory:    MetricCategoryContentMetrics,
 		ResourceType:      MetricResourceNews,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"comment.created": {
 		MetricCategory:    MetricCategoryEngagementMetrics,
 		ResourceType:      MetricResourceComment,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"media.uploaded": {
 		MetricCategory:    MetricCategoryContentMetrics,
 		ResourceType:      MetricResourceMedia,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"media.versioned": {
 		MetricCategory:    MetricCategoryContentMetrics,
 		ResourceType:      MetricResourceMedia,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadActorID,
+		ExtractActorID:    extractPayloadActorID,
 	},
 	"auth.login.success": {
 		MetricCategory:    MetricCategorySystemMetrics,
 		ResourceType:      MetricResourceAuth,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadUserID,
+		ExtractActorID:    extractPayloadUserID,
 	},
 	"auth.login.failed": {
 		MetricCategory:    MetricCategorySystemMetrics,
 		ResourceType:      MetricResourceAuth,
 		ExtractResourceID: extractPayloadID,
-		ExtractActorID:   extractPayloadUserID,
+		ExtractActorID:    extractPayloadUserID,
 	},
 }
 

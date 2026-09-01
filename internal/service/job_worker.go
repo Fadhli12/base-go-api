@@ -38,12 +38,12 @@ func NewJobWorker(
 	log *slog.Logger,
 ) *JobWorker {
 	return &JobWorker{
-		jobRepo:   repo,
-		redis:     redisClient,
-		config:    cfg,
-		logger:    log,
-		stopCh:    make(chan struct{}),
-		doneCh:    make(chan struct{}),
+		jobRepo: repo,
+		redis:   redisClient,
+		config:  cfg,
+		logger:  log,
+		stopCh:  make(chan struct{}),
+		doneCh:  make(chan struct{}),
 	}
 }
 

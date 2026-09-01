@@ -3,10 +3,10 @@ package config
 
 // RateLimitPlanConfig holds rate limit plan configuration.
 type RateLimitPlanConfig struct {
-	CacheTTL                   int    `mapstructure:"cache_ttl"`                      // seconds, default 300
-	DefaultPlanID              string `mapstructure:"default_plan_id"`                // UUID of seeded "free" plan
-	GlobalAuthenticatedLimit   int    `mapstructure:"global_authenticated_limit"`     // requests/min for authenticated users
-	GlobalUnauthenticatedLimit int   `mapstructure:"global_unauthenticated_limit"`   // requests/min for unauthenticated users
+	CacheTTL                   int    `mapstructure:"cache_ttl"`                    // seconds, default 300
+	DefaultPlanID              string `mapstructure:"default_plan_id"`              // UUID of seeded "free" plan
+	GlobalAuthenticatedLimit   int    `mapstructure:"global_authenticated_limit"`   // requests/min for authenticated users
+	GlobalUnauthenticatedLimit int    `mapstructure:"global_unauthenticated_limit"` // requests/min for unauthenticated users
 	DefaultPageSize            int    `mapstructure:"default_page_size"`
 	MaxPageSize                int    `mapstructure:"max_page_size"`
 }

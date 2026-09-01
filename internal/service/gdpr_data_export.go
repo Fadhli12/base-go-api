@@ -14,13 +14,13 @@ import (
 
 // GDPR data export service errors
 var (
-	ErrGDPRExportNotFound      = apperrors.NewAppError("NOT_FOUND", "data export not found", 404)
-	ErrGDPRExportConflict      = apperrors.NewAppError("CONFLICT", "an active export request already exists", 409)
-	ErrGDPRExportNotReady      = apperrors.NewAppError("EXPORT_NOT_READY", "export is still processing", 409)
-	ErrGDPRExportExpired       = apperrors.NewAppError("EXPORT_EXPIRED", "export file has expired", 410)
+	ErrGDPRExportNotFound       = apperrors.NewAppError("NOT_FOUND", "data export not found", 404)
+	ErrGDPRExportConflict       = apperrors.NewAppError("CONFLICT", "an active export request already exists", 409)
+	ErrGDPRExportNotReady       = apperrors.NewAppError("EXPORT_NOT_READY", "export is still processing", 409)
+	ErrGDPRExportExpired        = apperrors.NewAppError("EXPORT_EXPIRED", "export file has expired", 410)
 	ErrGDPRExportNotCancellable = apperrors.NewAppError("CONFLICT", "export is in a terminal state and cannot be cancelled", 409)
-	ErrGDPRFileSizeExceeded    = apperrors.NewAppError("PAYLOAD_TOO_LARGE", "export file size exceeds the 100MB limit", 422)
-	ErrGDPRForbidden           = apperrors.NewAppError("FORBIDDEN", "you can only access your own exports", 403)
+	ErrGDPRFileSizeExceeded     = apperrors.NewAppError("PAYLOAD_TOO_LARGE", "export file size exceeds the 100MB limit", 422)
+	ErrGDPRForbidden            = apperrors.NewAppError("FORBIDDEN", "you can only access your own exports", 403)
 )
 
 // GDPRDataExportService provides GDPR Article 20 Right of Portability functionality.
@@ -114,7 +114,7 @@ func (s *GDPRDataExportService) RequestExport(ctx context.Context, userID uuid.U
 	// Publish event
 	if s.eventBus != nil {
 		s.eventBus.Publish(domain.WebhookEvent{
-			Type:    domain.EventDataExportRequested,
+			Type: domain.EventDataExportRequested,
 			Payload: &domain.DataExportEvent{
 				Type:        domain.EventDataExportRequested,
 				ExportID:    job.ID,
@@ -222,7 +222,7 @@ func (s *GDPRDataExportService) CancelExport(ctx context.Context, userID, export
 	// Publish event
 	if s.eventBus != nil {
 		s.eventBus.Publish(domain.WebhookEvent{
-			Type:    domain.EventDataExportCancelled,
+			Type: domain.EventDataExportCancelled,
 			Payload: &domain.DataExportEvent{
 				Type:      domain.EventDataExportCancelled,
 				ExportID:  job.ID,

@@ -20,27 +20,27 @@ import (
 
 // DashboardResponse represents the full dashboard data for an organization.
 type DashboardResponse struct {
-	Period            string                `json:"period"`
-	UserActivity     *UserActivityMetrics  `json:"user_activity"`
-	ContentMetrics   *ContentMetrics       `json:"content_metrics"`
+	Period            string                 `json:"period"`
+	UserActivity      *UserActivityMetrics   `json:"user_activity"`
+	ContentMetrics    *ContentMetrics        `json:"content_metrics"`
 	EngagementMetrics *EngagementMetricsData `json:"engagement_metrics"`
-	SystemMetrics    *SystemMetricsData    `json:"system_metrics"`
+	SystemMetrics     *SystemMetricsData     `json:"system_metrics"`
 }
 
 // UserActivityMetrics represents user activity category metrics.
 type UserActivityMetrics struct {
 	TotalUsers  int64 `json:"total_users"`
-	NewUsers   int64 `json:"new_users"`
+	NewUsers    int64 `json:"new_users"`
 	ActiveUsers int64 `json:"active_users"`
 }
 
 // ContentMetrics represents content category metrics.
 type ContentMetrics struct {
 	InvoicesCreated int64 `json:"invoices_created"`
-	InvoicesPaid   int64 `json:"invoices_paid"`
-	NewsPublished  int64 `json:"news_published"`
-	MediaUploaded  int64 `json:"media_uploaded"`
-	MediaVersioned int64 `json:"media_versioned"`
+	InvoicesPaid    int64 `json:"invoices_paid"`
+	NewsPublished   int64 `json:"news_published"`
+	MediaUploaded   int64 `json:"media_uploaded"`
+	MediaVersioned  int64 `json:"media_versioned"`
 }
 
 // EngagementMetricsData represents engagement category metrics.
@@ -56,17 +56,17 @@ type SystemMetricsData struct {
 
 // MetricsTimeSeriesResponse represents time-series metric data.
 type MetricsTimeSeriesResponse struct {
-	EventType  string              `json:"event_type"`
-	Period     string              `json:"period"`
-	From       string              `json:"from"`
-	To        string              `json:"to"`
-	DataPoints []MetricsDataPoint  `json:"data_points"`
+	EventType  string             `json:"event_type"`
+	Period     string             `json:"period"`
+	From       string             `json:"from"`
+	To         string             `json:"to"`
+	DataPoints []MetricsDataPoint `json:"data_points"`
 }
 
 // MetricsDataPoint represents a single data point in a time series.
 type MetricsDataPoint struct {
 	Timestamp string  `json:"timestamp"`
-	Value    float64 `json:"value"`
+	Value     float64 `json:"value"`
 }
 
 // --- Service ---
@@ -75,14 +75,14 @@ type MetricsDataPoint struct {
 // event ingestion, dashboard metrics, time-series data, and preferences.
 type AnalyticsService struct {
 	metricEventRepo repository.MetricEventRepository
-	dashboardRepo  repository.DashboardMetricRepository
+	dashboardRepo   repository.DashboardMetricRepository
 	preferenceRepo  repository.DashboardPreferenceRepository
-	enforcer       *permission.Enforcer
-	audit         *AuditService
-	log           *slog.Logger
-	config        config.AnalyticsConfig
-	eventBus      *domain.EventBus
-	cancel        context.CancelFunc
+	enforcer        *permission.Enforcer
+	audit           *AuditService
+	log             *slog.Logger
+	config          config.AnalyticsConfig
+	eventBus        *domain.EventBus
+	cancel          context.CancelFunc
 }
 
 // NewAnalyticsService creates a new AnalyticsService instance.
@@ -97,12 +97,12 @@ func NewAnalyticsService(
 ) *AnalyticsService {
 	return &AnalyticsService{
 		metricEventRepo: metricEventRepo,
-		dashboardRepo:  dashboardRepo,
+		dashboardRepo:   dashboardRepo,
 		preferenceRepo:  preferenceRepo,
-		enforcer:       enforcer,
-		audit:         audit,
-		log:           log,
-		config:        config,
+		enforcer:        enforcer,
+		audit:           audit,
+		log:             log,
+		config:          config,
 	}
 }
 
@@ -162,13 +162,13 @@ func (s *AnalyticsService) handleEvent(ctx context.Context, event domain.Webhook
 	metricEvent := &domain.MetricEvent{
 		EventType:      event.Type,
 		ActorID:        actorID,
-		ResourceType:  mapping.ResourceType,
-		ResourceID:    resourceID,
+		ResourceType:   mapping.ResourceType,
+		ResourceID:     resourceID,
 		OrganizationID: event.OrgID,
-		Metadata:      datatypes.JSON(metadataBytes),
+		Metadata:       datatypes.JSON(metadataBytes),
 		EventTimestamp: now,
-		Date:          now.Truncate(24 * time.Hour),
-		Hour:         now.Hour(),
+		Date:           now.Truncate(24 * time.Hour),
+		Hour:           now.Hour(),
 	}
 
 	if err := s.metricEventRepo.Create(ctx, metricEvent); err != nil {
@@ -272,10 +272,10 @@ func (s *AnalyticsService) GetDashboard(
 
 	return &DashboardResponse{
 		Period:            period,
-		UserActivity:     userActivity,
-		ContentMetrics:   contentMetrics,
+		UserActivity:      userActivity,
+		ContentMetrics:    contentMetrics,
 		EngagementMetrics: engagementMetrics,
-		SystemMetrics:    systemMetrics,
+		SystemMetrics:     systemMetrics,
 	}, nil
 }
 
@@ -364,9 +364,9 @@ func (s *AnalyticsService) UpdatePreferences(
 	}
 
 	pref := &domain.DashboardPreference{
-		OrganizationID:  orgID,
+		OrganizationID:   orgID,
 		MetricCategories: datatypes.JSON(categoriesJSON),
-		UpdatedByUserID: userID,
+		UpdatedByUserID:  userID,
 	}
 
 	if err := s.preferenceRepo.Upsert(ctx, pref); err != nil {
@@ -457,10 +457,10 @@ func (s *AnalyticsService) computeContentMetrics(
 
 	return &ContentMetrics{
 		InvoicesCreated: counts[domain.MetricEventTypeInvoiceCreated],
-		InvoicesPaid:   counts[domain.MetricEventTypeInvoicePaid],
-		NewsPublished:  counts[domain.MetricEventTypeNewsPublished],
-		MediaUploaded:  counts[domain.MetricEventTypeMediaUploaded],
-		MediaVersioned: counts[domain.MetricEventTypeFileVersioned],
+		InvoicesPaid:    counts[domain.MetricEventTypeInvoicePaid],
+		NewsPublished:   counts[domain.MetricEventTypeNewsPublished],
+		MediaUploaded:   counts[domain.MetricEventTypeMediaUploaded],
+		MediaVersioned:  counts[domain.MetricEventTypeFileVersioned],
 	}, nil
 }
 
@@ -537,7 +537,7 @@ func (s *AnalyticsService) GenerateTimeSeriesDataPoints(
 			value := pointMap[key]
 			dataPoints = append(dataPoints, MetricsDataPoint{
 				Timestamp: current.Format(time.RFC3339),
-				Value:    value,
+				Value:     value,
 			})
 			current = current.Add(time.Hour)
 		}
@@ -547,7 +547,7 @@ func (s *AnalyticsService) GenerateTimeSeriesDataPoints(
 			value := pointMap[key]
 			dataPoints = append(dataPoints, MetricsDataPoint{
 				Timestamp: current.Format(time.RFC3339),
-				Value:    value,
+				Value:     value,
 			})
 			current = current.AddDate(0, 0, 1)
 		}
@@ -561,7 +561,7 @@ func (s *AnalyticsService) GenerateTimeSeriesDataPoints(
 			value := pointMap[key]
 			dataPoints = append(dataPoints, MetricsDataPoint{
 				Timestamp: current.Format(time.RFC3339),
-				Value:    value,
+				Value:     value,
 			})
 			current = current.AddDate(0, 0, 7)
 		}
@@ -572,7 +572,7 @@ func (s *AnalyticsService) GenerateTimeSeriesDataPoints(
 			value := pointMap[key]
 			dataPoints = append(dataPoints, MetricsDataPoint{
 				Timestamp: current.Format(time.RFC3339),
-				Value:    value,
+				Value:     value,
 			})
 			current = current.AddDate(0, 1, 0)
 		}

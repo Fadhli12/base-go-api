@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/labstack/echo/v4"
 	"github.com/example/go-api-base/internal/http/response"
+	"github.com/labstack/echo/v4"
 )
 
 // SunsetConfig holds sunset enforcement parameters.

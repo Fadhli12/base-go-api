@@ -21,7 +21,7 @@ type FeatureFlag struct {
 	IsSystem    bool           `gorm:"default:false;not null" json:"is_system"`
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
-	DeletedAt  gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+	DeletedAt   gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
 }
 
 // TableName returns the table name for the FeatureFlag model

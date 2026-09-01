@@ -73,8 +73,8 @@ func Audit(config AuditMiddlewareConfig) echo.MiddlewareFunc {
 
 			// Only audit mutating operations
 			method := c.Request().Method
-			if method != http.MethodPost && method != http.MethodPut && 
-			   method != http.MethodPatch && method != http.MethodDelete {
+			if method != http.MethodPost && method != http.MethodPut &&
+				method != http.MethodPatch && method != http.MethodDelete {
 				return next(c)
 			}
 
@@ -94,7 +94,7 @@ func Audit(config AuditMiddlewareConfig) echo.MiddlewareFunc {
 			origWriter := c.Response().Writer
 			wrappedWriter := &responseWriter{
 				ResponseWriter: origWriter,
-				body:          bodyBuffer,
+				body:           bodyBuffer,
 			}
 			c.Response().Writer = wrappedWriter
 
@@ -258,7 +258,7 @@ func AuditWithResource(auditService *service.AuditService, resource string, skip
 		Skipper:      skipper,
 		AuditService: auditService,
 	}
-	
+
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		handler := Audit(config)(next)
 		return func(c echo.Context) error {

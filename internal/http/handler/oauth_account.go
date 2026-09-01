@@ -318,7 +318,7 @@ func (h *OAuthAccountHandler) publishUnlinkedEvent(account *domain.OAuthAccount,
 
 	go func() {
 		payload := map[string]interface{}{
-			"account_id":        account.ID.String(),
+			"account_id":       account.ID.String(),
 			"user_id":          account.UserID.String(),
 			"provider":         provider.Name,
 			"provider_user_id": account.ProviderUserID,

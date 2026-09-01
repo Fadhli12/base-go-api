@@ -18,11 +18,11 @@ type WebhookConfig struct {
 func DefaultWebhookConfig() WebhookConfig {
 	return WebhookConfig{
 		WorkerConcurrency:     5,
-		RetryMax:                3,
-		RateLimit:               100,
-		AllowHTTP:               false,
-		DeliveryTimeout:         10 * time.Second,
-		DeliveryRetentionDays:   90,
-		MaxPayloadSize:          1048576,
+		RetryMax:              3,
+		RateLimit:             100,
+		AllowHTTP:             false,
+		DeliveryTimeout:       10 * time.Second,
+		DeliveryRetentionDays: 90,
+		MaxPayloadSize:        1048576,
 	}
 }

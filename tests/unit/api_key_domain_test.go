@@ -234,16 +234,16 @@ func TestAPIKey_TableName(t *testing.T) {
 func TestAPIKeyResponse_Fields(t *testing.T) {
 	t.Run("response has all expected fields", func(t *testing.T) {
 		resp := domain.APIKeyResponse{
-			ID:         uuid.New().String(),
-			UserID:     uuid.New().String(),
-			Name:       "test-key",
-			Prefix:     "ak_live_abc1",
-			Scopes:     []string{"invoices:view"},
-			IsRevoked:  false,
-			IsExpired:  false,
-			IsActive:   true,
-			CreatedAt:  time.Now().Format(time.RFC3339),
-			UpdatedAt:  time.Now().Format(time.RFC3339),
+			ID:        uuid.New().String(),
+			UserID:    uuid.New().String(),
+			Name:      "test-key",
+			Prefix:    "ak_live_abc1",
+			Scopes:    []string{"invoices:view"},
+			IsRevoked: false,
+			IsExpired: false,
+			IsActive:  true,
+			CreatedAt: time.Now().Format(time.RFC3339),
+			UpdatedAt: time.Now().Format(time.RFC3339),
 		}
 		assert.NotEmpty(t, resp.ID)
 		assert.NotEmpty(t, resp.UserID)

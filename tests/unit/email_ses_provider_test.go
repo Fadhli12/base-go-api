@@ -28,6 +28,14 @@ func (m *mockSESClient) SendEmail(ctx context.Context, params *ses.SendEmailInpu
 	return args.Get(0).(*ses.SendEmailOutput), args.Error(1)
 }
 
+func (m *mockSESClient) GetSendQuota(ctx context.Context, params *ses.GetSendQuotaInput, optFns ...func(*ses.Options)) (*ses.GetSendQuotaOutput, error) {
+	args := m.Called(ctx, params)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*ses.GetSendQuotaOutput), args.Error(1)
+}
+
 func newTestSESProvider() *service.SESProvider {
 	cfg := &config.SESConfig{
 		Region:      "us-east-1",

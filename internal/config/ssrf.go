@@ -55,11 +55,11 @@ func DefaultSSRFConfig() SSRFConfig {
 func (c SSRFConfig) ToInternal() ssrf.SSRFConfig {
 	return ssrf.SSRFConfig{
 		AllowPrivateIPs: c.AllowPrivateIPs,
-		AllowedSchemes:   c.AllowedSchemes,
-		BlockedHosts:     c.BlockedHosts,
-		BlockedCIDRs:     c.BlockedCIDRs,
-		AllowedCIDRs:     c.AllowedCIDRs,
-		Timeout:          c.Timeout,
+		AllowedSchemes:  c.AllowedSchemes,
+		BlockedHosts:    c.BlockedHosts,
+		BlockedCIDRs:    c.BlockedCIDRs,
+		AllowedCIDRs:    c.AllowedCIDRs,
+		Timeout:         c.Timeout,
 	}
 }
 

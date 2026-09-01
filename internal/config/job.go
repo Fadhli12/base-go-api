@@ -38,15 +38,15 @@ type JobConfig struct {
 // DefaultJobConfig returns a JobConfig with sensible defaults.
 func DefaultJobConfig() JobConfig {
 	return JobConfig{
-		WorkerPoolSize:            5,
-		PollerCount:               5,
-		JobTimeoutSeconds:         30,
-		MaxRetries:                3,
-		ResultTTLSeconds:          604800, // 7 days
-		StuckJobThresholdSeconds:  300,    // 5 minutes
-		ReaperIntervalSeconds:      60,     // 1 minute
-		CallbackTimeoutSeconds:     5,
-		QueueKey:                  "jobs:queue",
-		JobDataKeyPrefix:          "jobs:data:",
+		WorkerPoolSize:           5,
+		PollerCount:              5,
+		JobTimeoutSeconds:        30,
+		MaxRetries:               3,
+		ResultTTLSeconds:         604800, // 7 days
+		StuckJobThresholdSeconds: 300,    // 5 minutes
+		ReaperIntervalSeconds:    60,     // 1 minute
+		CallbackTimeoutSeconds:   5,
+		QueueKey:                 "jobs:queue",
+		JobDataKeyPrefix:         "jobs:data:",
 	}
 }

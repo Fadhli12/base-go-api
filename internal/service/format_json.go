@@ -39,10 +39,10 @@ type ImportRecord struct {
 }
 
 type ImportPreview struct {
-	TotalRecords    int            `json:"total_records"`
-	RecordsByType   map[string]int `json:"records_by_type"`
-	ValidationErrors []string      `json:"validation_errors"`
-	Warnings        []string      `json:"warnings"`
+	TotalRecords     int            `json:"total_records"`
+	RecordsByType    map[string]int `json:"records_by_type"`
+	ValidationErrors []string       `json:"validation_errors"`
+	Warnings         []string       `json:"warnings"`
 }
 
 type FormatEncoder interface {

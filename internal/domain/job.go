@@ -16,45 +16,45 @@ type Job struct {
 	MaxRetries   int        // Maximum retry attempts (default 3)
 	LastError    string     // Last error message if failed
 	Result       []byte     // JSON result data if completed
-	CreatedAt    time.Time // Job creation timestamp
+	CreatedAt    time.Time  // Job creation timestamp
 	StartedAt    *time.Time // Processing start timestamp
 	CompletedAt  *time.Time // Processing completion timestamp
 	NextRetryAt  *time.Time // Scheduled retry timestamp (set during failed state for retry wait)
 	CallbackURL  string     // Optional webhook URL
-	UserID       uuid.UUID // Owner (from JWT)
+	UserID       uuid.UUID  // Owner (from JWT)
 }
 
 // JobStatus represents the current state of a job.
 type JobStatus string
 
 const (
-	JobStatusPending    JobStatus = "pending"     // Job is queued and waiting to be processed
+	JobStatusPending    JobStatus = "pending"    // Job is queued and waiting to be processed
 	JobStatusProcessing JobStatus = "processing" // Job is currently being processed by a worker
 	JobStatusCompleted  JobStatus = "completed"  // Job completed successfully
-	JobStatusFailed     JobStatus = "failed"    // Job failed but may retry (next_retry_at set)
+	JobStatusFailed     JobStatus = "failed"     // Job failed but may retry (next_retry_at set)
 	JobStatusDead       JobStatus = "dead"       // Job exhausted all retries, requires manual resubmit
 )
 
 // JobResponse is the API response format for job data.
 type JobResponse struct {
-	JobID         uuid.UUID  `json:"job_id"`
+	JobID        uuid.UUID  `json:"job_id"`
 	Type         string     `json:"type"`
 	Status       JobStatus  `json:"status"`
-	Result       []byte    `json:"result,omitempty"`
-	AttemptCount int       `json:"attempt_count"`
-	MaxRetries   int       `json:"max_retries"`
-	LastError    string    `json:"last_error,omitempty"`
+	Result       []byte     `json:"result,omitempty"`
+	AttemptCount int        `json:"attempt_count"`
+	MaxRetries   int        `json:"max_retries"`
+	LastError    string     `json:"last_error,omitempty"`
 	NextRetryAt  *time.Time `json:"next_retry_at,omitempty"`
-	CreatedAt    time.Time `json:"created_at"`
+	CreatedAt    time.Time  `json:"created_at"`
 	StartedAt    *time.Time `json:"started_at,omitempty"`
 	CompletedAt  *time.Time `json:"completed_at,omitempty"`
-	CallbackURL  string    `json:"callback_url,omitempty"`
+	CallbackURL  string     `json:"callback_url,omitempty"`
 }
 
 // ToResponse converts a Job to its API response format.
 func (j *Job) ToResponse() *JobResponse {
 	return &JobResponse{
-		JobID:         j.ID,
+		JobID:        j.ID,
 		Type:         j.Type,
 		Status:       j.Status,
 		Result:       j.Result,
@@ -79,7 +79,7 @@ func NewJob(jobType string, payload []byte, userID uuid.UUID) *Job {
 		Status:       JobStatusPending,
 		AttemptCount: 1, // 1-based: first attempt is 1
 		MaxRetries:   3,
-		CreatedAt:   now,
+		CreatedAt:    now,
 		UserID:       userID,
 	}
 }

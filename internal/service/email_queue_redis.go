@@ -11,10 +11,10 @@ import (
 
 const (
 	// Redis key prefixes for email queue
-	EmailQueueKey       = "email:queue"
-	EmailProcessingKey  = "email:processing"
-	EmailDeadLetterKey  = "email:dead_letter"
-	EmailProcessingSet   = "email:processing:set" // SET to track processing email IDs for efficient enumeration
+	EmailQueueKey      = "email:queue"
+	EmailProcessingKey = "email:processing"
+	EmailDeadLetterKey = "email:dead_letter"
+	EmailProcessingSet = "email:processing:set" // SET to track processing email IDs for efficient enumeration
 )
 
 // EmailQueueMessage represents a message in the Redis queue
@@ -115,9 +115,9 @@ func (q *RedisEmailQueue) RemoveFromProcessing(ctx context.Context, emailID stri
 // MoveToDeadLetter moves a failed email to the dead letter queue
 func (q *RedisEmailQueue) MoveToDeadLetter(ctx context.Context, emailID string, reason string) error {
 	data := map[string]interface{}{
-		"email_id":    emailID,
-		"reason":      reason,
-		"failed_at":   time.Now().Unix(),
+		"email_id":  emailID,
+		"reason":    reason,
+		"failed_at": time.Now().Unix(),
 	}
 
 	jsonData, _ := json.Marshal(data)

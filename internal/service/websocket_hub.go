@@ -26,14 +26,14 @@ type Hub struct {
 	rooms      map[string]map[*Client]bool
 	register   chan *Client
 	unregister chan *Client
-	broadcast   chan *broadcastMessage
-	presence    PresenceService
-	redis       RedisSubscriber
-	logger      logger.Logger
-	config      config.WsConfig
-	ctx         context.Context
-	cancel      context.CancelFunc
-	wg          sync.WaitGroup
+	broadcast  chan *broadcastMessage
+	presence   PresenceService
+	redis      RedisSubscriber
+	logger     logger.Logger
+	config     config.WsConfig
+	ctx        context.Context
+	cancel     context.CancelFunc
+	wg         sync.WaitGroup
 }
 
 func NewHub(presence PresenceService, redis RedisSubscriber, log logger.Logger, cfg config.WsConfig) *Hub {
@@ -66,7 +66,7 @@ func (h *Hub) Start(ctx context.Context) error {
 
 func (h *Hub) Stop() error {
 	msg := domain.WsMessage{
-		Type:      domain.WsTypeServerShutdown,
+		Type: domain.WsTypeServerShutdown,
 		Data: domain.WsErrorData{
 			Code:    "SERVER_SHUTDOWN",
 			Message: "server is shutting down",

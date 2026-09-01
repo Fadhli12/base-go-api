@@ -13,12 +13,12 @@ import (
 type syslogStub struct{}
 
 func (s *syslogStub) Write(b []byte) (int, error) { return len(b), nil }
-func (s *syslogStub) Close() error                 { return nil }
-func (s *syslogStub) Debug(m string) error         { return nil }
-func (s *syslogStub) Info(m string) error          { return nil }
-func (s *syslogStub) Warning(m string) error       { return nil }
-func (s *syslogStub) Err(m string) error           { return nil }
-func (s *syslogStub) Crit(m string) error          { return nil }
+func (s *syslogStub) Close() error                { return nil }
+func (s *syslogStub) Debug(m string) error        { return nil }
+func (s *syslogStub) Info(m string) error         { return nil }
+func (s *syslogStub) Warning(m string) error      { return nil }
+func (s *syslogStub) Err(m string) error          { return nil }
+func (s *syslogStub) Crit(m string) error         { return nil }
 
 // syslogWriter is the interface satisfied by syslogStub on Windows.
 type syslogWriter interface {

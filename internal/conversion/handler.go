@@ -59,12 +59,12 @@ func CreateConversionJobsWithConfig(media *domain.Media, cfg Config) []Conversio
 
 // Constants for conversion sizes and settings
 const (
-	ThumbnailWidth  = 300
-	ThumbnailHeight = 300
+	ThumbnailWidth   = 300
+	ThumbnailHeight  = 300
 	ThumbnailQuality = 85
 
-	PreviewWidth  = 800
-	PreviewHeight = 600
+	PreviewWidth   = 800
+	PreviewHeight  = 600
 	PreviewQuality = 90
 
 	SmallFileThreshold = 5 * 1024 * 1024 // 5MB
@@ -74,9 +74,9 @@ const (
 
 // Redis keys for conversion queue and locks
 const (
-	ConversionQueueKey        = "media:conversions:queue"
-	ConversionLockKeyPattern  = "media:conversions:lock:%s:%s"
-	ConversionLockTTL         = 3600 // seconds
+	ConversionQueueKey       = "media:conversions:queue"
+	ConversionLockKeyPattern = "media:conversions:lock:%s:%s"
+	ConversionLockTTL        = 3600 // seconds
 )
 
 // ConversionHandler defines the interface for media conversion handlers
@@ -193,7 +193,7 @@ func (r *Registry) FindHandler(mimeType string) (ConversionHandler, error) {
 
 // HandlerInfo provides metadata about a registered handler
 type HandlerInfo struct {
-	Name        string
+	Name           string
 	SupportedTypes []string
 }
 

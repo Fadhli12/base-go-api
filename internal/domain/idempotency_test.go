@@ -28,16 +28,16 @@ func TestIdempotencyRecord_ToResponse_NilOrgID(t *testing.T) {
 	record := &IdempotencyRecord{
 		ID:                 uuid.New(),
 		IdempotencyKey:     "req-abc123",
-		UserID:              userID,
-		OrganizationID:      nil,
-		HTTPMethod:          "POST",
-		RequestPath:         "/api/v1/invoices",
-		Status:              IdempotencyStatusCompleted,
-		ResponseStatusCode:  201,
-		ResponseBodySize:    42,
-		ExpiresAt:           now.Add(24 * time.Hour),
-		CreatedAt:           now,
-		UpdatedAt:           now,
+		UserID:             userID,
+		OrganizationID:     nil,
+		HTTPMethod:         "POST",
+		RequestPath:        "/api/v1/invoices",
+		Status:             IdempotencyStatusCompleted,
+		ResponseStatusCode: 201,
+		ResponseBodySize:   42,
+		ExpiresAt:          now.Add(24 * time.Hour),
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 
 	resp := record.ToResponse()
@@ -60,16 +60,16 @@ func TestIdempotencyRecord_ToResponse_WithOrgID(t *testing.T) {
 	record := &IdempotencyRecord{
 		ID:                 uuid.New(),
 		IdempotencyKey:     "req-def456",
-		UserID:              userID,
-		OrganizationID:      &orgID,
-		HTTPMethod:          "PUT",
-		RequestPath:         "/api/v1/invoices/123",
-		Status:              IdempotencyStatusProcessing,
-		ResponseStatusCode:  0,
-		ResponseBodySize:    0,
-		ExpiresAt:           now.Add(1 * time.Hour),
-		CreatedAt:           now,
-		UpdatedAt:           now,
+		UserID:             userID,
+		OrganizationID:     &orgID,
+		HTTPMethod:         "PUT",
+		RequestPath:        "/api/v1/invoices/123",
+		Status:             IdempotencyStatusProcessing,
+		ResponseStatusCode: 0,
+		ResponseBodySize:   0,
+		ExpiresAt:          now.Add(1 * time.Hour),
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 
 	resp := record.ToResponse()

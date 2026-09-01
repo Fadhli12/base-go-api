@@ -34,14 +34,14 @@ func TestGDPRDataExportResponse_Format(t *testing.T) {
 	userID := uuid.New()
 
 	job := &domain.ExportJob{
-		ID:          exportID,
-		Status:      domain.ExportQueued,
-		EntityTypes: domain.GDPRExportEntityTypes,
-		Format:      "gdpr_json",
-		CreatedBy:   userID,
+		ID:            exportID,
+		Status:        domain.ExportQueued,
+		EntityTypes:   domain.GDPRExportEntityTypes,
+		Format:        "gdpr_json",
+		CreatedBy:     userID,
 		FileExpiresAt: &expiresAt,
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 
 	resp := domain.NewDataExportRequestResponse(job)
@@ -110,10 +110,10 @@ func TestGDPRDataExportListResponse_Format(t *testing.T) {
 // TestGDPRErrorResponses verifies error codes match expectations.
 func TestGDPRErrorResponses(t *testing.T) {
 	tests := []struct {
-		name     string
-		err      error
+		name       string
+		err        error
 		statusCode int
-		code     string
+		code       string
 	}{
 		{"conflict", service.ErrGDPRExportConflict, http.StatusConflict, "CONFLICT"},
 		{"not found", service.ErrGDPRExportNotFound, http.StatusNotFound, "NOT_FOUND"},
@@ -128,8 +128,8 @@ func TestGDPRErrorResponses(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			appErr, ok := tt.err.(*apperrors.AppError)
 			require.True(t, ok, "expected AppError")
-		assert.Equal(t, tt.statusCode, appErr.HTTPStatus)
-		assert.Equal(t, tt.code, appErr.Code)
+			assert.Equal(t, tt.statusCode, appErr.HTTPStatus)
+			assert.Equal(t, tt.code, appErr.Code)
 		})
 	}
 }

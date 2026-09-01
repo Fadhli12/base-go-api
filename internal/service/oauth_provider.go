@@ -92,10 +92,10 @@ func (s *OAuthProviderService) Create(
 		ClientID:              req.ClientID,
 		ClientSecretEncrypted: encryptedSecret,
 		RedirectURL:           req.RedirectURL,
-		AdditionalScopes:     scopesJSON,
-		IsEnabled:            true,
-		IsSystem:             false,
-		OrganizationID:       orgID,
+		AdditionalScopes:      scopesJSON,
+		IsEnabled:             true,
+		IsSystem:              false,
+		OrganizationID:        orgID,
 	}
 
 	// Handle optional Config

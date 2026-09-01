@@ -14,9 +14,9 @@ import (
 
 const (
 	// Redis key prefixes
-	defaultQueueKey  = "jobs:queue"
-	jobDataKeyFmt    = "jobs:data:%s"
-	jobUserKeyFmt    = "jobs:user:%s"
+	defaultQueueKey = "jobs:queue"
+	jobDataKeyFmt   = "jobs:data:%s"
+	jobUserKeyFmt   = "jobs:user:%s"
 	jobStatusKeyFmt = "jobs:status:%s"
 
 	// Job data TTL (7 days)

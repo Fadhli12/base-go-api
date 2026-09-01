@@ -17,26 +17,26 @@ import (
 
 // Worker handles asynchronous media conversion jobs
 type Worker struct {
-	redisClient     *redis.Client
-	repo            repository.MediaRepository
-	storageDriver   storage.Driver
-	registry        *Registry
-	stopCh          chan struct{}
-	jobCh           chan ConversionJob
-	enqueueCh       chan ConversionJob
-	maxRetries      int
-	pollInterval    time.Duration
-	processingJobs  map[string]bool
+	redisClient    *redis.Client
+	repo           repository.MediaRepository
+	storageDriver  storage.Driver
+	registry       *Registry
+	stopCh         chan struct{}
+	jobCh          chan ConversionJob
+	enqueueCh      chan ConversionJob
+	maxRetries     int
+	pollInterval   time.Duration
+	processingJobs map[string]bool
 }
 
 // WorkerConfig holds configuration for the conversion worker
 type WorkerConfig struct {
-	RedisClient    *redis.Client
-	Repo           repository.MediaRepository
-	StorageDriver  storage.Driver
-	MaxRetries     int
-	PollInterval   time.Duration
-	WorkerCount    int
+	RedisClient   *redis.Client
+	Repo          repository.MediaRepository
+	StorageDriver storage.Driver
+	MaxRetries    int
+	PollInterval  time.Duration
+	WorkerCount   int
 }
 
 // NewWorker creates a new conversion worker
@@ -276,7 +276,7 @@ func (w *Worker) handleError(ctx context.Context, job ConversionJob, err error) 
 // acquireLock attempts to acquire a distributed lock for the job
 func (w *Worker) acquireLock(ctx context.Context, job ConversionJob) bool {
 	lockKey := w.getLockKey(job)
-	
+
 	// Use SET NX EX for atomic lock acquisition
 	ok, err := w.redisClient.SetNX(ctx, lockKey, "1", time.Duration(JobTTL)*time.Second).Result()
 	if err != nil {

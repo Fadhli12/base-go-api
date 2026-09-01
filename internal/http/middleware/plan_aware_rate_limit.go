@@ -18,8 +18,8 @@ import (
 // plan-based limits. Fail-open on all cache/Redis errors.
 type PlanAwareRateLimiter struct {
 	planService *service.RateLimitPlanService
-	cache        cache.Driver
-	logger       *slog.Logger
+	cache       cache.Driver
+	logger      *slog.Logger
 }
 
 // NewPlanAwareRateLimiter creates a new PlanAwareRateLimiter instance.
@@ -31,7 +31,7 @@ func NewPlanAwareRateLimiter(
 	return &PlanAwareRateLimiter{
 		planService: planService,
 		cache:       cache,
-		logger:       logger,
+		logger:      logger,
 	}
 }
 

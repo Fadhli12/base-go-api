@@ -29,11 +29,11 @@ func NewRoleHandler(roleService *service.RoleService) *RoleHandler {
 
 // RoleResponse represents a role in responses
 type RoleResponse struct {
-	ID          string                 `json:"id"`
-	Name        string                 `json:"name"`
-	Description string                 `json:"description,omitempty"`
-	IsSystem    bool                   `json:"is_system"`
-	Permissions []PermissionResponse   `json:"permissions,omitempty"`
+	ID          string               `json:"id"`
+	Name        string               `json:"name"`
+	Description string               `json:"description,omitempty"`
+	IsSystem    bool                 `json:"is_system"`
+	Permissions []PermissionResponse `json:"permissions,omitempty"`
 }
 
 // RoleListResponse represents a role with permissions for list responses

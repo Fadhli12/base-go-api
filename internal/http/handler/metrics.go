@@ -22,7 +22,7 @@ func NewMetricsHandler() *MetricsHandler {
 // GetAuthMetrics returns current authentication metrics
 func (h *MetricsHandler) GetAuthMetrics(c echo.Context) error {
 	snapshot := h.metrics.Snapshot()
-	
+
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"data": snapshot,
 		"meta": map[string]interface{}{

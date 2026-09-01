@@ -17,7 +17,7 @@ func CORS(cfg *config.Config) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			origin := c.Request().Header.Get("Origin")
-			
+
 			// MED-002 FIX: If no Origin header and credentials are allowed,
 			// reject the request rather than returning wildcard
 			// This prevents credentialed requests from any origin
@@ -29,7 +29,7 @@ func CORS(cfg *config.Config) echo.MiddlewareFunc {
 
 			// Check if origin is allowed
 			allowedOrigin, isAllowed := checkOrigin(origin, cfg.CORS.AllowedOrigins)
-			
+
 			if !isAllowed {
 				// MED-002 FIX: Return 403 for unauthorized origins
 				// instead of silently allowing or redirecting
@@ -48,7 +48,7 @@ func CORS(cfg *config.Config) echo.MiddlewareFunc {
 			c.Response().Header().Set("Access-Control-Allow-Credentials", "true")
 			c.Response().Header().Set("Access-Control-Expose-Headers", "X-API-Version, Deprecation, Sunset, Link, X-Request-ID")
 			c.Response().Header().Set("Access-Control-Max-Age", "86400")
-			
+
 			// MED-002 FIX: Add Vary header for proper caching
 			// This prevents caches from serving the wrong CORS headers
 			c.Response().Header().Add("Vary", "Origin")

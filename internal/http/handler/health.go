@@ -99,8 +99,8 @@ func (h *HealthHandler) Readyz(c echo.Context) error {
 
 	if allHealthy {
 		return c.JSON(http.StatusOK, ReadyzSuccessResponse{
-			Status:   "ready",
-			Checks:   status,
+			Status: "ready",
+			Checks: status,
 		})
 	}
 

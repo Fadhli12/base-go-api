@@ -18,23 +18,23 @@ const (
 	WsTypeHeartbeat WsMessageType = "ws.heartbeat"
 
 	// Server → Client
-	WsTypeConnected      WsMessageType = "ws.connected"
-	WsTypeRoomJoined     WsMessageType = "ws.room.joined"
-	WsTypeRoomLeft       WsMessageType = "ws.room.left"
-	WsTypeEvent          WsMessageType = "ws.event"
+	WsTypeConnected       WsMessageType = "ws.connected"
+	WsTypeRoomJoined      WsMessageType = "ws.room.joined"
+	WsTypeRoomLeft        WsMessageType = "ws.room.left"
+	WsTypeEvent           WsMessageType = "ws.event"
 	WsTypePresenceOnline  WsMessageType = "ws.presence.online"
 	WsTypePresenceOffline WsMessageType = "ws.presence.offline"
-	WsTypeError          WsMessageType = "ws.error"
-	WsTypeServerShutdown WsMessageType = "ws.server.shutdown"
+	WsTypeError           WsMessageType = "ws.error"
+	WsTypeServerShutdown  WsMessageType = "ws.server.shutdown"
 )
 
 // WsCloseCode represents custom WebSocket close codes.
 type WsCloseCode int
 
 const (
-	WsCloseAuthExpired      WsCloseCode = 4001
-	WsCloseServerShutdown   WsCloseCode = 4002
-	WsClosePolicyViolation  WsCloseCode = 4003
+	WsCloseAuthExpired       WsCloseCode = 4001
+	WsCloseServerShutdown    WsCloseCode = 4002
+	WsClosePolicyViolation   WsCloseCode = 4003
 	WsCloseRoomLimitExceeded WsCloseCode = 4004
 )
 

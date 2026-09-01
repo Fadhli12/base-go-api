@@ -2,11 +2,11 @@ package response
 
 // DashboardResponse represents the aggregated metrics for the analytics dashboard.
 type DashboardResponse struct {
-	Period             string               `json:"period"`
-	UserActivity       UserActivityMetrics  `json:"user_activity"`
-	ContentMetrics     ContentMetrics       `json:"content_metrics"`
-	EngagementMetrics  EngagementMetrics    `json:"engagement_metrics"`
-	SystemMetrics      SystemMetrics        `json:"system_metrics"`
+	Period            string              `json:"period"`
+	UserActivity      UserActivityMetrics `json:"user_activity"`
+	ContentMetrics    ContentMetrics      `json:"content_metrics"`
+	EngagementMetrics EngagementMetrics   `json:"engagement_metrics"`
+	SystemMetrics     SystemMetrics       `json:"system_metrics"`
 }
 
 // UserActivityMetrics represents user-related metrics for a period.
@@ -33,18 +33,18 @@ type EngagementMetrics struct {
 
 // SystemMetrics represents system-related metrics for a period.
 type SystemMetrics struct {
-	JobsCompleted int64   `json:"jobs_completed"`
-	JobsFailed    int64   `json:"jobs_failed"`
+	JobsCompleted  int64   `json:"jobs_completed"`
+	JobsFailed     int64   `json:"jobs_failed"`
 	JobSuccessRate float64 `json:"job_success_rate"`
 }
 
 // MetricsTimeSeriesResponse represents a time-series of metric data points.
 type MetricsTimeSeriesResponse struct {
-	Type       string       `json:"type"`
-	Period     string       `json:"period"`
-	From       string       `json:"from"`
-	To         string       `json:"to"`
-	DataPoints []DataPoint  `json:"data_points"`
+	Type       string      `json:"type"`
+	Period     string      `json:"period"`
+	From       string      `json:"from"`
+	To         string      `json:"to"`
+	DataPoints []DataPoint `json:"data_points"`
 }
 
 // DataPoint represents a single data point in a time-series.
@@ -55,6 +55,6 @@ type DataPoint struct {
 
 // PreferencesResponse represents dashboard visibility preferences for an organization.
 type PreferencesResponse struct {
-	OrganizationID   string         `json:"organization_id"`
+	OrganizationID   string          `json:"organization_id"`
 	MetricCategories map[string]bool `json:"metric_categories"`
 }

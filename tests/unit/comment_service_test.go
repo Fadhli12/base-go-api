@@ -261,9 +261,9 @@ func makeComment(authorID, orgID, commentableID uuid.UUID, content string) *doma
 	return &domain.Comment{
 		ID:               uuid.New(),
 		AuthorID:         authorID,
-		OrganizationID:  orgID,
+		OrganizationID:   orgID,
 		CommentableType:  "news",
-		CommentableID:   commentableID,
+		CommentableID:    commentableID,
 		Content:          content,
 		MentionedUserIDs: datatypes.JSON([]byte("[]")),
 		CreatedAt:        time.Now(),

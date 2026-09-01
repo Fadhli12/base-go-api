@@ -11,17 +11,17 @@ import (
 	"github.com/example/go-api-base/internal/repository"
 	"github.com/example/go-api-base/internal/service"
 	apperrors "github.com/example/go-api-base/pkg/errors"
-	"github.com/labstack/echo/v4"
 	"github.com/google/uuid"
+	"github.com/labstack/echo/v4"
 )
 
 // InboundWebhookHandler handles inbound webhook HTTP endpoints.
 type InboundWebhookHandler struct {
-	service      *service.InboundWebhookService
-	worker       *service.InboundWebhookWorker
-	enforcer     *permission.Enforcer
-	rateLimiter  *service.InboundWebhookRateLimiter
-	configRepo   repository.InboundWebhookConfigRepository
+	service     *service.InboundWebhookService
+	worker      *service.InboundWebhookWorker
+	enforcer    *permission.Enforcer
+	rateLimiter *service.InboundWebhookRateLimiter
+	configRepo  repository.InboundWebhookConfigRepository
 }
 
 // NewInboundWebhookHandler creates a new InboundWebhookHandler instance.
@@ -33,11 +33,11 @@ func NewInboundWebhookHandler(
 	rateLimiter *service.InboundWebhookRateLimiter,
 ) *InboundWebhookHandler {
 	return &InboundWebhookHandler{
-		service:      svc,
-		worker:       worker,
-		enforcer:     enforcer,
-		configRepo:   configRepo,
-		rateLimiter:  rateLimiter,
+		service:     svc,
+		worker:      worker,
+		enforcer:    enforcer,
+		configRepo:  configRepo,
+		rateLimiter: rateLimiter,
 	}
 }
 
@@ -208,9 +208,9 @@ func (h *InboundWebhookHandler) ListConfigs(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, response.SuccessWithContext(c, map[string]interface{}{
-		"configs": configs,
-		"total":   total,
-		"page":    page,
+		"configs":   configs,
+		"total":     total,
+		"page":      page,
 		"page_size": pageSize,
 	}))
 }

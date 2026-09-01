@@ -6,8 +6,8 @@ import (
 	"github.com/labstack/echo/v4"
 	otelecho "go.opentelemetry.io/contrib/instrumentation/github.com/labstack/echo/otelecho"
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // IsOTelTracingEnabled returns true when a non-nil TracerProvider is configured,

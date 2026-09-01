@@ -21,11 +21,11 @@ const (
 // Used to suppress future emails to bounced addresses.
 type EmailBounce struct {
 	ID           uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	Email        string     `gorm:"size:255;not null;index" json:"email"`              // Bounced email address
-	BounceType   BounceType `gorm:"size:50;not null" json:"bounce_type"`              // Type of bounce
-	BounceReason string     `gorm:"type:text" json:"bounce_reason,omitempty"`           // Provider bounce message
-	MessageID    string     `gorm:"size:255;index" json:"message_id,omitempty"`       // Original message ID
-	CreatedAt    time.Time  `json:"created_at"`                                         // When bounce occurred
+	Email        string     `gorm:"size:255;not null;index" json:"email"`       // Bounced email address
+	BounceType   BounceType `gorm:"size:50;not null" json:"bounce_type"`        // Type of bounce
+	BounceReason string     `gorm:"type:text" json:"bounce_reason,omitempty"`   // Provider bounce message
+	MessageID    string     `gorm:"size:255;index" json:"message_id,omitempty"` // Original message ID
+	CreatedAt    time.Time  `json:"created_at"`                                 // When bounce occurred
 }
 
 // TableName returns the table name for EmailBounce

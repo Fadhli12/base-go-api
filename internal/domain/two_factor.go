@@ -26,12 +26,12 @@ type TwoFactorSetupResponse struct {
 // If Requires2FA is true, the caller must complete 2FA verification
 // using the PendingToken before access tokens are issued
 type LoginResult struct {
-	User         *User   `json:"user,omitempty"`
-	AccessToken  string  `json:"access_token,omitempty"`
-	RefreshToken string  `json:"refresh_token,omitempty"`
-	Requires2FA  bool    `json:"requires_2fa"`
-	PendingToken string  `json:"pending_token,omitempty"`
-	ExpiresIn    int64   `json:"expires_in"` // Seconds until pending_token expires; 0 if not pending
+	User         *User  `json:"user,omitempty"`
+	AccessToken  string `json:"access_token,omitempty"`
+	RefreshToken string `json:"refresh_token,omitempty"`
+	Requires2FA  bool   `json:"requires_2fa"`
+	PendingToken string `json:"pending_token,omitempty"`
+	ExpiresIn    int64  `json:"expires_in"` // Seconds until pending_token expires; 0 if not pending
 }
 
 // TwoFactorVerifyRequest represents a TOTP verification request

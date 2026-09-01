@@ -164,8 +164,8 @@ func TestIsBlockedIP_AllowedCIDRsOverride(t *testing.T) {
 			"203.0.113.0/24", // TEST-NET-1 (not in Go's IsPrivate)
 		},
 		AllowedCIDRs: []string{
-			"127.0.0.1/32",    // Allow specific loopback IP
-			"10.0.0.1/32",     // Allow specific private IP
+			"127.0.0.1/32",     // Allow specific loopback IP
+			"10.0.0.1/32",      // Allow specific private IP
 			"203.0.113.128/25", // Allow half of TEST-NET-1
 		},
 		Timeout: 30 * 1e9,
@@ -431,10 +431,10 @@ func TestNewValidator_AllowPrivateIPsWarning(t *testing.T) {
 	cfg := SSRFConfig{
 		AllowPrivateIPs: true,
 		AllowedSchemes:  []string{"https"},
-		BlockedHosts:     []string{},
-		BlockedCIDRs:     []string{"127.0.0.0/8"},
-		AllowedCIDRs:     []string{},
-		Timeout:          30 * 1e9,
+		BlockedHosts:    []string{},
+		BlockedCIDRs:    []string{"127.0.0.0/8"},
+		AllowedCIDRs:    []string{},
+		Timeout:         30 * 1e9,
 	}
 	_ = cfg.parseCIDRs()
 	cfg.blockedHostsNormalized = normalizeHosts(cfg.BlockedHosts)

@@ -4,10 +4,10 @@ package config
 // CacheConfig holds cache configuration.
 // Supports Redis, in-memory, and disabled caching strategies.
 type CacheConfig struct {
-	Driver       string `mapstructure:"driver"`        // redis, memory, none
-	DefaultTTL   int    `mapstructure:"default_ttl"`   // seconds
-	PermissionTTL int   `mapstructure:"permission_ttl"` // seconds
-	RateLimitTTL  int   `mapstructure:"rate_limit_ttl"` // seconds
+	Driver        string `mapstructure:"driver"`         // redis, memory, none
+	DefaultTTL    int    `mapstructure:"default_ttl"`    // seconds
+	PermissionTTL int    `mapstructure:"permission_ttl"` // seconds
+	RateLimitTTL  int    `mapstructure:"rate_limit_ttl"` // seconds
 }
 
 // DefaultCacheConfig returns a CacheConfig with sensible defaults.

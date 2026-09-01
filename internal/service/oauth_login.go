@@ -142,12 +142,12 @@ func NewOAuthLoginService(
 		userRoleRepo:     userRoleRepo,
 		refreshTokenRepo: refreshTokenRepo,
 		stateManager:     stateManager,
-		encryption:        encryption,
-		tokenService:      tokenService,
-		audit:             audit,
-		config:            cfg,
-		logger:            log,
-		ssrfClient:        ssrf.NewClient(&ssrfCfg, nil),
+		encryption:       encryption,
+		tokenService:     tokenService,
+		audit:            audit,
+		config:           cfg,
+		logger:           log,
+		ssrfClient:       ssrf.NewClient(&ssrfCfg, nil),
 	}
 }
 
@@ -200,7 +200,7 @@ func (s *OAuthLoginService) UnlinkAccount(ctx context.Context, account *domain.O
 	if s.eventBus != nil {
 		go func() {
 			payload := map[string]interface{}{
-				"account_id":        account.ID.String(),
+				"account_id":       account.ID.String(),
 				"user_id":          account.UserID.String(),
 				"provider":         provider.Name,
 				"provider_user_id": account.ProviderUserID,
@@ -904,7 +904,7 @@ func (s *OAuthLoginService) publishOAuthLinkedEvent(account *domain.OAuthAccount
 
 	go func() {
 		payload := map[string]interface{}{
-			"account_id":        account.ID.String(),
+			"account_id":       account.ID.String(),
 			"user_id":          account.UserID.String(),
 			"provider":         provider.Name,
 			"provider_user_id": account.ProviderUserID,

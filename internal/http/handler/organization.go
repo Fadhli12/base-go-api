@@ -219,7 +219,7 @@ func (h *OrganizationHandler) List(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, response.SuccessWithContext(c, map[string]interface{}{
 		"organizations": resp,
-		"total":        total,
+		"total":         total,
 		"limit":         pagination.Limit,
 		"offset":        pagination.Offset,
 	}))

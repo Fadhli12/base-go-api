@@ -275,13 +275,13 @@ func (s *SettingsService) UpdateSystemSettings(
 	ipAddress, userAgent string,
 ) (*domain.SystemSettingsResponse, error) {
 	allowedFields := map[string]bool{
-		"maintenance_mode":          true,
-		"rate_limits":               true,
-		"email_config":              true,
-		"notifications_per_hour":    true,
-		"requests_per_minute":       true,
-		"from_address":              true,
-		"from_name":                 true,
+		"maintenance_mode":       true,
+		"rate_limits":            true,
+		"email_config":           true,
+		"notifications_per_hour": true,
+		"requests_per_minute":    true,
+		"from_address":           true,
+		"from_name":              true,
 	}
 
 	filtered := make(map[string]interface{})

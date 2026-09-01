@@ -9,22 +9,22 @@ import (
 )
 
 type ExportJob struct {
-	ID            uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	Status        string         `gorm:"type:varchar(20);not null;default:'queued'" json:"status"`
-	EntityTypes   pq.StringArray `gorm:"type:text[];not null" json:"entity_types"`
-	Format        string         `gorm:"type:varchar(10);not null;default:'json'" json:"format"`
-	OrgID         *uuid.UUID     `gorm:"type:uuid" json:"org_id"`
-	CreatedBy     uuid.UUID      `gorm:"type:uuid;not null" json:"created_by"`
-	FilePath      *string        `gorm:"type:varchar(500)" json:"file_path"`
-	FileExpiresAt *time.Time     `json:"file_expires_at"`
-	RecordCount   *int           `json:"record_count"`
-	ErrorMessage  *string        `json:"error_message"`
-	HmacSignature    *string        `gorm:"type:varchar(128)" json:"hmac_signature"`
-	Sync              bool           `gorm:"not null;default:false" json:"sync"`
-	ProcessingStartedAt *time.Time   `gorm:"type:timestamp" json:"processing_started_at,omitempty"`
-	CreatedAt         time.Time      `json:"created_at"`
-	UpdatedAt         time.Time      `json:"updated_at"`
-	DeletedAt         gorm.DeletedAt `gorm:"index" json:"-"`
+	ID                  uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	Status              string         `gorm:"type:varchar(20);not null;default:'queued'" json:"status"`
+	EntityTypes         pq.StringArray `gorm:"type:text[];not null" json:"entity_types"`
+	Format              string         `gorm:"type:varchar(10);not null;default:'json'" json:"format"`
+	OrgID               *uuid.UUID     `gorm:"type:uuid" json:"org_id"`
+	CreatedBy           uuid.UUID      `gorm:"type:uuid;not null" json:"created_by"`
+	FilePath            *string        `gorm:"type:varchar(500)" json:"file_path"`
+	FileExpiresAt       *time.Time     `json:"file_expires_at"`
+	RecordCount         *int           `json:"record_count"`
+	ErrorMessage        *string        `json:"error_message"`
+	HmacSignature       *string        `gorm:"type:varchar(128)" json:"hmac_signature"`
+	Sync                bool           `gorm:"not null;default:false" json:"sync"`
+	ProcessingStartedAt *time.Time     `gorm:"type:timestamp" json:"processing_started_at,omitempty"`
+	CreatedAt           time.Time      `json:"created_at"`
+	UpdatedAt           time.Time      `json:"updated_at"`
+	DeletedAt           gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 func (ExportJob) TableName() string { return "export_jobs" }

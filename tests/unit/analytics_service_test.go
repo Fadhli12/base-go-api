@@ -320,7 +320,7 @@ func TestAnalyticsService_GetDashboard(t *testing.T) {
 
 		// Create a preference that hides engagement_metrics and system_metrics
 		categoriesJSON, _ := json.Marshal(map[string]bool{
-			"user_activity":       true,
+			"user_activity":      true,
 			"content_metrics":    true,
 			"engagement_metrics": false,
 			"system_metrics":     false,
@@ -354,7 +354,7 @@ func TestAnalyticsService_GetDashboard(t *testing.T) {
 			mock.Anything, contentTypes, true, orgID, mock.AnythingOfType("time.Time"), mock.AnythingOfType("time.Time"),
 		).Return(map[string]int64{
 			"invoice.created": 5,
-			"invoice.paid":   3,
+			"invoice.paid":    3,
 			"news.published":  2,
 			"media.uploaded":  1,
 			"media.versioned": 1,
@@ -656,7 +656,7 @@ func TestAnalyticsService_GetPreferences(t *testing.T) {
 		userID := uuid.New()
 
 		customCategories := map[string]bool{
-			"user_activity":       true,
+			"user_activity":      true,
 			"content_metrics":    true,
 			"engagement_metrics": false,
 			"system_metrics":     false,
@@ -737,7 +737,7 @@ func TestAnalyticsService_UpdatePreferences(t *testing.T) {
 		userID := uuid.New()
 
 		categories := map[string]bool{
-			"user_activity":       true,
+			"user_activity":      true,
 			"content_metrics":    true,
 			"engagement_metrics": false,
 			"system_metrics":     false,
@@ -775,10 +775,10 @@ func TestAnalyticsService_UpdatePreferences(t *testing.T) {
 
 		// Include invalid keys alongside valid ones
 		categories := map[string]bool{
-			"user_activity":       true,
-			"content_metrics":    true,
-			"invalid_category":  true,
-			"fake_metric":       true,
+			"user_activity":    true,
+			"content_metrics":  true,
+			"invalid_category": true,
+			"fake_metric":      true,
 		}
 
 		var capturedPref *domain.DashboardPreference
@@ -788,7 +788,7 @@ func TestAnalyticsService_UpdatePreferences(t *testing.T) {
 
 		// Re-fetch should return only valid categories
 		filteredCategories := map[string]bool{
-			"user_activity":    true,
+			"user_activity":   true,
 			"content_metrics": true,
 		}
 		categoriesJSON, _ := json.Marshal(filteredCategories)
@@ -1000,9 +1000,9 @@ func TestAnalyticsService_GenerateTimeSeriesDataPoints(t *testing.T) {
 
 		// Should have 3 data points: Jan 1 (0), Jan 2 (10), Jan 3 (0)
 		assert.Len(t, result, 3)
-		assert.Equal(t, 0.0, result[0].Value)   // Jan 1 — zero fill
+		assert.Equal(t, 0.0, result[0].Value)  // Jan 1 — zero fill
 		assert.Equal(t, 10.0, result[1].Value) // Jan 2 — from data
-		assert.Equal(t, 0.0, result[2].Value)   // Jan 3 — zero fill
+		assert.Equal(t, 0.0, result[2].Value)  // Jan 3 — zero fill
 	})
 
 	t.Run("generates hourly data points", func(t *testing.T) {
@@ -1035,8 +1035,8 @@ func TestAnalyticsService_GenerateTimeSeriesDataPoints(t *testing.T) {
 		svc := newAnalyticsTestService(metricEventRepo, dashboardRepo, preferenceRepo, enforcer, auditRepo)
 
 		// Start on a Monday
-		from := time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC)  // Monday Jan 6
-		to := time.Date(2025, 1, 20, 0, 0, 0, 0, time.UTC)    // Monday Jan 20
+		from := time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC) // Monday Jan 6
+		to := time.Date(2025, 1, 20, 0, 0, 0, 0, time.UTC)  // Monday Jan 20
 
 		points := []*domain.MetricTimeSeriesPoint{
 			{Date: "2025-01-13", Count: 8, Value: 0},

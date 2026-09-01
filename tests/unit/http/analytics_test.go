@@ -39,10 +39,10 @@ func (m *mockAggregationWorker) Trigger(ctx context.Context) {
 
 // analyticsTestSetup holds the common test infrastructure.
 type analyticsTestSetup struct {
-	e           *echo.Echo
-	enforcer    *permission.Enforcer
-	jwtSecret   string
-	testUserID  uuid.UUID
+	e             *echo.Echo
+	enforcer      *permission.Enforcer
+	jwtSecret     string
+	testUserID    uuid.UUID
 	testUserEmail string
 }
 
@@ -60,10 +60,10 @@ func newAnalyticsTestSetup(t *testing.T) *analyticsTestSetup {
 	e := echo.New()
 
 	return &analyticsTestSetup{
-		e:           e,
-		enforcer:    enforcer,
-		jwtSecret:   testJWTSecret,
-		testUserID:  testUserID,
+		e:             e,
+		enforcer:      enforcer,
+		jwtSecret:     testJWTSecret,
+		testUserID:    testUserID,
 		testUserEmail: testUserEmail,
 	}
 }
@@ -189,7 +189,7 @@ func createAnalyticsService(t *testing.T, enforcer *permission.Enforcer) (*servi
 	cfg := config.AnalyticsConfig{
 		RetentionDays:       90,
 		AggregationInterval: 60 * time.Second,
-		ReaperInterval:     60 * time.Second,
+		ReaperInterval:      60 * time.Second,
 		DefaultPageSize:     20,
 		MaxPageSize:         100,
 	}
@@ -1141,4 +1141,3 @@ func TestAnalyticsHandler_DashboardCategoryStructure(t *testing.T) {
 		assert.Contains(t, systemMetrics, "login_failures")
 	})
 }
-

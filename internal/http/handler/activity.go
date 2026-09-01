@@ -65,7 +65,7 @@ func (h *ActivityHandler) List(c echo.Context) error {
 	filters := repository.ActivityFilters{
 		ActionType:   c.QueryParam("action_type"),
 		ResourceType: c.QueryParam("resource_type"),
-		ResourceID:  c.QueryParam("resource_id"),
+		ResourceID:   c.QueryParam("resource_id"),
 	}
 
 	if unread := c.QueryParam("unread"); unread != "" {
@@ -105,7 +105,7 @@ func (h *ActivityHandler) CountUnread(c echo.Context) error {
 	filters := repository.ActivityFilters{
 		ActionType:   c.QueryParam("action_type"),
 		ResourceType: c.QueryParam("resource_type"),
-		ResourceID:  c.QueryParam("resource_id"),
+		ResourceID:   c.QueryParam("resource_id"),
 	}
 
 	count, err := h.activityService.CountUnread(

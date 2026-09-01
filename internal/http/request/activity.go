@@ -10,14 +10,14 @@ import (
 
 // ListActivitiesRequest represents query parameters for listing activities.
 type ListActivitiesRequest struct {
-	Limit        int     `query:"limit"`
-	Offset       int     `query:"offset"`
-	ResourceType string  `query:"resource_type"`
-	ResourceID   string  `query:"resource_id"`
-	ActionType   string  `query:"action_type"`
-	Unread       *bool   `query:"unread"`    // pointer to distinguish missing from false
-	Following    *bool   `query:"following"` // pointer to distinguish missing from false
-	Since        string  `query:"since"`     // ISO 8601 timestamp for archived activities
+	Limit        int    `query:"limit"`
+	Offset       int    `query:"offset"`
+	ResourceType string `query:"resource_type"`
+	ResourceID   string `query:"resource_id"`
+	ActionType   string `query:"action_type"`
+	Unread       *bool  `query:"unread"`    // pointer to distinguish missing from false
+	Following    *bool  `query:"following"` // pointer to distinguish missing from false
+	Since        string `query:"since"`     // ISO 8601 timestamp for archived activities
 }
 
 // FollowResourceRequest represents a request to follow a resource.

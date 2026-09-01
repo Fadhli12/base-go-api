@@ -15,13 +15,13 @@ import (
 
 // InboundWebhookVerifyResult holds the result of signature verification.
 type InboundWebhookVerifyResult struct {
-	Config       *domain.InboundWebhookConfig
-	Body         []byte
-	Signature    string
-	Timestamp    string
-	Provider     string
-	EventType    string
-	Headers      map[string]string
+	Config    *domain.InboundWebhookConfig
+	Body      []byte
+	Signature string
+	Timestamp string
+	Provider  string
+	EventType string
+	Headers   map[string]string
 }
 
 // InboundWebhookVerifyConfig holds configuration for signature verification middleware.
@@ -49,8 +49,6 @@ func DefaultInboundWebhookVerifyConfig() InboundWebhookVerifyConfig {
 		MaxPayloadSize:   1024 * 1024, // 1MB
 	}
 }
-
-
 
 // InboundWebhookVerify creates a signature verification middleware for public ingestion endpoint.
 // CRIT-1: All signature comparisons use hmac.Equal for constant-time execution.
@@ -148,13 +146,13 @@ func InboundWebhookVerify(config InboundWebhookVerifyConfig) echo.MiddlewareFunc
 
 			// Store result in context for handler
 			result := &InboundWebhookVerifyResult{
-				Config:       cfg,
-				Body:         body,
-				Signature:    sigHeader,
-				Timestamp:    timestampHeader,
-				Provider:     cfg.Provider,
-				EventType:    eventType,
-				Headers:      headers,
+				Config:    cfg,
+				Body:      body,
+				Signature: sigHeader,
+				Timestamp: timestampHeader,
+				Provider:  cfg.Provider,
+				EventType: eventType,
+				Headers:   headers,
 			}
 			c.Set("inbound_webhook_result", result)
 

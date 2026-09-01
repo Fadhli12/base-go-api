@@ -184,11 +184,11 @@ func TestSSRFSafeTransport_AllowedCIDRs(t *testing.T) {
 		AllowedSchemes:  []string{"https"},
 		BlockedHosts:    []string{},
 		BlockedCIDRs:    []string{"127.0.0.0/8", "203.0.113.0/24"}, // 203.0.113.0/24 is TEST-NET-1
-		AllowedCIDRs:    []string{
+		AllowedCIDRs: []string{
 			"203.0.113.128/25", // Allow half of TEST-NET-1
 			"127.0.0.1/32",     // Allow specific loopback IP (overrides IsLoopback)
 		},
-		Timeout:         5 * time.Second,
+		Timeout: 5 * time.Second,
 	}
 	_ = cfg.parseCIDRs()
 	cfg.blockedHostsNormalized = normalizeHosts(cfg.BlockedHosts)

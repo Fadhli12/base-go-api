@@ -13,11 +13,11 @@ import (
 
 const (
 	DPRateLimitKeyPrefix = "dp_rate:"
-	DPRecordsKeyPrefix    = "dp_records:"
-	DPRateLimitWindow     = 1 * time.Hour
-	DefaultExportLimit    = 10
-	DefaultImportLimit    = 5
-	DefaultRecordLimit    = 50000
+	DPRecordsKeyPrefix   = "dp_records:"
+	DPRateLimitWindow    = 1 * time.Hour
+	DefaultExportLimit   = 10
+	DefaultImportLimit   = 5
+	DefaultRecordLimit   = 50000
 )
 
 type DataPortabilityRateLimiterImpl struct {

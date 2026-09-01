@@ -30,7 +30,7 @@ func DefaultOAuthConfig() OAuthConfig {
 	return OAuthConfig{
 		AllowHTTP:           false,
 		FrontendCallbackURL: "http://localhost:3000/auth/callback",
-		StateTTLSeconds:    600,
-		StateTTL:           600 * time.Second,
+		StateTTLSeconds:     600,
+		StateTTL:            600 * time.Second,
 	}
 }

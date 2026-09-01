@@ -18,7 +18,7 @@ const (
 	MetricEventTypeNewsPublished  = "news.published"
 	MetricEventTypeNewsDeleted    = "news.deleted"
 	MetricEventTypeCommentCreated = "comment.created"
-	MetricEventTypeMediaUploaded   = "media.uploaded"
+	MetricEventTypeMediaUploaded  = "media.uploaded"
 	MetricEventTypeFileVersioned  = "media.versioned"
 	MetricEventTypeLoginSuccess   = "auth.login.success"
 	MetricEventTypeLoginFailed    = "auth.login.failed"
@@ -130,7 +130,7 @@ func (m *MetricEvent) ToResponse() MetricEventResponse {
 		ResourceID:     m.ResourceID,
 		OrganizationID: orgIDStr,
 		Metadata:       metadata,
-		EventTimestamp:  m.EventTimestamp.Format(time.RFC3339),
+		EventTimestamp: m.EventTimestamp.Format(time.RFC3339),
 		Date:           m.Date.Format("2006-01-02"),
 		Hour:           m.Hour,
 		ArchivedAt:     archivedAtStr,
@@ -147,7 +147,7 @@ type MetricEventResponse struct {
 	ResourceID     string          `json:"resource_id"`
 	OrganizationID *string         `json:"organization_id,omitempty"`
 	Metadata       json.RawMessage `json:"metadata"`
-	EventTimestamp  string          `json:"event_timestamp"`
+	EventTimestamp string          `json:"event_timestamp"`
 	Date           string          `json:"date"`
 	Hour           int             `json:"hour"`
 	ArchivedAt     *string         `json:"archived_at,omitempty"`

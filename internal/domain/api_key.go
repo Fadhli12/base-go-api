@@ -33,18 +33,18 @@ func (APIKey) TableName() string {
 
 // APIKeyResponse represents an API key in API responses (excludes sensitive fields)
 type APIKeyResponse struct {
-	ID         string    `json:"id"`
-	UserID     string    `json:"user_id"`
-	Name       string    `json:"name"`
-	Prefix     string    `json:"prefix"`
-	Scopes     []string  `json:"scopes"`
-	ExpiresAt  *string   `json:"expires_at,omitempty"`
-	LastUsedAt *string   `json:"last_used_at,omitempty"`
-	IsRevoked  bool      `json:"is_revoked"`
-	IsExpired  bool      `json:"is_expired"`
-	IsActive   bool      `json:"is_active"`
-	CreatedAt  string    `json:"created_at"`
-	UpdatedAt  string    `json:"updated_at"`
+	ID         string   `json:"id"`
+	UserID     string   `json:"user_id"`
+	Name       string   `json:"name"`
+	Prefix     string   `json:"prefix"`
+	Scopes     []string `json:"scopes"`
+	ExpiresAt  *string  `json:"expires_at,omitempty"`
+	LastUsedAt *string  `json:"last_used_at,omitempty"`
+	IsRevoked  bool     `json:"is_revoked"`
+	IsExpired  bool     `json:"is_expired"`
+	IsActive   bool     `json:"is_active"`
+	CreatedAt  string   `json:"created_at"`
+	UpdatedAt  string   `json:"updated_at"`
 }
 
 // ToResponse converts an APIKey to APIKeyResponse
@@ -70,7 +70,7 @@ func (k *APIKey) ToResponse() APIKeyResponse {
 		Name:       k.Name,
 		Prefix:     k.Prefix,
 		Scopes:     scopes,
-		ExpiresAt: expiresAtStr,
+		ExpiresAt:  expiresAtStr,
 		LastUsedAt: lastUsedAtStr,
 		IsRevoked:  k.IsRevoked(),
 		IsExpired:  k.IsExpired(),

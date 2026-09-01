@@ -87,11 +87,11 @@ func (s *ActivityService) ListByOrganization(
 
 	if len(activities) == 0 {
 		return &domain.ActivityListResponse{
-			Activities: []domain.ActivityResponse{},
-			Total:      total,
+			Activities:  []domain.ActivityResponse{},
+			Total:       total,
 			UnreadCount: 0,
-			Limit:      limit,
-			Offset:     offset,
+			Limit:       limit,
+			Offset:      offset,
 		}, nil
 	}
 
@@ -113,7 +113,7 @@ func (s *ActivityService) ListByOrganization(
 	for i, a := range activities {
 		resources[i] = repository.FollowResource{
 			ResourceType: a.ResourceType,
-			ResourceID:  a.ResourceID,
+			ResourceID:   a.ResourceID,
 		}
 	}
 	followMap, err := s.followRepo.FindByUserAndResourceIDs(ctx, userID, resources)
@@ -169,11 +169,11 @@ func (s *ActivityService) ListByOrganization(
 	}
 
 	return &domain.ActivityListResponse{
-		Activities: responses,
-		Total:      total,
+		Activities:  responses,
+		Total:       total,
 		UnreadCount: unreadCount,
-		Limit:      limit,
-		Offset:     offset,
+		Limit:       limit,
+		Offset:      offset,
 	}, nil
 }
 
@@ -295,9 +295,9 @@ func (s *ActivityService) handleEvent(event domain.WebhookEvent) error {
 		ActorID:        actorID,
 		ActionType:     mapping.ActionType,
 		ResourceType:   mapping.ResourceType,
-		ResourceID:    extractResourceID(event),
+		ResourceID:     extractResourceID(event),
 		OrganizationID: orgID,
-		Metadata:      metadata,
+		Metadata:       metadata,
 	}
 
 	return s.activityRepo.Create(context.Background(), activity)

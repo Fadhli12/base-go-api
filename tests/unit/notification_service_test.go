@@ -834,4 +834,3 @@ func TestNotificationService_checkAndIncrRateLimit_CacheError_FailOpen(t *testin
 	cacheDriver.AssertExpectations(t)
 	notifRepo.AssertExpectations(t)
 }
-

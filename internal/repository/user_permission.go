@@ -32,7 +32,7 @@ type UserPermissionRepository interface {
 // UserPermissionWithDetails contains a user permission with its associated permission details
 type UserPermissionWithDetails struct {
 	UserPermission domain.UserPermission
-	Permission      domain.Permission
+	Permission     domain.Permission
 }
 
 // userPermissionRepository implements UserPermissionRepository interface

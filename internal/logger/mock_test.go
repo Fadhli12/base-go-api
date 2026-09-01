@@ -320,9 +320,9 @@ func TestMockLogger_FieldFactoryMethods(t *testing.T) {
 	mock := NewMockLogger()
 
 	tests := []struct {
-		name     string
-		field    Field
-		wantKey  string
+		name      string
+		field     Field
+		wantKey   string
 		wantValue interface{}
 	}{
 		{"String", mock.String("key", "value"), "key", "value"},

@@ -21,5 +21,5 @@ type MarkAllReadResponse struct {
 // MarkReadResponse represents the result of marking a single activity as read.
 type MarkReadResponse struct {
 	ActivityID string `json:"activity_id"`
-	ReadAt      string `json:"read_at"`
+	ReadAt     string `json:"read_at"`
 }

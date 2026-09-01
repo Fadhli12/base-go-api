@@ -38,7 +38,7 @@ type WebhookWorker struct {
 	rateLimitedCount atomic.Int64
 
 	// WorkerHealth: liveness tracking (race-free atomic access)
-	running              atomic.Bool
+	running                 atomic.Bool
 	lastProcessedAtUnixNano atomic.Int64
 }
 
@@ -184,14 +184,14 @@ func (w *WebhookWorker) processLoop() {
 				continue
 			}
 
-		if err := w.processDelivery(deliveryID); err != nil {
-			slog.Error("Failed to process webhook delivery",
-				"delivery_id", deliveryID,
-				"error", err,
-			)
+			if err := w.processDelivery(deliveryID); err != nil {
+				slog.Error("Failed to process webhook delivery",
+					"delivery_id", deliveryID,
+					"error", err,
+				)
+			}
+			w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
 		}
-		w.lastProcessedAtUnixNano.Store(time.Now().UnixNano())
-	}
 	}
 }
 
@@ -504,4 +504,3 @@ func retryBackoff(attempt int) time.Duration {
 		return 30 * time.Minute
 	}
 }
-

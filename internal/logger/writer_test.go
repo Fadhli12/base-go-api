@@ -752,9 +752,9 @@ func TestNewDefaultLogger(t *testing.T) {
 // TestParseBool verifies parseBool function.
 func TestParseBool(t *testing.T) {
 	tests := []struct {
-		input         string
-		defaultValue  bool
-		expected      bool
+		input        string
+		defaultValue bool
+		expected     bool
 	}{
 		{"true", false, true},
 		{"TRUE", false, true},

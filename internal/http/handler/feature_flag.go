@@ -23,7 +23,7 @@ type FeatureFlagHandler struct {
 func NewFeatureFlagHandler(service *service.FeatureFlagService, enforcer *permission.Enforcer) *FeatureFlagHandler {
 	return &FeatureFlagHandler{
 		service:  service,
-		enforcer:  enforcer,
+		enforcer: enforcer,
 	}
 }
 

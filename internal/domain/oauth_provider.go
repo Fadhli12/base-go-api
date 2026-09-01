@@ -35,18 +35,18 @@ type OAuthProvider struct {
 	ID                    uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
 	Name                  string         `gorm:"size:50;not null" json:"name"`
 	DisplayName           string         `gorm:"size:100;not null" json:"display_name"`
-	ClientID             string         `gorm:"size:500;not null" json:"client_id"`
+	ClientID              string         `gorm:"size:500;not null" json:"client_id"`
 	ClientSecretEncrypted string         `gorm:"type:text;not null" json:"-"` // NEVER expose in JSON
-	RedirectURL          string         `gorm:"size:500;not null" json:"redirect_url"`
-	AdditionalScopes     datatypes.JSON `gorm:"type:jsonb;default:'[]'" json:"additional_scopes"`
-	Config               datatypes.JSON `gorm:"type:jsonb;default:'{}'" json:"config,omitempty"`
-	IsEnabled            bool           `gorm:"default:true;not null" json:"is_enabled"`
-	IsSystem             bool           `gorm:"default:false;not null" json:"is_system"`
-	OrganizationID       *uuid.UUID     `gorm:"type:uuid;index" json:"organization_id,omitempty"`
-	Organization         *Organization  `gorm:"foreignKey:OrganizationID" json:"organization,omitempty"`
-	CreatedAt            time.Time      `json:"created_at"`
-	UpdatedAt            time.Time      `json:"updated_at"`
-	DeletedAt            gorm.DeletedAt `gorm:"index" json:"-"`
+	RedirectURL           string         `gorm:"size:500;not null" json:"redirect_url"`
+	AdditionalScopes      datatypes.JSON `gorm:"type:jsonb;default:'[]'" json:"additional_scopes"`
+	Config                datatypes.JSON `gorm:"type:jsonb;default:'{}'" json:"config,omitempty"`
+	IsEnabled             bool           `gorm:"default:true;not null" json:"is_enabled"`
+	IsSystem              bool           `gorm:"default:false;not null" json:"is_system"`
+	OrganizationID        *uuid.UUID     `gorm:"type:uuid;index" json:"organization_id,omitempty"`
+	Organization          *Organization  `gorm:"foreignKey:OrganizationID" json:"organization,omitempty"`
+	CreatedAt             time.Time      `json:"created_at"`
+	UpdatedAt             time.Time      `json:"updated_at"`
+	DeletedAt             gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 // TableName returns the table name for OAuthProvider.

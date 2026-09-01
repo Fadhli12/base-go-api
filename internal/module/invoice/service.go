@@ -32,12 +32,12 @@ func (s *Service) SetEventBus(eventBus *domain.EventBus) {
 
 // CreateInvoiceRequest represents a request to create an invoice
 type CreateInvoiceRequest struct {
-	UserID      string     `json:"user_id"`
-	Number      string     `json:"number"`
-	Customer    string     `json:"customer"`
-	Amount      float64    `json:"amount"`
-	Description string     `json:"description"`
-	DueDate     *string    `json:"due_date"`
+	UserID      string  `json:"user_id"`
+	Number      string  `json:"number"`
+	Customer    string  `json:"customer"`
+	Amount      float64 `json:"amount"`
+	Description string  `json:"description"`
+	DueDate     *string `json:"due_date"`
 }
 
 // UpdateInvoiceRequest represents a request to update an invoice

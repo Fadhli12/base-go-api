@@ -20,7 +20,7 @@ import (
 type TokenService struct {
 	secret        string
 	issuer        string
-	audience     string
+	audience      string
 	accessExpiry  time.Duration
 	refreshExpiry time.Duration
 }
@@ -160,7 +160,7 @@ func (s *AuthService) Register(ctx context.Context, req *request.RegisterRequest
 	if s.roleRepo != nil && s.userRoleRepo != nil {
 		go func() {
 			bgCtx := context.Background()
-			
+
 			// Find the "viewer" role
 			viewerRole, err := s.roleRepo.FindByName(bgCtx, "viewer")
 			if err == nil && viewerRole != nil {
@@ -307,13 +307,13 @@ func (s *AuthService) Refresh(ctx context.Context, refreshTokenString string) (*
 		if err := s.tokenRepo.RevokeFamily(ctx, storedToken.FamilyID); err != nil {
 			// Log the error but don't reveal it to attacker
 		}
-		
+
 		// MED-006: Track token reuse attack
 		GetAuthMetrics().IncrementTokenReuseDetected()
-		
+
 		// MED-002: Audit the potential attack
 		s.AuditPotentialTokenReuse(ctx, storedToken.UserID, storedToken.FamilyID)
-		
+
 		return nil, "", "", apperrors.NewAppError("INVALID_REFRESH_TOKEN", "Refresh token has been revoked", 401)
 	}
 
@@ -537,7 +537,7 @@ func (s *AuthService) RevokeSession(ctx context.Context, userID, sessionID uuid.
 	// Revoke the session
 	// MED-006: Track session revocation
 	GetAuthMetrics().IncrementSessionRevoked()
-	
+
 	return s.tokenRepo.MarkRevoked(ctx, session.TokenHash)
 }
 

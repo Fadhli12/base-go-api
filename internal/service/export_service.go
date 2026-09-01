@@ -28,10 +28,10 @@ var (
 // ExportDownload represents a downloadable export file with a signed URL.
 type ExportDownload struct {
 	URL           string    // Signed URL for file download (expires in 24h)
-	ContentType  string    // MIME type of the file
-	Filename     string    // Suggested filename for download
-	ExpiresAt    time.Time // When the signed URL expires
-	HMACSignature string   // SHA-256 HMAC for file integrity verification
+	ContentType   string    // MIME type of the file
+	Filename      string    // Suggested filename for download
+	ExpiresAt     time.Time // When the signed URL expires
+	HMACSignature string    // SHA-256 HMAC for file integrity verification
 }
 
 // ExportRequest is the unified request type for creating or streaming exports.
@@ -266,9 +266,9 @@ func (s *exportService) DownloadExport(ctx context.Context, id uuid.UUID) (*Expo
 
 	return &ExportDownload{
 		URL:           *job.FilePath,
-		ContentType:  contentType,
-		Filename:     filename,
-		ExpiresAt:    expiresAt,
+		ContentType:   contentType,
+		Filename:      filename,
+		ExpiresAt:     expiresAt,
 		HMACSignature: hmacSignature,
 	}, nil
 }
@@ -526,5 +526,5 @@ type emptyCursor struct{}
 func newEmptyCursor() ExportCursor { return &emptyCursor{} }
 
 func (e *emptyCursor) Next(_ context.Context, _ int) ([]Exportable, error) { return nil, nil }
-func (e *emptyCursor) HasMore() bool                                          { return false }
-func (e *emptyCursor) Close() error                                           { return nil }
+func (e *emptyCursor) HasMore() bool                                       { return false }
+func (e *emptyCursor) Close() error                                        { return nil }

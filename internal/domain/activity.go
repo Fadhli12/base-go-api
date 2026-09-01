@@ -11,11 +11,11 @@ import (
 
 // ActionType constants for Activity ActionType field.
 const (
-	ActivityActionCreated  = "created"
-	ActivityActionUpdated  = "updated"
-	ActivityActionDeleted  = "deleted"
+	ActivityActionCreated   = "created"
+	ActivityActionUpdated   = "updated"
+	ActivityActionDeleted   = "deleted"
 	ActivityActionPublished = "published"
-	ActivityActionPaid     = "paid"
+	ActivityActionPaid      = "paid"
 )
 
 // ResourceType constants for Activity ResourceType field.
@@ -28,11 +28,11 @@ const (
 
 // validActionTypes is a lookup map for valid Activity ActionType values.
 var validActionTypes = map[string]bool{
-	ActivityActionCreated:  true,
-	ActivityActionUpdated:  true,
-	ActivityActionDeleted:  true,
+	ActivityActionCreated:   true,
+	ActivityActionUpdated:   true,
+	ActivityActionDeleted:   true,
 	ActivityActionPublished: true,
-	ActivityActionPaid:     true,
+	ActivityActionPaid:      true,
 }
 
 // validResourceTypes is a lookup map for valid Activity ResourceType values.
@@ -142,11 +142,11 @@ type ActivityResponse struct {
 
 // ActivityListResponse represents a paginated list of activities.
 type ActivityListResponse struct {
-	Activities []ActivityResponse `json:"activities"`
-	Total      int64              `json:"total"`
-	UnreadCount int64             `json:"unread_count"`
-	Limit      int                `json:"limit"`
-	Offset     int                `json:"offset"`
+	Activities  []ActivityResponse `json:"activities"`
+	Total       int64              `json:"total"`
+	UnreadCount int64              `json:"unread_count"`
+	Limit       int                `json:"limit"`
+	Offset      int                `json:"offset"`
 }
 
 // ActivityRead tracks which users have read which activities.

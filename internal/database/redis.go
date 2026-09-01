@@ -93,5 +93,3 @@ func (ps *RedisPubSub) Publish(ctx context.Context, channel string, message stri
 func (ps *RedisPubSub) Subscribe(ctx context.Context, channels ...string) *redis.PubSub {
 	return ps.client.Subscribe(ctx, channels...)
 }
-
-

@@ -43,7 +43,7 @@ func (h *WriterHandler) Enabled(_ context.Context, level slog.Level) bool {
 func (h *WriterHandler) Handle(ctx context.Context, r slog.Record) error {
 	// Extract attrs from the record
 	fields := make(map[string]interface{})
-	
+
 	// Add pre-attached attrs
 	for _, attr := range h.attrs {
 		fields[attr.Key] = attr.Value.Any()

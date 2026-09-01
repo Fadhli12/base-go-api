@@ -758,10 +758,10 @@ func TestUpdateSystemSettings_AllowlistFiltering(t *testing.T) {
 
 	// Mix of allowed and disallowed fields
 	updates := map[string]interface{}{
-		"maintenance_mode": true,                      // allowed
-		"app_name":         "Hacked",                  // NOT in allowlist → filtered out
-		"secret_key":       "s3cr3t",                   // NOT in allowlist → filtered out
-		"from_address":     "no-reply@example.com",    // allowed
+		"maintenance_mode": true,                   // allowed
+		"app_name":         "Hacked",               // NOT in allowlist → filtered out
+		"secret_key":       "s3cr3t",               // NOT in allowlist → filtered out
+		"from_address":     "no-reply@example.com", // allowed
 	}
 	resp, err := svc.UpdateSystemSettings(context.Background(), orgID, updates, actorID, "127.0.0.1", "test-agent")
 
@@ -789,7 +789,7 @@ func TestUpdateSystemSettings_NoValidFields(t *testing.T) {
 
 	// All fields are outside the allowlist
 	updates := map[string]interface{}{
-		"app_name":  "Hacked",
+		"app_name":   "Hacked",
 		"secret_key": "s3cr3t",
 		"admin_pass": "password123",
 	}

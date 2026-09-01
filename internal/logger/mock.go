@@ -24,29 +24,29 @@ type LoggedMessage struct {
 //	func TestHandler(t *testing.T) {
 //	    mockLog := logger.NewMockLogger()
 //	    handler := NewHandler(mockLog, ...)
-//	    
+//
 //	    // Call handler
 //	    handler.ProcessRequest(...)
-//	    
+//
 //	    // Assert log calls
 //	    assert.True(t, mockLog.AssertLogged(logger.LevelInfo, "request processed"))
 //	    assert.True(t, mockLog.AssertField("user_id", "123"))
 //	}
 type MockLogger struct {
-	mu        sync.RWMutex
-	messages  []LoggedMessage
-	msgPtr    *[]LoggedMessage // Shared pointer to message slice
-	fields    []Field          // Base fields added via WithFields
-	err       error            // Error added via WithError
+	mu       sync.RWMutex
+	messages []LoggedMessage
+	msgPtr   *[]LoggedMessage // Shared pointer to message slice
+	fields   []Field          // Base fields added via WithFields
+	err      error            // Error added via WithError
 }
 
 // NewMockLogger creates a new MockLogger for testing
 func NewMockLogger() *MockLogger {
 	messages := make([]LoggedMessage, 0)
 	return &MockLogger{
-		messages:  messages,
-		msgPtr:    &messages, // Shared reference
-		fields:    make([]Field, 0),
+		messages: messages,
+		msgPtr:   &messages, // Shared reference
+		fields:   make([]Field, 0),
 	}
 }
 
@@ -105,10 +105,10 @@ func (m *MockLogger) WithFields(fields ...Field) Logger {
 	newFields = append(newFields, fields...)
 
 	return &MockLogger{
-		messages:  m.messages,
-		msgPtr:    m.msgPtr, // Shared reference
-		fields:    newFields,
-		err:       m.err,
+		messages: m.messages,
+		msgPtr:   m.msgPtr, // Shared reference
+		fields:   newFields,
+		err:      m.err,
 	}
 }
 
@@ -121,10 +121,10 @@ func (m *MockLogger) WithError(err error) Logger {
 	copy(newFields, m.fields)
 
 	return &MockLogger{
-		messages:  m.messages,
-		msgPtr:    m.msgPtr, // Shared reference
-		fields:    newFields,
-		err:       err,
+		messages: m.messages,
+		msgPtr:   m.msgPtr, // Shared reference
+		fields:   newFields,
+		err:      err,
 	}
 }
 

@@ -131,7 +131,7 @@ func (h *SearchHandler) Search(c echo.Context) error {
 
 	// Convert results to response items
 	items := make([]response.SearchItem, 0, len(result.Items))
-for _, item := range result.Items {
+	for _, item := range result.Items {
 		searchItem := response.SearchItem{
 			ID:       getStringValue(item, "id"),
 			Title:    getStringValue(item, "title"),

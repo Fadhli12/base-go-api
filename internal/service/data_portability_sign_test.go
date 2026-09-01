@@ -41,10 +41,10 @@ func TestSignDataPortabilityFile_EmptyPayload(t *testing.T) {
 
 func TestVerifyDataPortabilitySignature(t *testing.T) {
 	tests := []struct {
-		name      string
-		payload   []byte
-		secret    string
-		expectOk  bool
+		name     string
+		payload  []byte
+		secret   string
+		expectOk bool
 	}{
 		{
 			name:     "valid signature",

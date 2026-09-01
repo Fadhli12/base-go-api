@@ -34,11 +34,11 @@ func NewSessionService(
 ) *SessionService {
 	return &SessionService{
 		tokenRepo:    tokenRepo,
-		auditService:  auditService,
-		enforcer:      enforcer,
-		logger:        logger,
-		config:        config,
-		eventBus:      eventBus,
+		auditService: auditService,
+		enforcer:     enforcer,
+		logger:       logger,
+		config:       config,
+		eventBus:     eventBus,
 	}
 }
 

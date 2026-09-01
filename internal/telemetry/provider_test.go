@@ -12,10 +12,10 @@ func TestInitTracerProvider_Disabled(t *testing.T) {
 	// The config check is at main.go level, so here we just verify the
 	// function works with a typical config (fail-open design).
 	cfg := config.OTelConfig{
-		TracesEnabled:    false,
-		OTLPEndpoint:     "localhost:4318",
-		ServiceName:      "test-service",
-		ServiceVersion:   "1.0.0",
+		TracesEnabled:     false,
+		OTLPEndpoint:      "localhost:4318",
+		ServiceName:       "test-service",
+		ServiceVersion:    "1.0.0",
 		HTTPClientTimeout: 10 * time.Second,
 	}
 
@@ -38,9 +38,9 @@ func TestInitTracerProvider_InvalidEndpoint(t *testing.T) {
 	// This is the fail-open design - exporter creation may fail but we return
 	// a no-op provider instead of an error.
 	cfg := config.OTelConfig{
-		OTLPEndpoint:     "localhost:9999", // Unreachable endpoint
-		ServiceName:      "test-service",
-		ServiceVersion:   "1.0.0",
+		OTLPEndpoint:      "localhost:9999", // Unreachable endpoint
+		ServiceName:       "test-service",
+		ServiceVersion:    "1.0.0",
 		HTTPClientTimeout: 1 * time.Second, // Short timeout
 	}
 
@@ -72,9 +72,9 @@ func TestShutdownTracerProvider_NilProvider(t *testing.T) {
 func TestShutdownTracerProvider_ValidProvider(t *testing.T) {
 	// Create a real TracerProvider and shut it down cleanly
 	cfg := config.OTelConfig{
-		OTLPEndpoint:     "localhost:4318",
-		ServiceName:      "test-service",
-		ServiceVersion:   "1.0.0",
+		OTLPEndpoint:      "localhost:4318",
+		ServiceName:       "test-service",
+		ServiceVersion:    "1.0.0",
 		HTTPClientTimeout: 10 * time.Second,
 	}
 
@@ -104,7 +104,7 @@ func TestShutdownMeterProvider_NilProvider(t *testing.T) {
 func TestShutdownMeterProvider_ValidProvider(t *testing.T) {
 	// Create a real MeterProvider and shut it down cleanly
 	cfg := config.OTelConfig{
-		ServiceName:  "test-service",
+		ServiceName:    "test-service",
 		ServiceVersion: "1.0.0",
 	}
 
@@ -122,7 +122,7 @@ func TestShutdownMeterProvider_ValidProvider(t *testing.T) {
 
 func TestInitMeterProvider(t *testing.T) {
 	cfg := config.OTelConfig{
-		ServiceName:  "test-service",
+		ServiceName:    "test-service",
 		ServiceVersion: "1.0.0",
 	}
 
@@ -143,7 +143,7 @@ func TestInitMeterProvider(t *testing.T) {
 func TestRegisterHTTPMetrics(t *testing.T) {
 	// Initialize a meter provider first so there's a global provider to use
 	cfg := config.OTelConfig{
-		ServiceName:  "test-service",
+		ServiceName:    "test-service",
 		ServiceVersion: "1.0.0",
 	}
 
@@ -216,11 +216,11 @@ func TestNewResource(t *testing.T) {
 
 func TestInitTracerProvider_WithNamespace(t *testing.T) {
 	cfg := config.OTelConfig{
-		OTLPEndpoint:     "localhost:4318",
-		ServiceName:      "test-service",
-		ServiceVersion:   "1.0.0",
-		ServiceNamespace: "my-namespace",
-		DeploymentEnv:    "production",
+		OTLPEndpoint:      "localhost:4318",
+		ServiceName:       "test-service",
+		ServiceVersion:    "1.0.0",
+		ServiceNamespace:  "my-namespace",
+		DeploymentEnv:     "production",
 		HTTPClientTimeout: 10 * time.Second,
 	}
 
@@ -241,9 +241,9 @@ func TestInitTracerProvider_WithNamespace(t *testing.T) {
 func TestShutdownTracerProvider_AlreadyShutdown(t *testing.T) {
 	// Create a provider, shut it down, then try to shut down again
 	cfg := config.OTelConfig{
-		OTLPEndpoint:     "localhost:4318",
-		ServiceName:      "test-service",
-		ServiceVersion:   "1.0.0",
+		OTLPEndpoint:      "localhost:4318",
+		ServiceName:       "test-service",
+		ServiceVersion:    "1.0.0",
 		HTTPClientTimeout: 10 * time.Second,
 	}
 

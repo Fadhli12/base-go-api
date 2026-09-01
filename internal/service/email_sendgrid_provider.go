@@ -17,25 +17,25 @@ import (
 )
 
 const (
-	sendgridAPIURL       = "https://api.sendgrid.com/v3/mail/send"
-	sendgridAccountURL   = "https://api.sendgrid.com/v3/user/account"
-	maxRateLimitRetries  = 3
-	baseBackoff          = 1 * time.Second
+	sendgridAPIURL      = "https://api.sendgrid.com/v3/mail/send"
+	sendgridAccountURL  = "https://api.sendgrid.com/v3/user/account"
+	maxRateLimitRetries = 3
+	baseBackoff         = 1 * time.Second
 )
 
 type sendgridRequest struct {
 	Personalizations []sendgridPersonalization `json:"personalizations"`
-	From             sendgridAddress            `json:"from"`
-	Subject          string                     `json:"subject,omitempty"`
-	Content          []sendgridContent          `json:"content,omitempty"`
-	TemplateID       string                     `json:"template_id,omitempty"`
+	From             sendgridAddress           `json:"from"`
+	Subject          string                    `json:"subject,omitempty"`
+	Content          []sendgridContent         `json:"content,omitempty"`
+	TemplateID       string                    `json:"template_id,omitempty"`
 }
 
 type sendgridPersonalization struct {
-	To                  []sendgridAddress       `json:"to"`
-	Subject             string                  `json:"subject,omitempty"`
-	DynamicTemplateData map[string]interface{}  `json:"dynamic_template_data,omitempty"`
-	Substitutions       map[string]interface{}  `json:"substitutions,omitempty"`
+	To                  []sendgridAddress      `json:"to"`
+	Subject             string                 `json:"subject,omitempty"`
+	DynamicTemplateData map[string]interface{} `json:"dynamic_template_data,omitempty"`
+	Substitutions       map[string]interface{} `json:"substitutions,omitempty"`
 }
 
 type sendgridAddress struct {

@@ -195,17 +195,17 @@ func newTestSessionService(
 func makeRefreshToken(userID uuid.UUID, tokenHash string, accessTokenJTI string) *domain.RefreshToken {
 	now := time.Now()
 	return &domain.RefreshToken{
-		ID:            uuid.New(),
-		UserID:        userID,
-		TokenHash:     tokenHash,
-		FamilyID:      uuid.New(),
+		ID:             uuid.New(),
+		UserID:         userID,
+		TokenHash:      tokenHash,
+		FamilyID:       uuid.New(),
 		AccessTokenJTI: accessTokenJTI,
-		ExpiresAt:     now.Add(24 * time.Hour),
-		CreatedAt:     now,
-		UserAgent:     "Test/1.0",
-		IPAddress:     "127.0.0.1",
-		Browser:       "Chrome",
-		OS:            "Linux",
+		ExpiresAt:      now.Add(24 * time.Hour),
+		CreatedAt:      now,
+		UserAgent:      "Test/1.0",
+		IPAddress:      "127.0.0.1",
+		Browser:        "Chrome",
+		OS:             "Linux",
 	}
 }
 

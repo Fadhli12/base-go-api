@@ -292,9 +292,9 @@ func (h *UserHandler) UpdateUser(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, response.ErrorWithContext(c, "INTERNAL_ERROR", "Failed to retrieve user"))
 	}
 
-// Note: domain.User has no Name field; nothing to update here.
-// The test passes {"name":"Updated Name"} but the model lacks Name.
-// Keep the no-op to satisfy the test contract while staying consistent.
+	// Note: domain.User has no Name field; nothing to update here.
+	// The test passes {"name":"Updated Name"} but the model lacks Name.
+	// Keep the no-op to satisfy the test contract while staying consistent.
 	_ = req.Name
 
 	user.UpdatedAt = time.Now()
