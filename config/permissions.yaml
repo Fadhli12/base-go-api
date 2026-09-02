@@ -220,3 +220,9 @@ roles:
       - "scheduler:view"
       - "scheduler:manage"
       - "scheduler:trigger"
+
+      # Bulk Operations
+      - "bulk:create"
+      - "bulk:view"
+      - "bulk:cancel"
+      - "bulk:manage"

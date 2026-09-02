@@ -127,6 +127,7 @@ type Config struct {
 	DetailedHealth  DetailedHealthConfig  `mapstructure:"detailed_health"`
 	InboundWebhook  InboundWebhookConfig  `mapstructure:"inbound_webhook"`
 	Scheduler       SchedulerConfig       `mapstructure:"scheduler"`
+	Bulk            BulkConfig            `mapstructure:"bulk"`
 }
 
 var (
@@ -333,6 +334,8 @@ func setDefaults(v *viper.Viper) {
 
 	// Server defaults
 	v.SetDefault("server.port", 8080)
+	
+	setBulkDefaults(v)
 
 	// Log defaults
 	v.SetDefault("log.level", "info")

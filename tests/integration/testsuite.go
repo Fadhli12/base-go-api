@@ -405,6 +405,7 @@ DROP TABLE IF EXISTS invoices CASCADE;
 DROP TABLE IF EXISTS news CASCADE;
 DROP TABLE IF EXISTS organization_members CASCADE;
 DROP TABLE IF EXISTS organizations CASCADE;
+	DROP TABLE IF EXISTS bulk_operations CASCADE;
 	DROP TABLE IF EXISTS rate_limit_plans CASCADE;
 	DROP TABLE IF EXISTS idempotency_keys CASCADE;
 	DROP TABLE IF EXISTS webhook_deliveries CASCADE;
@@ -1573,6 +1574,28 @@ CREATE INDEX IF NOT EXISTS idx_organizations_rate_limit_plan_id ON organizations
 `
 	if err := s.DB.Exec(migration030).Error; err != nil {
 		errs = append(errs, fmt.Errorf("migration 000030 (add_rate_limit_plan_to_organizations): %w", err))
+	}
+
+	// Migration 000037: Bulk operations
+	migration037 := `
+CREATE TABLE IF NOT EXISTS bulk_operations (
+	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+	started_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	resource_type VARCHAR(255) NOT NULL,
+	action VARCHAR(255) NOT NULL,
+	status VARCHAR(50) NOT NULL DEFAULT 'pending',
+	total_items INTEGER NOT NULL DEFAULT 0,
+	processed_items INTEGER NOT NULL DEFAULT 0,
+	failed_items INTEGER NOT NULL DEFAULT 0,
+	errors JSONB NOT NULL DEFAULT '[]'::jsonb,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+	deleted_at TIMESTAMP WITH TIME ZONE
+);
+`
+	if err := s.DB.Exec(migration037).Error; err != nil {
+		errs = append(errs, fmt.Errorf("migration 000037 (bulk_operations): %w", err))
 	}
 
 	if len(errs) > 0 {
