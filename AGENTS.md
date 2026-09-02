@@ -1415,6 +1415,88 @@ TracerProvider.Shutdown(5s) → MeterProvider.Shutdown(5s) → enforcer → db �
 
 ---
 
+## SCHEDULED TASKS FEATURE
+
+### 030-scheduled-tasks: Scheduled Tasks & Recurring Jobs
+
+Cron-based background task execution system that evaluates task schedules, dispatches due tasks to the EventBus/job runner, and tracks task execution history.
+
+**Architecture:**
+```
+SchedulerEngine.Start() → ticker (1m) → FindDueTasks(now)
+                                             → EventBus.Publish(scheduler.task.executed)
+                                             → calculate NextRunAt (robfig/cron/v3)
+                                             → repo.Update(task)
+```
+
+**Key Components:**
+- **Domain**: `internal/domain/scheduled_task.go`, `internal/domain/scheduler_events.go`
+- **Repository**: `internal/repository/scheduled_task.go` — CRUD + `FindDueTasks`
+- **Service**: `internal/service/scheduler.go` — `ScheduledTaskService` with cron evaluation and audit logging
+- **Engine**: `internal/service/scheduler_engine.go` — Background loop finding due tasks and advancing next_run_at
+- **Handler**: `internal/http/handler/scheduler.go` — 6 endpoints (Create, List, Get, Update, SoftDelete, Trigger)
+- **Config**: `internal/config/scheduler.go` — `SchedulerConfig` (EngineInterval, DefaultPageSize, MaxPageSize)
+- **Migration**: `migrations/000036_scheduled_tasks.up.sql` + `.down.sql`
+
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| POST | `/api/v1/scheduled-tasks` | `scheduler:manage` | Create scheduled task |
+| GET | `/api/v1/scheduled-tasks` | `scheduler:view` | List scheduled tasks (paginated) |
+| GET | `/api/v1/scheduled-tasks/:id` | `scheduler:view` | Get scheduled task by ID |
+| PUT | `/api/v1/scheduled-tasks/:id` | `scheduler:manage` | Update scheduled task |
+| DELETE | `/api/v1/scheduled-tasks/:id` | `scheduler:manage` | Soft-delete scheduled task |
+| POST | `/api/v1/scheduled-tasks/:id/trigger` | `scheduler:trigger` | Manually trigger task (202 Accepted) |
+
+---
+
+## SOFT DELETE RECOVERY FEATURE
+
+### 031-soft-delete-recovery: Centralized Admin Undo
+
+Centralized administrative recovery system for listing and restoring soft-deleted entities across all domains.
+
+**Key Components:**
+- **Registry**: `internal/repository/recovery_registry.go` — `RecoverableRepository` interface + `RecoveryRegistry`
+- **Domain Adapters**: `UserRepository`, `OrganizationRepository`, `ScheduledTaskRepository` implement `RecoverableRepository` with `db.Unscoped()`
+- **Service**: `internal/service/recovery.go` — `RecoveryService`: `ListDeleted`, `RestoreDeleted` + audit logging
+- **Handler**: `internal/http/handler/recovery.go` — 2 endpoints
+- **Permissions**: `recovery:view`, `recovery:manage`
+
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| GET | `/api/v1/recovery/:resource_type` | `recovery:view` | List soft-deleted resources |
+| POST | `/api/v1/recovery/:resource_type/:id/restore` | `recovery:manage` | Restore soft-deleted resource |
+
+---
+
+## BULK OPERATIONS API FEATURE
+
+### 032-bulk-operations: Asynchronous Bulk Operations API
+
+High-efficiency asynchronous batch create/update/delete system supporting partial success semantics, tracking, and cancellation.
+
+**Key Components:**
+- **Domain**: `internal/domain/bulk_operation.go` — `BulkOperation` entity, status constants, `BulkItemResult`
+- **Registry**: `internal/service/bulk_registry.go` — `BulkRegistry` mapping resource types to `BulkHandler`
+- **Worker**: `internal/service/bulk_worker.go` — `BulkJobHandler` processing `"bulk_processing"` jobs
+- **Repository**: `internal/repository/bulk_operation.go` — CRUD + progress tracking
+- **Service**: `internal/service/bulk_operation.go` — `BulkOperationService`: `Submit`, `List`, `Get`, `Cancel` + EventBus
+- **Handler**: `internal/http/handler/bulk_operation.go` — 4 endpoints
+- **Config**: `internal/config/bulk.go` — `BulkConfig` (MaxBatchSize)
+- **Migration**: `migrations/000037_bulk_operations.up.sql` + `.down.sql`
+
+**Endpoints:**
+| Method | Path | Permission | Description |
+|--------|------|------------|-------------|
+| POST | `/api/v1/bulk/:resource_type` | `bulk:create` | Submit bulk operation (202 Accepted) |
+| GET | `/api/v1/bulk` | `bulk:view` | List user's bulk operations |
+| GET | `/api/v1/bulk/:id` | `bulk:view` | Get bulk operation status |
+| POST | `/api/v1/bulk/:id/cancel` | `bulk:cancel` | Cancel in-progress bulk operation |
+
+---
+
 ## MANDATORY SKILLS
 
 > ⚠️ **🔴 MANDATORY - EVERY SESSION MUST LOAD THESE SKILLS AT STARTUP. NO EXCEPTIONS.**
