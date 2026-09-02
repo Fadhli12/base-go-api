@@ -1076,6 +1076,11 @@ func (s *Server) RegisterRoutes() {
 	}
 
 	// Scheduled task routes
+	if s.scheduledTaskHandler == nil && s.db != nil {
+		scheduledTaskRepo := repository.NewScheduledTaskRepository(s.db)
+		scheduledTaskService := service.NewScheduledTaskService(scheduledTaskRepo, s.AuditService())
+		s.scheduledTaskHandler = handler.NewScheduledTaskHandler(scheduledTaskService, s.eventBus, s.enforcer)
+	}
 	if s.scheduledTaskHandler != nil {
 		s.scheduledTaskHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}

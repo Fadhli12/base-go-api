@@ -291,6 +291,7 @@ func (s *TestSuite) SetupTest(t *testing.T) {
 		"media_versions",
 		"media",
 		"feature_flags",
+		"scheduled_tasks",
 		"rate_limit_plans",
 		"activity_follows",
 		"activity_reads",
@@ -406,6 +407,7 @@ DROP TABLE IF EXISTS news CASCADE;
 DROP TABLE IF EXISTS organization_members CASCADE;
 DROP TABLE IF EXISTS organizations CASCADE;
 	DROP TABLE IF EXISTS bulk_operations CASCADE;
+	DROP TABLE IF EXISTS scheduled_tasks CASCADE;
 	DROP TABLE IF EXISTS rate_limit_plans CASCADE;
 	DROP TABLE IF EXISTS idempotency_keys CASCADE;
 	DROP TABLE IF EXISTS webhook_deliveries CASCADE;
@@ -1574,6 +1576,44 @@ CREATE INDEX IF NOT EXISTS idx_organizations_rate_limit_plan_id ON organizations
 `
 	if err := s.DB.Exec(migration030).Error; err != nil {
 		errs = append(errs, fmt.Errorf("migration 000030 (add_rate_limit_plan_to_organizations): %w", err))
+	}
+
+	// Migration 000036: Scheduled tasks
+	migration036 := `
+CREATE TABLE IF NOT EXISTS scheduled_tasks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    task_type VARCHAR(100) NOT NULL,
+    cron_expression VARCHAR(100) NOT NULL,
+    timezone VARCHAR(50) NOT NULL DEFAULT 'UTC',
+    payload JSONB,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    last_run_at TIMESTAMP WITH TIME ZONE,
+    next_run_at TIMESTAMP WITH TIME ZONE,
+    last_status VARCHAR(50),
+    last_error TEXT,
+    created_by UUID NOT NULL REFERENCES users(id),
+    updated_by UUID NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMP WITH TIME ZONE
+);
+
+CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_org_id ON scheduled_tasks(organization_id);
+CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_task_type ON scheduled_tasks(task_type);
+CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_next_run_at ON scheduled_tasks(next_run_at) WHERE is_active = true AND deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_scheduled_tasks_org_name_unique ON scheduled_tasks(organization_id, name) WHERE deleted_at IS NULL AND organization_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_scheduled_tasks_global_name_unique ON scheduled_tasks(name) WHERE deleted_at IS NULL AND organization_id IS NULL;
+
+DROP TRIGGER IF EXISTS trg_scheduled_tasks_updated_at ON scheduled_tasks CASCADE;
+CREATE TRIGGER trg_scheduled_tasks_updated_at
+    BEFORE UPDATE ON scheduled_tasks
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+`
+	if err := s.DB.Exec(migration036).Error; err != nil {
+		errs = append(errs, fmt.Errorf("migration 000036 (scheduled_tasks): %w", err))
 	}
 
 	// Migration 000037: Bulk operations

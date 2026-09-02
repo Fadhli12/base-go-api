@@ -58,7 +58,7 @@ func (h *RecoveryHandler) ListDeleted(c echo.Context) error {
 	req.ResourceType = c.Param("resource_type")
 	req.SetDefaults()
 
-	if err := c.Validate(&req); err != nil {
+	if err := req.Validate(); err != nil {
 		return c.JSON(http.StatusBadRequest, response.ErrorWithContextAndDetails(c, "VALIDATION_ERROR", "Validation failed", err.Error()))
 	}
 
@@ -90,7 +90,7 @@ func (h *RecoveryHandler) RestoreDeleted(c echo.Context) error {
 	req.ResourceType = c.Param("resource_type")
 	req.ID = c.Param("id")
 
-	if err := c.Validate(&req); err != nil {
+	if err := req.Validate(); err != nil {
 		return c.JSON(http.StatusBadRequest, response.ErrorWithContextAndDetails(c, "VALIDATION_ERROR", "Validation failed", err.Error()))
 	}
 

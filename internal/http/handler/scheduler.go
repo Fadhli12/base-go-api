@@ -42,6 +42,7 @@ func (h *ScheduledTaskHandler) SetEventBus(eb *domain.EventBus) {
 func (h *ScheduledTaskHandler) RegisterRoutes(api *echo.Group, jwtSecret string) {
 	g := api.Group("/scheduled-tasks")
 	g.Use(middleware.JWT(middleware.JWTConfig{Secret: jwtSecret, ContextKey: "user"}))
+	g.Use(middleware.ExtractOrganizationID())
 
 	// view routes
 	viewGroup := g.Group("")
@@ -296,6 +297,9 @@ func (h *ScheduledTaskHandler) Update(c echo.Context) error {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, response.ErrorWithContext(c, "NOT_FOUND", "Scheduled task not found"))
 		}
+		if appErr := apperrors.GetAppError(err); appErr != nil {
+			return c.JSON(appErr.HTTPStatus, response.ErrorWithContext(c, appErr.Code, appErr.Message))
+		}
 		return c.JSON(http.StatusBadRequest, response.ErrorWithContext(c, "BAD_REQUEST", err.Error()))
 	}
 
@@ -332,6 +336,9 @@ func (h *ScheduledTaskHandler) SoftDelete(c echo.Context) error {
 	if err := h.schedulerService.SoftDelete(ctx, id, userID); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, response.ErrorWithContext(c, "NOT_FOUND", "Scheduled task not found"))
+		}
+		if appErr := apperrors.GetAppError(err); appErr != nil {
+			return c.JSON(appErr.HTTPStatus, response.ErrorWithContext(c, appErr.Code, appErr.Message))
 		}
 		log.Error(ctx, "failed to delete scheduled task", logger.Err(err))
 		return c.JSON(http.StatusInternalServerError, response.ErrorWithContext(c, "INTERNAL_ERROR", "Failed to delete scheduled task"))
@@ -370,6 +377,9 @@ func (h *ScheduledTaskHandler) Trigger(c echo.Context) error {
 	if err := h.schedulerService.Trigger(ctx, id, userID, h.eventBus); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, response.ErrorWithContext(c, "NOT_FOUND", "Scheduled task not found"))
+		}
+		if appErr := apperrors.GetAppError(err); appErr != nil {
+			return c.JSON(appErr.HTTPStatus, response.ErrorWithContext(c, appErr.Code, appErr.Message))
 		}
 		log.Error(ctx, "failed to trigger scheduled task", logger.Err(err))
 		return c.JSON(http.StatusInternalServerError, response.ErrorWithContext(c, "INTERNAL_ERROR", "Failed to trigger scheduled task"))
