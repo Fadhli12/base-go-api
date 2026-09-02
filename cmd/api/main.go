@@ -42,6 +42,7 @@ import (
 	"github.com/example/go-api-base/internal/database"
 	"github.com/example/go-api-base/internal/domain"
 	apphttp "github.com/example/go-api-base/internal/http"
+	"github.com/example/go-api-base/internal/http/handler"
 	"github.com/example/go-api-base/internal/http/middleware"
 	"github.com/example/go-api-base/internal/logger"
 	"github.com/example/go-api-base/internal/permission"
@@ -412,6 +413,41 @@ func runServer() error {
 	server.SetRecoveryService(recoveryService)
 	slog.Info("Recovery service initialized")
 
+	// Initialize Bulk Operations service, registry, worker, and handler
+	bulkOperationRepo := repository.NewBulkOperationRepository(db)
+	bulkRegistry := service.NewBulkRegistry()
+	bulkBatchSize := cfg.Bulk.MaxBatchSize
+	if bulkBatchSize <= 0 {
+		bulkBatchSize = 100
+	}
+	bulkWorker := service.NewBulkJobHandler(bulkOperationRepo, bulkRegistry, slog.Default(), bulkBatchSize)
+
+	jobRepo := repository.NewJobRepositoryWithQueueKey(redisClient, cfg.Job.QueueKey)
+	jobService := service.NewJobService(jobRepo, &cfg.Job, slog.Default())
+	server.SetJobService(jobService)
+
+	jobHandlerService := service.NewJobHandlerService(cfg.Job, slog.Default())
+	jobHandlerService.Register("bulk_processing", bulkWorker)
+
+	bulkOperationService := service.NewBulkOperationService(
+		bulkOperationRepo,
+		jobService,
+		bulkRegistry,
+		&cfg.Bulk,
+		slog.Default(),
+	)
+
+	bulkOperationHandler := handler.NewBulkOperationHandler(bulkOperationService, enforcer)
+	server.SetBulkOperationHandler(bulkOperationHandler)
+	slog.Info("Bulk operation service and handler initialized")
+
+	// Initialize Scheduled Tasks repository, service, and handler
+	scheduledTaskRepo := repository.NewScheduledTaskRepository(db)
+	scheduledTaskService := service.NewScheduledTaskService(scheduledTaskRepo, auditServiceForRecovery)
+	scheduledTaskHandler := handler.NewScheduledTaskHandler(scheduledTaskService, nil, enforcer)
+	server.SetScheduledTaskHandler(scheduledTaskHandler)
+	slog.Info("Scheduled task service and handler initialized")
+
 	// Configure routes
 	server.RegisterRoutes()
 
@@ -657,6 +693,19 @@ func runServer() error {
 		slog.Info("Inbound webhook service wired to event bus")
 	}
 
+	// Wire EventBus into bulk operation service
+	if bulkOperationService != nil {
+		bulkOperationService.SetEventBus(eventBus)
+		slog.Info("Bulk operation service wired to event bus")
+	}
+
+	// Wire EventBus into scheduled task handler and create scheduler engine
+	if scheduledTaskHandler != nil {
+		scheduledTaskHandler.SetEventBus(eventBus)
+		slog.Info("Scheduled task handler wired to event bus")
+	}
+	schedulerEngine := service.NewSchedulerEngine(scheduledTaskRepo, eventBus, slog.Default(), cfg.Scheduler.EngineInterval)
+
 	// Wire WebSocket event bridge to event bus
 	if wsHub := server.WsHub(); wsHub != nil {
 		wsEventBridge := domain.NewWsEventBridge(wsHub)
@@ -787,6 +836,12 @@ func runServer() error {
 		aggregationWorker.Start(ctx)
 	}
 
+	// Start scheduler engine in background
+	if schedulerEngine != nil {
+		slog.Info("Starting scheduler engine...")
+		schedulerEngine.Start(ctx)
+	}
+
 	// Start server in a goroutine
 	go func() {
 		if err := server.Start(); err != nil && err != http.ErrServerClosed {
@@ -894,6 +949,11 @@ func runServer() error {
 	if aggregationWorker := server.AggregationWorker(); aggregationWorker != nil {
 		slog.Info("Stopping aggregation worker...")
 		aggregationWorker.Stop()
+	}
+
+	if schedulerEngine != nil {
+		slog.Info("Stopping scheduler engine...")
+		schedulerEngine.Stop()
 	}
 
 	// 4. Shutdown OpenTelemetry providers (independent 5s timeout, NOT sharing app's 30s context)

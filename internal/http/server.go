@@ -81,6 +81,8 @@ type Server struct {
 	inboundWebhookService *service.InboundWebhookService
 	inboundWebhookWorker  *service.InboundWebhookWorker
 	recoveryService       *service.RecoveryService
+	bulkOperationHandler  *handler.BulkOperationHandler
+	scheduledTaskHandler  *handler.ScheduledTaskHandler
 }
 
 // ServerConfig holds Echo server configuration.
@@ -356,6 +358,26 @@ func (s *Server) SetInboundWebhookWorker(worker *service.InboundWebhookWorker) {
 // SetRecoveryService sets the recovery service
 func (s *Server) SetRecoveryService(svc *service.RecoveryService) {
 	s.recoveryService = svc
+}
+
+// SetBulkOperationHandler sets the bulk operation handler
+func (s *Server) SetBulkOperationHandler(h *handler.BulkOperationHandler) {
+	s.bulkOperationHandler = h
+}
+
+// BulkOperationHandler returns the bulk operation handler
+func (s *Server) BulkOperationHandler() *handler.BulkOperationHandler {
+	return s.bulkOperationHandler
+}
+
+// SetScheduledTaskHandler sets the scheduled task handler
+func (s *Server) SetScheduledTaskHandler(h *handler.ScheduledTaskHandler) {
+	s.scheduledTaskHandler = h
+}
+
+// ScheduledTaskHandler returns the scheduled task handler
+func (s *Server) ScheduledTaskHandler() *handler.ScheduledTaskHandler {
+	return s.scheduledTaskHandler
 }
 
 // InboundWebhookWorker returns the inbound webhook worker
@@ -1046,6 +1068,16 @@ func (s *Server) RegisterRoutes() {
 	if s.recoveryService != nil {
 		recoveryHandler := handler.NewRecoveryHandler(s.recoveryService, s.enforcer)
 		recoveryHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
+
+	// Bulk operation routes
+	if s.bulkOperationHandler != nil {
+		s.bulkOperationHandler.RegisterRoutes(v1, s.config.JWT.Secret)
+	}
+
+	// Scheduled task routes
+	if s.scheduledTaskHandler != nil {
+		s.scheduledTaskHandler.RegisterRoutes(v1, s.config.JWT.Secret)
 	}
 
 	// WebSocket routes

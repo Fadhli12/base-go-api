@@ -10,6 +10,7 @@ import (
 	"github.com/example/go-api-base/internal/http/request"
 	"github.com/example/go-api-base/internal/http/response"
 	"github.com/example/go-api-base/internal/logger"
+	"github.com/example/go-api-base/internal/permission"
 	"github.com/example/go-api-base/internal/service"
 	apperrors "github.com/example/go-api-base/pkg/errors"
 	"github.com/google/uuid"
@@ -20,14 +21,45 @@ import (
 type ScheduledTaskHandler struct {
 	schedulerService service.ScheduledTaskService
 	eventBus         *domain.EventBus
+	enforcer         *permission.Enforcer
 }
 
 // NewScheduledTaskHandler creates a new ScheduledTaskHandler instance
-func NewScheduledTaskHandler(schedulerService service.ScheduledTaskService, eventBus *domain.EventBus) *ScheduledTaskHandler {
+func NewScheduledTaskHandler(schedulerService service.ScheduledTaskService, eventBus *domain.EventBus, enforcer *permission.Enforcer) *ScheduledTaskHandler {
 	return &ScheduledTaskHandler{
 		schedulerService: schedulerService,
 		eventBus:         eventBus,
+		enforcer:         enforcer,
 	}
+}
+
+// SetEventBus sets the event bus reference
+func (h *ScheduledTaskHandler) SetEventBus(eb *domain.EventBus) {
+	h.eventBus = eb
+}
+
+// RegisterRoutes registers scheduled task routes on the given Echo group
+func (h *ScheduledTaskHandler) RegisterRoutes(api *echo.Group, jwtSecret string) {
+	g := api.Group("/scheduled-tasks")
+	g.Use(middleware.JWT(middleware.JWTConfig{Secret: jwtSecret, ContextKey: "user"}))
+
+	// view routes
+	viewGroup := g.Group("")
+	viewGroup.Use(middleware.RequirePermission(h.enforcer, "scheduler", "view"))
+	viewGroup.GET("", h.GetAll)
+	viewGroup.GET("/:id", h.GetByID)
+
+	// manage routes
+	manageGroup := g.Group("")
+	manageGroup.Use(middleware.RequirePermission(h.enforcer, "scheduler", "manage"))
+	manageGroup.POST("", h.Create)
+	manageGroup.PUT("/:id", h.Update)
+	manageGroup.DELETE("/:id", h.SoftDelete)
+
+	// trigger routes
+	triggerGroup := g.Group("")
+	triggerGroup.Use(middleware.RequirePermission(h.enforcer, "scheduler", "trigger"))
+	triggerGroup.POST("/:id/trigger", h.Trigger)
 }
 
 // Create handles creating a new scheduled task
